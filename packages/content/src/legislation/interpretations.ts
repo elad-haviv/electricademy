@@ -86,6 +86,8 @@ export interface Interpretation {
   answer?: string[];
   /** The full text, one string per paragraph, when it isn't split into inquiry and answer. */
   body?: string[];
+  /** A scanned document with no text layer: only the title and the link are shown. */
+  scanned?: boolean;
   /** The official document. */
   sourceUrl: string;
 }
@@ -127,7 +129,7 @@ export function validateInterpretations(list: Interpretation[] = listInterpretat
     if (!(i.category in INTERPRETATION_CATEGORIES)) errors.push(`${i.id}: unknown category ${i.category}`);
     if (i.date && !/^\d{4}-\d{2}-\d{2}$/.test(i.date)) errors.push(`${i.id}: bad date ${i.date}`);
     for (const r of i.regulations) if (!getLegislationEntry(r.slug)) errors.push(`${i.id}: unknown regulation ${r.slug}`);
-    if (!i.title || !((i.question?.length && i.answer?.length) || i.body?.length)) errors.push(`${i.id}: missing text`);
+    if (!i.title || !(i.scanned || (i.question?.length && i.answer?.length) || i.body?.length)) errors.push(`${i.id}: missing text`);
     if (!/^https:\/\//.test(i.sourceUrl)) errors.push(`${i.id}: missing source`);
   }
   return errors;

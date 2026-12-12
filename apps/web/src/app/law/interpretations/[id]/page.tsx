@@ -78,6 +78,16 @@ export default async function InterpretationPage({ params }: { params: Promise<{
         </section>
       )}
 
+      {i.scanned && (
+        <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 leading-relaxed dark:border-slate-800 dark:bg-slate-900">
+          זהו מסמך סרוק, ואין לו נוסח טקסט באתר. לקריאת הפירוש פתחו את{" "}
+          <a href={i.sourceUrl} target="_blank" rel="noopener" className="font-bold text-brand-700 underline dark:text-brand-300">
+            המסמך המקורי (PDF)
+          </a>
+          .
+        </p>
+      )}
+
       {i.body && (
         <section aria-label="נוסח הפירוש" className="space-y-3">
           {i.body.map((p, n) => (
@@ -87,7 +97,8 @@ export default async function InterpretationPage({ params }: { params: Promise<{
       )}
 
       <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
-        הנוסח כפי שפורסם ({i.issuer}){i.summary && "; התקציר שלנו"}. הנוסח המחייב הוא{" "}
+        {i.issuer === "ועדת הפירושים" ? "הטקסט חולץ אוטומטית מהמסמך שפרסמה חברת החשמל בארכיון החלטות ועדת הפירושים, וייתכנו בו שגיאות העתקה" : `הנוסח כפי שפורסם על ידי ${i.issuer}`}
+        {i.summary && "; התקציר שלנו"}. הנוסח הקובע הוא{" "}
         <a href={i.sourceUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-bold underline">
           המסמך הרשמי (PDF)
           <ExternalLink className="size-3" aria-hidden />
