@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { LEGISLATION, LEGISLATION_CATEGORIES, OFFICIAL_REPOSITORY_URL, type LegislationCategory } from "@electricademy/content";
+import Link from "next/link";
+import { ChevronLeft, Scale } from "lucide-react";
+import { LEGISLATION, LEGISLATION_CATEGORIES, listInterpretations, OFFICIAL_REPOSITORY_URL, type LegislationCategory } from "@electricademy/content";
 import { PageBanner } from "@/components/PageBanner";
 import { LawIndex, type LawIndexGroup } from "@/components/law/LawIndex";
 import { getLawDoc } from "@/lib/law";
@@ -34,6 +36,19 @@ export default function LawIndexPage() {
         image="/images/license-exam.webp"
         eyebrow={<span className="text-sm font-bold text-spark-300">ספרייה מקצועית</span>}
       />
+      <Link
+        href="/law/interpretations"
+        className="group flex items-center gap-4 rounded-2xl border-2 border-slate-900 bg-white p-5 transition-shadow hover:shadow-md dark:border-spark-400 dark:bg-slate-900"
+      >
+        <Scale className="size-8 shrink-0 text-amber-700 dark:text-spark-300" aria-hidden />
+        <span className="flex-1">
+          <span className="block font-black">פירושים לחוק החשמל ולתקנות</span>
+          <span className="mt-1 block text-sm text-slate-600 dark:text-slate-400">
+            החלטות ועדת הפירושים ופירושי מינהל החשמל, לפי נושאים ({listInterpretations().length}).
+          </span>
+        </span>
+        <ChevronLeft className="size-5 shrink-0 text-amber-700 transition-transform group-hover:-translate-x-1 dark:text-spark-300" aria-hidden />
+      </Link>
       <LawIndex groups={groups} />
       <aside className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
         <p className="font-bold">על הנוסח</p>

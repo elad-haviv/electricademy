@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getLegislationEntry, LEGISLATION, lawToc, OFFICIAL_REPOSITORY_URL, wikisourceUrl } from "@electricademy/content";
+import { getLegislationEntry, interpretationsFor, LEGISLATION, lawToc, OFFICIAL_REPOSITORY_URL, wikisourceUrl } from "@electricademy/content";
 import { LawDocument } from "@/components/law/LawDocument";
 import { getLawDoc } from "@/lib/law";
 
@@ -21,6 +21,7 @@ export default async function LawPage({ params }: { params: Promise<{ slug: stri
   const doc = getLawDoc(slug);
   if (!entry || !doc) notFound();
   const toc = lawToc(doc);
+  const interpretations = interpretationsFor(slug);
   const index = LEGISLATION.findIndex((e) => e.slug === slug);
   const prev = LEGISLATION[index - 1];
   const next = LEGISLATION[index + 1];
@@ -50,6 +51,28 @@ export default async function LawPage({ params }: { params: Promise<{ slug: stri
           </a>
           .
         </p>
+        {interpretations.length > 0 && (
+          <details className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-800 dark:bg-slate-900">
+            <summary className="cursor-pointer font-bold">פירושים לתקנות אלה ({interpretations.length})</summary>
+            <ul className="mt-2 space-y-1">
+              {interpretations.map((i) => {
+                const sections = i.regulations.filter((r) => r.slug === slug && r.section).map((r) => r.section);
+                return (
+                  <li key={i.id}>
+                    <Link href={`/law/interpretations/${i.id}`} className="text-brand-700 underline dark:text-brand-300">
+                      {i.title}
+                    </Link>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {" "}
+                      (פירוש {i.number}
+                      {sections.length > 0 && `, ${slug === "electricity-law" ? "סעיף" : "תקנה"} ${sections.join(", ")}`})
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">

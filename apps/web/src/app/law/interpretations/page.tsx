@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { INTERPRETATION_CATEGORIES, INTERPRETATIONS_SOURCE_URL, listInterpretations, type InterpretationCategory } from "@electricademy/content";
+import { PageBanner } from "@/components/PageBanner";
+import { InterpretationIndex, type InterpretationIndexGroup } from "@/components/law/InterpretationIndex";
+import { hebrewDate, regulationLabels } from "@/lib/interpretations";
+
+export const metadata: Metadata = {
+  title: "פירושים לחוק החשמל ולתקנות",
+  description: "ספריית הפירושים של מינהל החשמל וועדת הפירושים לחוק החשמל ולתקנות החשמל, לפי קטגוריות: הארקות, לוחות, מוליכים וכבלים, מעגלים, מקורות זינה, מתקנים מיוחדים ורישוי.",
+};
+
+export default function InterpretationsPage() {
+  const all = listInterpretations();
+  const groups: InterpretationIndexGroup[] = (Object.keys(INTERPRETATION_CATEGORIES) as InterpretationCategory[])
+    .map((id) => ({
+      id,
+      ...INTERPRETATION_CATEGORIES[id],
+      items: all
+        .filter((i) => i.category === id)
+        .map((i) => ({ id: i.id, number: i.number, date: hebrewDate(i.date), title: i.title, summary: i.summary, regulations: regulationLabels(i) })),
+    }))
+    .filter((g) => g.items.length > 0);
+
+  return (
+    <div className="space-y-8">
+      <nav aria-label="פירורי לחם" className="text-sm text-brand-700 dark:text-brand-300">
+        <Link href="/law">→ חוק החשמל ותקנותיו</Link>
+      </nav>
+      <PageBanner
+        title="פירושים לחוק החשמל"
+        subtitle="החלטות ועדת הפירושים ופירושי מינהל החשמל לחוק ולתקנות, לפי נושאים, עם קישור לתקנה שעליה הם חלים."
+        image="/images/license-exam.webp"
+        eyebrow={<span className="text-sm font-bold text-spark-300">ספרייה מקצועית</span>}
+      />
+      <InterpretationIndex groups={groups} />
+      <aside className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+        <p className="font-bold">על הפירושים</p>
+        <p className="mt-1">
+          נוסח הפנייה והתשובה מובא כפי שפורסם על ידי מינהל החשמל, והתקציר בראש כל פירוש הוא שלנו. לכל פירוש מצורף קישור למסמך הרשמי, שהוא הנוסח המחייב. לרשימה
+          המלאה והעדכנית ראו את{" "}
+          <a href={INTERPRETATIONS_SOURCE_URL} target="_blank" rel="noopener" className="underline">
+            עמוד הפירושים של מינהל החשמל ב־gov.il
+          </a>
+          .
+        </p>
+      </aside>
+    </div>
+  );
+}

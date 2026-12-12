@@ -35,7 +35,7 @@ With `AUTH_DEV_LOGIN=true` (development only), you can sign in with any email an
 ```
 apps/web          Next.js site
 packages/{ui,db,auth,calc,content,sim-sdk}
-content/          MDX lessons & articles; legislation/ holds the Electricity Law and regulations (Open Law Book markup)
+content/          MDX lessons & articles; legislation/ holds the Electricity Law and regulations (Open Law Book markup); interpretations/ holds the interpretations library (/law/interpretations)
 docs/             Spec documents
 docker/           Dockerfiles for Coolify
 ```

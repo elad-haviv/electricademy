@@ -20,6 +20,7 @@ const COLUMNS = [
       { href: "/tools", label: "מחשבונים" },
       { href: "/license-exam", label: "סימולטור בחינות רישוי" },
       { href: "/law", label: "חוק החשמל ותקנותיו" },
+      { href: "/law/interpretations", label: "פירושים לחוק החשמל" },
       { href: "/products", label: "מוצרים" },
     ],
   },

@@ -49,6 +49,8 @@ const PAGES = [
   ["tool-short-circuit", "/tools/transformer-short-circuit"],
   ["law", "/law"],
   ["law-doc", "/law/electricity-law"],
+  ["law-interpretations", "/law/interpretations"],
+  ["law-interpretation", "/law/interpretations/03-02-18"],
   ["articles", "/articles"],
   ["article", "/articles/why-power-factor-matters"],
   ["community", "/community"],
