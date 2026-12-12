@@ -6,23 +6,55 @@ import { getLegislationEntry } from "./manifest";
 /**
  * Interpretations of the Electricity Law and its regulations ("פירושים", "החלטות ועדת הפירושים"),
  * as published by the Electricity Administration (מינהל החשמל). Data lives in
- * /content/interpretations/interpretations.json; question and answer are the published text,
- * summary is ours. Every entry links to its official source.
+ * /content/interpretations/interpretations.json; the text is the published one, summary is ours. Every entry links to its official source.
  */
 
 /** The Electricity Administration's page that lists its interpretations. */
 export const INTERPRETATIONS_SOURCE_URL = "https://www.gov.il/he/pages/peirushhokhasmalminhal";
 
-export type InterpretationCategory = "protection" | "switchboards" | "wiring" | "circuits" | "sources" | "special" | "licensing";
+export type InterpretationCategory =
+  | "protection"
+  | "foundation-earthing"
+  | "generators"
+  | "conductor-loading"
+  | "conductors"
+  | "cables"
+  | "switchboards"
+  | "final-circuits"
+  | "agricultural"
+  | "medical"
+  | "construction-sites"
+  | "ups"
+  | "traffic-signals"
+  | "high-rise"
+  | "overhead-networks"
+  | "live-work"
+  | "licenses"
+  | "other";
 
-export const INTERPRETATION_CATEGORIES: Record<InterpretationCategory, { title: string; description: string }> = {
-  protection: { title: "הארקות והגנה בפני חישמול", description: "שיטות הגנה, לולאת תקלה, הארקת יסוד, השוואת פוטנציאלים ומפסקי מגן." },
-  switchboards: { title: "לוחות חשמל", description: "מבנה הלוח, מיקומו, חיבורו וההגנה עליו." },
-  wiring: { title: "מוליכים, כבלים ומובלים", description: "בחירת מוליכים, העמסה והגנה, התקנת כבלים ומובלים." },
-  circuits: { title: "מעגלים סופיים וציוד", description: "בתי תקע, מפסקים, גופי תאורה ומכשירי חשמל." },
-  sources: { title: "גנרטורים, אל־פסק ומקורות זינה", description: "גנרטורים, מערכות אל־פסק ומקורות זינה נוספים." },
-  special: { title: "מתקנים מיוחדים", description: "אתרים רפואיים, בריכות, אתרי בנייה, חקלאות ובניינים רבי קומות." },
-  licensing: { title: "רישוי, בדיקות ועבודה", description: "היקף הרישיונות, בדיקת מתקנים ועבודה במתקן חי." },
+/**
+ * Categories follow the regulations, as in the IEC's archive of the committee's decisions.
+ * `regulation` is the LEGISLATION slug a category's interpretations apply to by default.
+ */
+export const INTERPRETATION_CATEGORIES: Record<InterpretationCategory, { title: string; description: string; regulation?: string }> = {
+  protection: { title: "הגנות בפני חישמול", description: "הארקות, איפוס (TN), הארקת הגנה (TT), זינה צפה (IT), מפסקי מגן ולולאת תקלה.", regulation: "earthing-and-shock-protection" },
+  "foundation-earthing": { title: "הארקות יסוד", description: "טבעת גישור, מוליך הארקה ופס השוואת פוטנציאלים במבנים.", regulation: "foundation-earthing" },
+  generators: { title: "התקנת גנרטורים", description: "גנרטורים קבועים וארעיים, מפסקי החלפה וחיבור למתקן.", regulation: "lv-generators" },
+  "conductor-loading": { title: "העמסה והגנה של מוליכים וכבלים", description: "מבטחים, זרם מתמיד מרבי והגנה מפני העמסת יתר וקצר.", regulation: "conductor-loading-and-protection" },
+  conductors: { title: "התקנת מוליכים", description: "מוליכים מבודדים, התקנה סמויה וגלויה, תיבות ואבזרים.", regulation: "conductors" },
+  cables: { title: "התקנת כבלים", description: "כבלים במתח נמוך: עיבוד קצוות, התקנה גלויה, סמויה ובאדמה.", regulation: "lv-cables" },
+  switchboards: { title: "התקנת לוחות", description: "מבנה הלוח, מיקומו, מרווחים, ציוד בלוח וחיבורו.", regulation: "switchboards" },
+  "final-circuits": { title: "מעגלים סופיים", description: "בתי תקע, מפסקים, גופי תאורה, דודים ומכשירי חשמל.", regulation: "final-circuits" },
+  agricultural: { title: "חצרים חקלאיים", description: "מתקני חשמל בחצרים חקלאיים.", regulation: "agricultural-premises" },
+  medical: { title: "מתקנים רפואיים", description: "מתקני חשמל באתרים רפואיים.", regulation: "medical-sites" },
+  "construction-sites": { title: "מתקן ארעי באתרי בנייה", description: "מתקן חשמלי ארעי באתר בנייה ובדיקותיו.", regulation: "construction-sites" },
+  ups: { title: "מערכות אל־פסק", description: "התקנת מערכות אל־פסק (UPS) סטטיות.", regulation: "ups-systems" },
+  "traffic-signals": { title: "רמזורים (תמרורי הוריה)", description: "מתקני חשמל לרמזורים במתח נמוך.", regulation: "traffic-signals" },
+  "high-rise": { title: "מתקן ציבורי בבניין רב קומות", description: "חדר חשמל ומתקן חשמל ציבורי בבניין רב קומות.", regulation: "high-rise-public-installations" },
+  "overhead-networks": { title: "רשתות עיליות", description: "רשתות חשמל עיליות במתח נמוך.", regulation: "lv-overhead-networks" },
+  "live-work": { title: "עבודה במתקנים חיים", description: "עבודה ומדידה במתקן חי ובקרבתו.", regulation: "live-work" },
+  licenses: { title: "רישיונות", description: "היקף הרישיונות ותחומי העבודה המותרים לכל סוג רישיון.", regulation: "licenses" },
+  other: { title: "שונות", description: "נושאים שאינם תחת תקנה אחת." },
 };
 
 export interface InterpretationRef {
@@ -37,30 +69,35 @@ export interface Interpretation {
   id: string;
   /** The published interpretation number. */
   number: string;
-  /** ISO date (YYYY-MM-DD). */
-  date: string;
+  /** ISO date (YYYY-MM-DD), when the document gives one. */
+  date?: string;
+  /** Where it first appeared, e.g. "חוברת 41 - יוני 88". */
+  published?: string;
   issuer: string;
   title: string;
   category: InterpretationCategory;
+  /** Regulations it applies to. */
   regulations: InterpretationRef[];
   /** One or two sentences of ours: the ruling in short. */
-  summary: string;
-  /** The inquiry, one string per paragraph. */
-  question: string[];
-  /** The answer, one string per paragraph. */
-  answer: string[];
+  summary?: string;
+  /** The inquiry, one string per paragraph, when the document separates it. */
+  question?: string[];
+  /** The answer, one string per paragraph, when the document separates it. */
+  answer?: string[];
+  /** The full text, one string per paragraph, when it isn't split into inquiry and answer. */
+  body?: string[];
   /** The official document. */
   sourceUrl: string;
 }
 
 let cache: Interpretation[] | null = null;
 
-/** All interpretations, newest first. */
+/** All interpretations, by number. */
 export function listInterpretations(): Interpretation[] {
   if (!cache) {
     const file = path.join(contentRoot(), "interpretations", "interpretations.json");
     const list = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as Interpretation[]) : [];
-    cache = [...list].sort((a, b) => b.date.localeCompare(a.date) || a.number.localeCompare(b.number));
+    cache = [...list].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
   }
   return cache;
 }
@@ -88,9 +125,9 @@ export function validateInterpretations(list: Interpretation[] = listInterpretat
     seen.add(i.id);
     if (!/^[a-z0-9-]+$/.test(i.id)) errors.push(`${i.id}: id is not url-safe`);
     if (!(i.category in INTERPRETATION_CATEGORIES)) errors.push(`${i.id}: unknown category ${i.category}`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date)) errors.push(`${i.id}: bad date ${i.date}`);
+    if (i.date && !/^\d{4}-\d{2}-\d{2}$/.test(i.date)) errors.push(`${i.id}: bad date ${i.date}`);
     for (const r of i.regulations) if (!getLegislationEntry(r.slug)) errors.push(`${i.id}: unknown regulation ${r.slug}`);
-    if (!i.title || !i.summary || i.question.length === 0 || i.answer.length === 0) errors.push(`${i.id}: missing text`);
+    if (!i.title || !((i.question?.length && i.answer?.length) || i.body?.length)) errors.push(`${i.id}: missing text`);
     if (!/^https:\/\//.test(i.sourceUrl)) errors.push(`${i.id}: missing source`);
   }
   return errors;

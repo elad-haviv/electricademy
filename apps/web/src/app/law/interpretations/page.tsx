@@ -18,7 +18,7 @@ export default function InterpretationsPage() {
       ...INTERPRETATION_CATEGORIES[id],
       items: all
         .filter((i) => i.category === id)
-        .map((i) => ({ id: i.id, number: i.number, date: hebrewDate(i.date), title: i.title, summary: i.summary, regulations: regulationLabels(i) })),
+        .map((i) => ({ id: i.id, number: i.number, date: i.date ? hebrewDate(i.date) : (i.published ?? null), title: i.title, summary: i.summary ?? null, regulations: regulationLabels(i) })),
     }))
     .filter((g) => g.items.length > 0);
 

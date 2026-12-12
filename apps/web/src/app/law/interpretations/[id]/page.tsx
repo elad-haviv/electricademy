@@ -12,14 +12,14 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const i = getInterpretation(id);
-  return i ? { title: `${i.title} (פירוש ${i.number})`, description: i.summary } : {};
+  return i ? { title: `${i.title} (פירוש ${i.number})`, description: i.summary ?? `${INTERPRETATION_CATEGORIES[i.category].title}: ${i.title}` } : {};
 }
 
 export default async function InterpretationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const i = getInterpretation(id);
   if (!i) notFound();
-  const related = listInterpretations().filter((o) => o.id !== i.id && o.category === i.category).slice(0, 4);
+  const related = listInterpretations().filter((o) => o.id !== i.id && o.category === i.category).slice(0, 6);
 
   return (
     <article className="mx-auto max-w-3xl space-y-8">
@@ -32,14 +32,17 @@ export default async function InterpretationPage({ params }: { params: Promise<{
         <p className="flex flex-wrap gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
           <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">{INTERPRETATION_CATEGORIES[i.category].title}</span>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">פירוש {i.number}</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">{hebrewDate(i.date)}</span>
+          {i.date && <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">{hebrewDate(i.date)}</span>}
+          {i.published && <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">{i.published}</span>}
           <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">{i.issuer}</span>
         </p>
         <h1 className="text-2xl leading-tight font-black tracking-tight sm:text-3xl">{i.title}</h1>
-        <div className="rounded-xl border-s-4 border-spark-400 bg-slate-50 px-4 py-3 dark:bg-slate-900">
-          <p className="text-xs font-black text-slate-500 dark:text-slate-400">בקצרה</p>
-          <p className="mt-1 leading-relaxed">{i.summary}</p>
-        </div>
+        {i.summary && (
+          <div className="rounded-xl border-s-4 border-spark-400 bg-slate-50 px-4 py-3 dark:bg-slate-900">
+            <p className="text-xs font-black text-slate-500 dark:text-slate-400">בקצרה</p>
+            <p className="mt-1 leading-relaxed">{i.summary}</p>
+          </div>
+        )}
         {i.regulations.length > 0 && (
           <div className="text-sm">
             <span className="font-bold">חל על: </span>
@@ -55,24 +58,36 @@ export default async function InterpretationPage({ params }: { params: Promise<{
         )}
       </header>
 
-      <section aria-labelledby="question" className="space-y-3">
-        <h2 id="question" className="text-xl font-black">הפנייה</h2>
-        {i.question.map((p, n) => (
-          <p key={n} className="leading-relaxed text-slate-800 dark:text-slate-200">{p}</p>
-        ))}
-      </section>
-
-      <section aria-labelledby="answer" className="space-y-3">
-        <h2 id="answer" className="text-xl font-black">התשובה</h2>
-        <ol className="list-decimal space-y-3 ps-6">
-          {i.answer.map((p, n) => (
-            <li key={n} className="leading-relaxed text-slate-800 dark:text-slate-200">{p}</li>
+      {i.question && (
+        <section aria-labelledby="question" className="space-y-3">
+          <h2 id="question" className="text-xl font-black">הפנייה</h2>
+          {i.question.map((p, n) => (
+            <p key={n} className="leading-relaxed text-slate-800 dark:text-slate-200">{p}</p>
           ))}
-        </ol>
-      </section>
+        </section>
+      )}
+
+      {i.answer && (
+        <section aria-labelledby="answer" className="space-y-3">
+          <h2 id="answer" className="text-xl font-black">התשובה</h2>
+          <ol className="list-decimal space-y-3 ps-6">
+            {i.answer.map((p, n) => (
+              <li key={n} className="leading-relaxed text-slate-800 dark:text-slate-200">{p}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {i.body && (
+        <section aria-label="נוסח הפירוש" className="space-y-3">
+          {i.body.map((p, n) => (
+            <p key={n} className="leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">{p}</p>
+          ))}
+        </section>
+      )}
 
       <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
-        הנוסח כפי שפורסם על ידי {i.issuer}; התקציר שלנו. הנוסח המחייב הוא{" "}
+        הנוסח כפי שפורסם ({i.issuer}){i.summary && "; התקציר שלנו"}. הנוסח המחייב הוא{" "}
         <a href={i.sourceUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-bold underline">
           המסמך הרשמי (PDF)
           <ExternalLink className="size-3" aria-hidden />

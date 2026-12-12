@@ -8,7 +8,7 @@ export interface InterpretationIndexGroup {
   id: string;
   title: string;
   description: string;
-  items: { id: string; number: string; date: string; title: string; summary: string; regulations: string[] }[];
+  items: { id: string; number: string; date: string | null; title: string; summary: string | null; regulations: string[] }[];
 }
 
 /** Hebrew-insensitive-ish search: ignores geresh/gershayim and hyphen variants. */
@@ -21,7 +21,7 @@ export function InterpretationIndex({ groups }: { groups: InterpretationIndexGro
     const needle = norm(q.trim());
     return groups
       .filter((g) => !cat || g.id === cat)
-      .map((g) => ({ ...g, items: needle ? g.items.filter((i) => norm(`${i.title} ${i.summary} ${i.number} ${i.regulations.join(" ")}`).includes(needle)) : g.items }))
+      .map((g) => ({ ...g, items: needle ? g.items.filter((i) => norm(`${i.title} ${i.summary ?? ""} ${i.number} ${i.regulations.join(" ")}`).includes(needle)) : g.items }))
       .filter((g) => g.items.length > 0);
   }, [groups, q, cat]);
   const count = filtered.reduce((n, g) => n + g.items.length, 0);
@@ -66,24 +66,22 @@ export function InterpretationIndex({ groups }: { groups: InterpretationIndexGro
             {g.title}
           </h2>
           <p className="mt-1 mb-4 text-sm text-slate-600 dark:text-slate-400">{g.description}</p>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
             {g.items.map((i) => (
               <li key={i.id}>
                 <Link
                   href={`/law/interpretations/${i.id}`}
-                  className="group flex h-full flex-col rounded-2xl border-2 border-slate-200/90 bg-white p-5 transition-all hover:border-slate-900 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
+                  className="group flex items-start gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                 >
-                  <span className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">פירוש {i.number}</span>
-                    <span>{i.date}</span>
+                  <span className="mt-0.5 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300" dir="ltr">
+                    {i.number}
                   </span>
-                  <span className="mt-2 font-bold leading-snug group-hover:text-amber-700 dark:group-hover:text-spark-300">{i.title}</span>
-                  <span className="mt-2 flex-1 text-sm text-slate-600 dark:text-slate-400">{i.summary}</span>
-                  {i.regulations.length > 0 && <span className="mt-3 text-xs text-slate-500 dark:text-slate-400">{i.regulations.join(" · ")}</span>}
-                  <span className="mt-3 flex items-center gap-1 text-xs font-extrabold text-amber-700 dark:text-spark-300">
-                    לפירוש המלא
-                    <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-1" aria-hidden />
+                  <span className="flex-1">
+                    <span className="font-semibold leading-snug group-hover:text-amber-700 dark:group-hover:text-spark-300">{i.title}</span>
+                    {i.summary && <span className="mt-1 block text-sm text-slate-600 dark:text-slate-400">{i.summary}</span>}
+                    {i.date && <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{i.date}</span>}
                   </span>
+                  <ChevronLeft className="mt-1 size-4 shrink-0 text-amber-700 transition-transform group-hover:-translate-x-1 dark:text-spark-300" aria-hidden />
                 </Link>
               </li>
             ))}
