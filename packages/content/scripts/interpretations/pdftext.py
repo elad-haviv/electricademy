@@ -39,10 +39,19 @@ def tidy(t):
     return t.strip()
 
 def drop_margin(words):
-    """Drop vertical margin notes ("יש למקם דף זה אחרי דף"): 3+ words sharing the exact same x-range."""
+    """Drop vertical margin notes ("יש למקם דף זה אחרי דף"): 3+ words sharing the exact same x-range, outside the text column."""
     from collections import Counter
+    if len(words) < 20:
+        return words
     key = lambda w: (round(w[0], 1), round(w[2], 1))
-    cols = {k for k, n in Counter(key(w) for w in words).items() if n >= 3}
+    x0s = sorted(w[0] for w in words); x1s = sorted(w[2] for w in words)
+    left = x0s[len(x0s) // 20]; right = x1s[-1 - len(x1s) // 20]
+    note = {'יש', 'למקם', 'דף', 'זה', 'אחרי', 'שי', 'םקמל', 'ףד', 'הז', 'ירחא'}
+    groups = {}
+    for w in words:
+        groups.setdefault(key(w), []).append(w[4])
+    is_note = lambda ts: all(t in note or re.fullmatch(r'[\d\-]+', t) for t in ts)
+    cols = {k for k, ts in groups.items() if len(ts) >= 3 and (k[1] < left - 2 or k[0] > right + 2 or is_note(ts))}
     return [w for w in words if key(w) not in cols]
 
 def lines_words(path):
@@ -63,7 +72,10 @@ def lines_words(path):
                 rows.append({'y': y, 'h': h, 'w': [w]})
         for r in sorted(rows, key=lambda r: r['y']):
             ws = sorted(r['w'], key=lambda w: w[0])
-            vis = ' '.join(w[4] for w in ws)
+            # pieces of one word that pdftotext split apart touch each other; real spaces are ~2pt+
+            vis = ws[0][4]
+            for prev, w in zip(ws, ws[1:]):
+                vis += ('' if w[0] - prev[2] < 0.9 else ' ') + w[4]
             text = tidy(visual_to_logical(vis))
             if len(text.replace(' ', '')) <= 2 and not re.fullmatch(r'\d+', text):
                 continue

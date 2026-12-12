@@ -62,7 +62,7 @@ export default async function InterpretationPage({ params }: { params: Promise<{
         <section aria-labelledby="question" className="space-y-3">
           <h2 id="question" className="text-xl font-black">הפנייה</h2>
           {i.question.map((p, n) => (
-            <p key={n} className="leading-relaxed text-slate-800 dark:text-slate-200">{p}</p>
+            <Para key={n} text={p} />
           ))}
         </section>
       )}
@@ -70,11 +70,9 @@ export default async function InterpretationPage({ params }: { params: Promise<{
       {i.answer && (
         <section aria-labelledby="answer" className="space-y-3">
           <h2 id="answer" className="text-xl font-black">התשובה</h2>
-          <ol className="list-decimal space-y-3 ps-6">
-            {i.answer.map((p, n) => (
-              <li key={n} className="leading-relaxed text-slate-800 dark:text-slate-200">{p}</li>
-            ))}
-          </ol>
+          {i.answer.map((p, n) => (
+            <Para key={n} text={p} />
+          ))}
         </section>
       )}
 
@@ -91,7 +89,7 @@ export default async function InterpretationPage({ params }: { params: Promise<{
       {i.body && (
         <section aria-label="נוסח הפירוש" className="space-y-3">
           {i.body.map((p, n) => (
-            <p key={n} className="leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">{p}</p>
+            <Para key={n} text={p} />
           ))}
         </section>
       )}
@@ -122,4 +120,10 @@ export default async function InterpretationPage({ params }: { params: Promise<{
       )}
     </article>
   );
+}
+
+/** A short line without closing punctuation ("שאלה ראשונה", "לסיכום:") is a subheading in the source. */
+function Para({ text }: { text: string }) {
+  const subheading = text.length <= 40 && !/[.,;?!"]$/.test(text);
+  return <p className={subheading ? "pt-2 font-bold text-slate-900 dark:text-white" : "leading-relaxed text-slate-800 dark:text-slate-200"}>{text}</p>;
 }

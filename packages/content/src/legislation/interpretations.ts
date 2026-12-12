@@ -4,13 +4,17 @@ import { contentRoot } from "../files";
 import { getLegislationEntry } from "./manifest";
 
 /**
- * Interpretations of the Electricity Law and its regulations ("פירושים", "החלטות ועדת הפירושים"),
- * as published by the Electricity Administration (מינהל החשמל). Data lives in
+ * Interpretations of the Electricity Law and its regulations: the Interpretation Committee's decisions
+ * ("החלטות ועדת הפירושים", from the IEC archive; see scripts/interpretations) and the Electricity
+ * Administration's interpretations (מינהל החשמל, gov.il). Data lives in
  * /content/interpretations/interpretations.json; the text is the published one, summary is ours. Every entry links to its official source.
  */
 
 /** The Electricity Administration's page that lists its interpretations. */
 export const INTERPRETATIONS_SOURCE_URL = "https://www.gov.il/he/pages/peirushhokhasmalminhal";
+
+/** The IEC's archive of the Interpretation Committee's decisions, by regulation. */
+export const INTERPRETATIONS_IEC_URL = "https://iec-hamaagal.co.il/decisions_menu_interpretation_committee";
 
 export type InterpretationCategory =
   | "protection"

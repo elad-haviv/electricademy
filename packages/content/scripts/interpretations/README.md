@@ -7,8 +7,8 @@ Entries from other sources (e.g. the Electricity Administration on gov.il) are k
 ```bash
 WORK=$(mktemp -d)
 node packages/content/scripts/interpretations/scrape.cjs "$WORK"          # needs Playwright + Chromium
-mkdir -p "$WORK/pdfs" && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('\n'.join(i['pdf'] for v in d.values() for i in v['items'] if i['pdf']))" "$WORK/iec-items.json" \
-  | while read -r u; do f="$WORK/pdfs/$(basename "${u%%\?*}")"; [ -s "$f" ] || curl -sS -o "$f" "$u"; done
+mkdir -p "$WORK/pdfs" && python3 packages/content/scripts/interpretations/build.py --list "$WORK/iec-items.json" \
+  | while read -r url name; do [ -s "$WORK/pdfs/$name" ] || curl -sS -o "$WORK/pdfs/$name" "$url"; done
 python3 packages/content/scripts/interpretations/build.py "$WORK" content/interpretations/interpretations.json   # needs pdftotext (poppler) and pdfminer.six
 pnpm --filter @electricademy/content test
 ```

@@ -1,10 +1,10 @@
 """Build content/interpretations entries from the scraped IEC list (iec-items.json) and the PDFs."""
-import json, os, re, sys, urllib.parse
+import hashlib, json, os, re, sys, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 import pdftext
 
-ROOT = sys.argv[1]           # work dir holding iec-items.json and pdfs/ (see README.md)
-OUT = sys.argv[2]            # content/interpretations/interpretations.json: IEC entries are replaced, others kept
+ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'   # work dir holding iec-items.json and pdfs/ (see README.md)
+OUT = sys.argv[2] if len(sys.argv) > 2 else None           # content/interpretations/interpretations.json: IEC entries are replaced, others kept
 
 CAT = {
     "electrical_protections": "protection", "basic_grounding": "foundation-earthing", "generators_installing": "generators",
@@ -23,10 +23,27 @@ REG = {
 }
 Q_HEAD = re.compile(r'^(הבעיה|הבעייה|השאלה|שאלה|הפנייה|הפניה|הנושא|הרקע|רקע|תיאור המקרה)[:.]?$')
 A_HEAD = re.compile(r'^(תשובת (ה)?וו?עדה|התשובה|תשובה|החלטת (ה)?וו?עדה|תשובת ועדת הפירושים|פסיקת (ה)?וו?עדה|החלטה)[:.]?$')
-PUB = re.compile(r'(חוברת\s*\d+\s*-?\s*[א-ת]+\s*\d{2,4}(?:/\d{2})?)')
+PUB = re.compile(r'(חוברת(?:\s*פירושים)?\s*\d+(?:\s*-?\s*[א-ת]+\s*\d{2,4}(?:/\d{2})?)?)')
 MONTHS = r'(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר|אביב|קיץ|סתיו|חורף)'
-NUM = re.compile(r'\b(\d{2}-\d{2,3}(?:-\d{2})?)\b')
-LIST = re.compile(r'^(\d{1,2}[.)]|\(\d{1,2}\)|[א-י][.)]|\([א-י]\)|[•●▪-])\s')
+NUM = re.compile(r'\b(\d{2}-\d{1,3}(?:-\d{1,2})?)\b')
+LIST = re.compile(r'^(\d{1,2}[.)]|\(\d{1,2}\)|[א-י][.)]|\([א-י]\)|[•●▪■◦-])\s')
+
+def pdf_name(url):
+    """Short hashed file name for a PDF (some IEC file names are too long for the file system)."""
+    return hashlib.sha1(url.encode()).hexdigest()[:16] + '.pdf'
+
+def pdf_path(url):
+    path = os.path.join(ROOT, 'pdfs', pdf_name(url))
+    return path if os.path.exists(path) and os.path.getsize(path) > 0 else None
+
+if len(sys.argv) > 1 and sys.argv[1] == '--list':
+    # "<url> <file name>" per line, for downloading (see README.md)
+    items = json.load(open(sys.argv[2]))
+    for v in items.values():
+        for it in v['items']:
+            if it['pdf']:
+                print(it['pdf'], pdf_name(it['pdf']))
+    sys.exit(0)
 
 def norm(s):
     return re.sub(r'[^\w]', '', s)
@@ -34,7 +51,7 @@ def norm(s):
 def parse_title(t):
     t = t.replace('﻿', '').strip()
     num = None; pub = None
-    m = re.search(r'\(?\s*(\d{2}-\d{2,3}(?:-\d{2})?)\s*\)?\s*$', t)
+    m = re.search(r'\(?\s*(\d{2}-\d{1,3}(?:-\d{1,2})?)\s*\)?\s*$', t)
     if m:
         num = m.group(1); t = t[:m.start()].strip()
     m = re.search(r'\((חוברת[^)]*)\)', t)
@@ -53,13 +70,16 @@ def build_paragraphs(lines):
     body = [l for l in lines if l.get('text')]
     if not body:
         return []
-    x0s = sorted(l['x0'] for l in body)
-    left = x0s[len(x0s) // 10]
+    widths = sorted(l['x1'] - l['x0'] for l in body)
+    maxw = widths[int(len(widths) * 0.9)] if widths else 0
+    def short(l):
+        w = l['x1'] - l['x0']
+        return w < maxw * 0.5 or (w < maxw * 0.85 and re.search(r'[.:?!;]["״]?$', l['text']))
     paras, cur, prev = [], [], None
     for l in body:
         t = l['text']
         head = Q_HEAD.match(t) or A_HEAD.match(t)
-        new = (prev is None or head or LIST.match(t) or prev.get('head') or prev['x0'] > left + 20 or abs(prev['size'] - l['size']) > 1.5)
+        new = prev is None or head or LIST.match(t) or prev.get('head') or short(prev)
         if new and cur:
             paras.append(' '.join(cur)); cur = []
         cur.append(t)
@@ -68,28 +88,37 @@ def build_paragraphs(lines):
     if cur: paras.append(' '.join(cur))
     return paras
 
-def strip_header_footer(lines, title, num):
-    lines = [l for l in lines if l.get('blank') or not re.fullmatch(r'\d{2}-\d{2,3}(?:-\d{2})?', l['text'])]
+BOILERPLATE = {'פירושים לתקנות החשמל', 'המשך בגב הדף', 'המשך בעמוד הבא', 'כל הזכויות שמורות לחברת החשמל'}
+
+def strip_header_footer(lines, title, num, heading=''):
     published = None
     keep = []
     for l in lines:
+        t = l.get('text', '').strip(' .')
+        if t and (t in BOILERPLATE or t == heading or re.fullmatch(r'\d{1,3}|\d{2}-\d{1,3}(?:-\d{1,2})?', t)):
+            continue
+        if t and re.fullmatch(MONTHS + r'\s*\d{4}', t):
+            published = published or t
+            continue
+        keep.append(l)
+    lines = keep
+    tail = len(lines) - 3
+    keep = []
+    for n, l in enumerate(lines):
         t = l.get('text', '')
-        if t and len(t) < 60 and (re.search(r'מידעון|פאזה אחרת|התקע המצדיע', t) and re.search(r'\d{4}', t) or re.fullmatch(MONTHS + r'\s*\d{4}', t)):
+        if t and n >= tail and len(t) < 60 and (re.search(r'מידעון|פאזה אחרת|התקע המצדיע', t) and re.search(r'\d{4}', t) or re.fullmatch(MONTHS + r'\s*\d{4}', t)):
             published = published or t
             continue
         keep.append(l)
     lines = keep
     # header: drop everything up to and including the title line(s)
-    nt = norm(title)
-    idx = -1; acc = ''
-    for i, l in enumerate(lines[:12]):
-        t = l.get('text', '')
-        if not t: continue
-        c = norm(re.sub(r'\(.*?\)', '', t))
-        if c and (c in nt or nt in c) and len(c) >= 4:
-            idx = i; acc += c
-            if norm(nt) in acc or len(acc) >= len(nt) * 0.8:
-                break
+    nt = norm(re.sub(r'\(.*?\)', '', title))
+    def matches(l):
+        c = norm(re.sub(r'\(.*?\)', '', l.get('text', '')))
+        return c and (c in nt or nt in c) and len(c) >= min(10, len(nt) * 0.5)
+    idx = next((i for i, l in enumerate(lines[:6]) if matches(l)), -1)
+    while idx >= 0 and idx + 1 < len(lines) and matches(lines[idx + 1]):
+        idx += 1
     if idx >= 0:
         lines = lines[idx + 1:]
         # drop a publication line right after the title, e.g. "(חוברת 57 - סתיו 94) (03-12)"
@@ -103,8 +132,16 @@ def strip_header_footer(lines, title, num):
             body = sizes[len(sizes) // 2]
             while lines and lines[0].get('text') and lines[0]['size'] > body + 1.5:
                 lines = lines[1:]
-    while lines and lines[0].get('blank'):
-        lines = lines[1:]
+    # a centered heading (the regulation's name) right under the title
+    texts = [l for l in lines if l.get('text')]
+    if len(texts) > 4:
+        left = min(l['x0'] for l in texts); right = max(l['x1'] for l in texts)
+        for _ in range(2):
+            l = lines[0] if lines else None
+            if l and l.get('text') and l['x0'] > left + 25 and l['x1'] < right - 25 and not re.search(r'[:?]$', l['text']):
+                lines = lines[1:]
+            else:
+                break
     return lines, published
 
 def split_qa(paras):
@@ -129,8 +166,12 @@ def main():
                 continue
             seen_pdf.add(it['pdf'])
             title, num, pub = parse_title(it['title'])
-            path = os.path.join(ROOT, 'pdfs', os.path.basename(urllib.parse.urlparse(it['pdf']).path))
-            if not os.path.exists(path):
+            # one listed title carries its regulation's name in front of it
+            prefix = 'התקנת כבלים במתח שאינו עולה על מתח נמוך'
+            if title.startswith(prefix + ' '):
+                title = title[len(prefix):].strip()
+            path = pdf_path(it['pdf'])
+            if not path:
                 report.append(('nofile', page, title)); continue
             lines = pdftext.lines_of(path)
             ocr = False
@@ -140,8 +181,11 @@ def main():
                 head = ' '.join(l.get('text', '') for l in lines[:8])
                 m = NUM.search(head)
                 num = m.group(1) if m else None
-            lines, pub2 = strip_header_footer(lines, title, num)
-            paras = [] if ocr else build_paragraphs(lines)
+            raw = lines
+            lines, pub2 = strip_header_footer(lines, title, num, (v.get('heading') or '').strip())
+            if not ocr and sum(len(l.get('text', '')) for l in lines) < 150 and sum(len(l.get('text', '')) for l in raw) < 300:
+                ocr = True  # only a header has text: the body is an image
+            paras = [] if ocr else build_paragraphs(lines) or build_paragraphs(raw)
             q, a, body = split_qa(paras) if paras else (None, None, None)
             if not paras and not ocr:
                 report.append(('notext', page, title)); continue
@@ -167,4 +211,5 @@ def main():
     print(len(out), 'entries;', sum(1 for e in out if 'question' in e), 'with Q/A;', sum(1 for e in out if e.get('scanned')), 'scanned;', sum(1 for e in out if e['number'] == '—'), 'no number')
     for r in report: print(*r)
 
-main()
+if __name__ == '__main__' and OUT:
+    main()
