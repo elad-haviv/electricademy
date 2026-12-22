@@ -409,7 +409,8 @@ export function CircuitCard({ initial, signedIn, loginHref }: { initial: Project
         </div>
 
         {r ? (
-          <dl className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
+          <div className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
+            <dl className="space-y-1.5">
             <Row label={<>זרם מתמיד מרבי <Ltr>Iz</Ltr></>} source={`תוספת שנייה, טבלה ${r.tableLabel}`} value={r.tabulatedAmpacity === null ? "אין ערך בטבלה" : `${r.tabulatedAmpacity} A`} />
             <Row label={`מקדם טמפרטורה, ${f.ambientC}°C`} source={`תוספת ראשונה, טבלה ${r.temperatureTable}`} value={num(r.temperatureFactor, 2)} />
             <Row label="מקדם קיבוץ" source={arrangement ? arrangement.label.replace(/^.*\((.*)\)$/, "תוספת ראשונה, $1") : "מעגל יחיד"} value={num(r.groupingFactor, 2)} />
@@ -422,13 +423,14 @@ export function CircuitCard({ initial, signedIn, loginHref }: { initial: Project
                 <Ltr className="font-mono">{r.correctedAmpacity === null ? "–" : `${plain(r.correctedAmpacity)} A`}</Ltr>
               </dd>
             </div>
+            </dl>
             {r.tabulatedAmpacity !== null && (
               <p dir="ltr" className="text-start font-mono text-xs text-slate-600 dark:text-slate-400">
                 I&apos;z = Iz · c = {r.tabulatedAmpacity} · {num(r.temperatureFactor, 2)} · {num(r.groupingFactor, 2)}
                 {r.soilFactor !== 1 ? ` · ${num(r.soilFactor, 2)}` : ""}
               </p>
             )}
-          </dl>
+          </div>
         ) : (
           <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-400">
             {evaluated && !evaluated.ok ? "הבחירה הזאת מחוץ לטבלאות התקנות. בחרו טמפרטורה או מספר מעגלים שהטבלה מכילה." : "הזרם המתמיד המרבי יוצג אחרי שתמלאו את זרם העבודה, המבטח ונתוני מפל המתח."}

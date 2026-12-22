@@ -61,10 +61,51 @@ const PAGES = [
   ["accessibility", "/accessibility"],
   ["license-exam", "/license-exam"],
   ["not-found", "/no-such-page"],
+  ["course", "/tracks/final-project"],
+  ["course-signed-out", "/tracks/final-project/loads/product"],
 ];
 
 /** Signed-in pages and interactive states. Each step returns the states to audit. */
 const FLOWS = [
+  // The final-project course, as a free user: units 0–1 are open, the rest shows the course's paywall.
+  ["course", async (page, audit) => {
+    await open(page, "/tracks/final-project");
+    await audit("course-track");
+    await open(page, "/tracks/final-project/loads/product");
+    await audit("course-lesson");
+    await open(page, "/tracks/final-project/loads/hard-case");
+    await page.getByRole("button", { name: /^216 kW/ }).click();
+    await audit("course-predict");
+    const table = page.getByRole("region", { name: "טבלת העומסים" });
+    await table.getByRole("button", { name: "+ הוספת צרכן" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.waitFor();
+    await sheet.getByLabel("שם הצרכן").fill("מדחס");
+    await sheet.getByLabel(/הספק נקוב/).fill("75");
+    await sheet.getByLabel("נצילות").fill("1.2"); // out of range on purpose
+    await sheet.getByRole("button", { name: "שמירה", exact: true }).click();
+    await audit("course-load-sheet-error");
+    await sheet.getByLabel("נצילות").fill("0.945");
+    await sheet.getByLabel("cos φ").fill("0.86");
+    await sheet.getByLabel(/הזרם שחישבתם/).fill("133.2");
+    await sheet.getByRole("button", { name: "בדיקה" }).click();
+    await audit("course-load-sheet");
+    await sheet.getByRole("button", { name: "שמירה", exact: true }).click();
+    await sheet.waitFor({ state: "detached" });
+    await table.getByText("נשמר בתיק הפרויקט.").waitFor();
+    await audit("course-load-table");
+    await table.getByRole("button", { name: "מפעל הדוגמה" }).click();
+    await audit("course-load-example");
+    await open(page, "/tracks/final-project/loads/review");
+    await page.getByRole("button", { name: /הספק פעיל בביקוש/ }).click();
+    await page.getByRole("button", { name: /^47.2 kW/ }).click();
+    await page.getByRole("button", { name: "עניתי, להציג נקודות לתשובה" }).click();
+    await audit("course-review");
+    await open(page, "/my-project");
+    await audit("course-my-project");
+    await open(page, "/tracks/final-project/circuit-card/hard-case-voltage-drop");
+    await audit("course-paywall");
+  }],
   ["dashboard", async (page, audit) => {
     await open(page, "/dashboard");
     await audit("dashboard");

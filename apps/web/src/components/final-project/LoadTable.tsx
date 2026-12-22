@@ -406,7 +406,7 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
                     <td className="bg-brand-50 dark:bg-brand-950/50">{row ? num(roundTo(row.demandKw, 1), 1) : "–"}</td>
                     <td className="bg-brand-50 dark:bg-brand-950/50">{row ? num(roundTo(row.demandKvar, 1), 1) : "–"}</td>
                     <td>
-                      <button type="button" onClick={() => setDraft(toDraft(load))} aria-label={`עריכת ${load.name}`} className="min-h-9 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-950">
+                      <button type="button" onClick={() => setDraft(toDraft(load))} aria-label={`עריכה: ${load.name}`} className="min-h-9 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-950">
                         עריכה
                       </button>
                     </td>

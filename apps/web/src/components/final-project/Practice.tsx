@@ -235,9 +235,9 @@ export function Checklist({ id, title, items }: { id: string; title: string; ite
   return (
     <section className={box} aria-labelledby={groupId}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h3 id={groupId} className="text-lg font-bold">
+        <h2 id={groupId} className="text-lg font-bold">
           {title}
-        </h3>
+        </h2>
         <span className="shrink-0 font-mono text-sm font-bold" aria-label={`${done} מתוך ${items.length} סומנו`}>
           <bdi dir="ltr">
             {done}/{items.length}
