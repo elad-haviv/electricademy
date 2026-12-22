@@ -68,7 +68,7 @@ const PAGES = [
 /** Signed-in pages and interactive states. Each step returns the states to audit. */
 const FLOWS = [
   // The final-project course, as a free user: units 0–1 are open, the rest shows the course's paywall.
-  ["course", async (page, audit) => {
+  ["course", async (page, audit, mobile) => {
     await open(page, "/tracks/final-project");
     await audit("course-track");
     await open(page, "/tracks/final-project/loads/product");
@@ -77,24 +77,32 @@ const FLOWS = [
     await page.getByRole("button", { name: /^הכול יעלה/ }).click();
     await audit("course-predict");
     const table = page.getByRole("region", { name: "טבלת העומסים" });
-    await table.getByRole("button", { name: "+ הוספת צרכן" }).click();
-    const sheet = page.getByRole("dialog");
-    await sheet.waitFor();
-    await sheet.getByLabel("שם הצרכן").fill("מדחס");
-    await sheet.getByLabel(/הספק נקוב/).fill("75");
-    await sheet.getByLabel("נצילות").fill("0"); // out of range on purpose
-    await sheet.getByLabel("נצילות").blur();
-    await audit("course-load-sheet-error");
-    await sheet.getByLabel("נצילות").fill("0.945");
-    await sheet.getByLabel("cos φ").fill("0.86");
-    await sheet.getByLabel("מקדם ביקוש", { exact: true }).fill("0.8");
-    await sheet.getByLabel(/הזרם שחישבתם/).fill("133.2");
-    await sheet.getByRole("button", { name: "בדיקה" }).click();
-    await audit("course-load-sheet");
-    await sheet.getByRole("button", { name: "שמירה", exact: true }).click();
-    await sheet.waitFor({ state: "detached" });
-    await table.getByText("נשמר בתיק הפרויקט.").waitFor();
+    const cell = (field) => table.locator(`[data-col="${field}"]:visible`).first();
+    if (mobile) await table.getByRole("button", { name: "+ צרכן" }).first().click();
+    await cell("name").fill("מדחס");
+    await cell("ratedPowerKw").fill("75");
+    await cell("efficiency").fill("0"); // out of range on purpose
+    await cell("efficiency").blur();
+    await audit("course-load-error");
+    await cell("efficiency").fill("0.945");
+    await cell("powerFactor").fill("0.86");
+    await cell("demandFactor").fill("0.8");
+    await audit("course-load-ask");
+    await table.getByLabel(/השורה הראשונה מלאה/).fill("133.2");
+    await table.getByRole("button", { name: "בדיקה" }).click();
+    await table.locator('[data-save-state="saved"]').waitFor();
     await audit("course-load-table");
+    await table.getByRole("button", { name: /^פעולות: / }).first().click();
+    await audit("course-load-menu");
+    await page.keyboard.press("Escape");
+    if (mobile) {
+      // On a phone the undecided cookie banner covers the button.
+      await page.getByRole("button", { name: "דחיית הכל" }).click();
+      await page.getByRole("button", { name: /^תיק הפרויקט/ }).click();
+      await page.getByRole("dialog", { name: "תיק הפרויקט שלי" }).waitFor();
+    } else await page.getByRole("navigation", { name: "מיקום בקורס" }).getByRole("button").click();
+    await audit("course-file-panel");
+    if (mobile) await page.keyboard.press("Escape");
     await table.getByRole("button", { name: "מפעל הדוגמה" }).click();
     await audit("course-load-example");
     await open(page, "/tracks/final-project/loads/review");

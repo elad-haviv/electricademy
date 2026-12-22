@@ -3,8 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "@electricademy/ui";
 
-/** Parses what a learner typed into a numeric field; a comma is accepted as the decimal sign. */
-export const toNumber = (s: string) => (s.trim() === "" ? Number.NaN : Number(s.replace(",", ".")));
+export { toNumber } from "@/lib/projectDraft";
 
 /** Keeps a run left to right where markup is impossible, such as inside an <option>. */
 export const isolate = (s: string) => `\u2066${s}\u2069`;

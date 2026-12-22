@@ -17,10 +17,10 @@ import {
 } from "@electricademy/calc";
 import { buttonClass, Card, cn } from "@electricademy/ui";
 import { attempt, checkPath, diagnoseDropGuess, evaluateAmpacity, evaluateDrop, evaluateLoading, EXAMPLE_FEEDER_W7, panelDemand, upstreamDrop, type CircuitChoices, type LoadingState } from "@/lib/circuitCard";
-import { saveCircuitCard } from "@/lib/projectFileActions";
-import { circuitSchema, DEVICE_TYPES, isCircuitStale, MAIN_BOARD_ID, type ProjectCircuit, type ProjectFileState } from "@/lib/projectFile";
+import { circuitSchema, DEVICE_TYPES, isCircuitStale, MAIN_BOARD_ID, type ProjectCircuit } from "@/lib/projectFile";
 import { isolate, Ltr, SelectField, TextField, toNumber } from "./fields";
 import { num, plain } from "./format";
+import { useProjectStore, useSnapshot } from "./ProjectContext";
 
 /**
  * The circuit card (unit 7): loading and voltage-drop checks of one segment of a path, with every
@@ -146,8 +146,10 @@ const pct = (raw: number, against: number) => (roundTo(raw, 2) === roundTo(again
 
 const positive = (n: number) => Number.isFinite(n) && n > 0;
 
-export function CircuitCard({ initial, signedIn, loginHref }: { initial: ProjectFileState; signedIn: boolean; loginHref: string }) {
-  const [file, setFile] = useState<ProjectFileState>(initial);
+export function ProjectCircuitCard() {
+  const store = useProjectStore();
+  const file = { data: useSnapshot(store).live };
+  const initial = file;
   const [mode, setMode] = useState<Mode>("mine");
   const [mine, setMine] = useState<Form>(() => {
     const first = Object.values(initial.data.circuits)[0];
@@ -300,17 +302,10 @@ export function CircuitCard({ initial, signedIn, loginHref }: { initial: Project
     }
     if (!complete) return setStatus("אי אפשר לשמור כרטיס שהחישוב שלו לא הושלם.");
     if (!revealed) return setStatus("לפני השמירה חשבו את מפל המתח בעצמכם, בסעיף 3.");
-    if (!signedIn) return setStatus("כדי לשמור את הכרטיס בתיק צריך להתחבר.");
     startTransition(async () => {
-      const result = await saveCircuitCard({ baseRevision: file.revision, circuit: draft.data });
-      if (result.ok) {
-        setFile(result.state);
-        setMine((p) => ({ ...p, saved: true }));
-        setStatus("הכרטיס נשמר בתיק הפרויקט.");
-      } else {
-        if (result.state) setFile(result.state);
-        setStatus(result.message);
-      }
+      const result = await store.saveCard(draft.data);
+      if (result.ok) setMine((p) => ({ ...p, saved: true }));
+      setStatus(result.ok ? "הכרטיס נשמר בתיק הפרויקט." : result.message);
     });
   }
 
@@ -345,7 +340,7 @@ export function CircuitCard({ initial, signedIn, loginHref }: { initial: Project
   const dropShown = revealed && drop !== null && path !== null;
 
   return (
-    <section id="circuit-card" className="lesson-widget my-8 scroll-mt-20 space-y-4" aria-label="כרטיס מעגל">
+    <section id="circuit-card" className="lesson-widget my-8 scroll-mt-20 lg:scroll-mt-36 space-y-4" aria-label="כרטיס מעגל">
       <div role="group" aria-label="איזה מעגל מוצג" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {(["mine", "example"] as const).map((m) => (
           <button
@@ -369,14 +364,6 @@ export function CircuitCard({ initial, signedIn, loginHref }: { initial: Project
         </p>
       ) : (
         <>
-          {!signedIn && (
-            <p className="rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200 dark:bg-amber-950/40 dark:ring-amber-900">
-              אתם לא מחוברים, ולכן הכרטיס לא יישמר.{" "}
-              <Link href={loginHref} className="font-semibold text-brand-700 underline dark:text-brand-300">
-                התחברות
-              </Link>
-            </p>
-          )}
           {savedCards.length > 0 && (
             <SelectField
               label="הכרטיס המוצג"

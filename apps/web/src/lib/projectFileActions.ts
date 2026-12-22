@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can } from "@electricademy/auth";
-import { circuitSchema, loadSchema, MAIN_BOARD_ID, panelLinksValid, panelSchema, type ProjectFileState } from "./projectFile";
+import { circuitSchema, electricalChange, loadSchema, MAIN_BOARD_ID, panelLinksValid, panelSchema, type ProjectFileState } from "./projectFile";
 import { readProjectFile, writeProjectFile } from "./projectFileStore";
 import { getCurrentAccess, getSessionUser } from "./session";
 
@@ -42,20 +41,15 @@ export async function saveLoadTable(input: z.input<typeof loadsInput>): Promise<
 
   const current = await readProjectFile(user.id);
   if (current.revision !== baseRevision) {
-    return { ok: false, error: "conflict", message: "התיק נשמר בינתיים ממכשיר אחר. מוצג המצב השמור.", state: current };
+    return { ok: false, error: "conflict", message: "התיק השתנה בינתיים במכשיר אחר, או בלשונית אחרת.", state: current };
   }
-  const result = await writeProjectFile(user.id, baseRevision, {
-    ...current.data,
-    panels,
-    loads,
-    simultaneity,
-    simultaneityNote,
-    loadsRevision: current.data.loadsRevision + 1,
-  });
+  const next = { ...current.data, panels, loads, simultaneity, simultaneityNote };
+  // The table saves itself while the learner types, so only a change that can move a current marks the circuit cards for re-checking.
+  if (electricalChange(current.data, next)) next.loadsRevision += 1;
+  const result = await writeProjectFile(user.id, baseRevision, next);
   if (!result.ok) {
-    return { ok: false, error: "conflict", message: "התיק נשמר בינתיים ממכשיר אחר. מוצג המצב השמור.", state: result.conflict };
+    return { ok: false, error: "conflict", message: "התיק השתנה בינתיים במכשיר אחר, או בלשונית אחרת.", state: result.conflict };
   }
-  revalidatePath("/my-project");
   return { ok: true, state: result.state };
 }
 
@@ -75,7 +69,7 @@ export async function saveCircuitCard(input: z.input<typeof circuitInput>): Prom
 
   const current = await readProjectFile(user.id);
   if (current.revision !== baseRevision) {
-    return { ok: false, error: "conflict", message: "התיק נשמר בינתיים ממכשיר אחר. מוצג המצב השמור.", state: current };
+    return { ok: false, error: "conflict", message: "התיק השתנה בינתיים במכשיר אחר, או בלשונית אחרת.", state: current };
   }
   // The segment before this one must be another saved card, and the chain must not come back to this card.
   for (let at = circuit.upstreamId, steps = 0; at !== null; at = current.data.circuits[at]?.upstreamId ?? null, steps++) {
@@ -89,8 +83,7 @@ export async function saveCircuitCard(input: z.input<typeof circuitInput>): Prom
     },
   });
   if (!result.ok) {
-    return { ok: false, error: "conflict", message: "התיק נשמר בינתיים ממכשיר אחר. מוצג המצב השמור.", state: result.conflict };
+    return { ok: false, error: "conflict", message: "התיק השתנה בינתיים במכשיר אחר, או בלשונית אחרת.", state: result.conflict };
   }
-  revalidatePath("/my-project");
   return { ok: true, state: result.state };
 }

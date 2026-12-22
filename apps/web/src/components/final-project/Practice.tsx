@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { cn } from "@electricademy/ui";
 import { Mixed } from "./Mixed";
+import { useStored, useTicks } from "./useStored";
 
 const choiceBase = "min-h-12 w-full rounded-xl px-4 py-3 text-start ring-1 transition";
 const choiceIdle = "bg-white ring-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:ring-slate-700 dark:hover:bg-slate-800";
@@ -153,30 +154,6 @@ export function FindMistake({
   );
 }
 
-function useStored<T extends string>(key: string, initial: T): [T, (v: T) => void] {
-  const [value, setValue] = useState<T>(initial);
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(key);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading what this browser stored, after hydration
-      if (stored !== null) setValue(stored as T);
-    } catch {
-      /* storage unavailable: the mark lives for this visit only */
-    }
-  }, [key]);
-  return [
-    value,
-    (v: T) => {
-      setValue(v);
-      try {
-        window.localStorage.setItem(key, v);
-      } catch {
-        /* see above */
-      }
-    },
-  ];
-}
-
 /**
  * A question the examiner is likely to ask about the learner's own project. Answered aloud; the points
  * are revealed afterwards and the learner rates themselves. The rating is kept in this browser.
@@ -225,16 +202,9 @@ export interface ChecklistItem {
 
 /** The unit's checklist before submission. Automatic items come from the project file; the rest are kept in this browser. */
 export function Checklist({ id, title, items }: { id: string; title: string; items: ChecklistItem[] }) {
-  const [stored, setStored] = useStored<string>(`fp-checklist-${id}`, "");
-  const ticked = new Set(stored ? stored.split(",") : []);
+  const [ticked, toggle] = useTicks(`fp-checklist-${id}`);
   const groupId = useId();
   const done = items.filter((item, i) => (item.auto === undefined ? ticked.has(String(i)) : item.auto)).length;
-  function toggle(i: number) {
-    const next = new Set(ticked);
-    if (next.has(String(i))) next.delete(String(i));
-    else next.add(String(i));
-    setStored([...next].join(","));
-  }
   return (
     <section className={box} aria-labelledby={groupId}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -252,7 +222,7 @@ export function Checklist({ id, title, items }: { id: string; title: string; ite
           item.auto === undefined ? (
             <li key={i}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-1">
-                <input type="checkbox" checked={ticked.has(String(i))} onChange={() => toggle(i)} className="size-5 shrink-0 accent-brand-700" />
+                <input type="checkbox" checked={ticked.has(String(i))} onChange={() => toggle(String(i))} className="size-5 shrink-0 accent-brand-700" />
                 <span>
                   <Mixed text={item.text} />
                 </span>

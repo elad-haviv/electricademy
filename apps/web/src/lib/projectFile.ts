@@ -96,7 +96,7 @@ export const projectFileSchema = z.object({
   simultaneity: fraction("מקדם הבו-זמניות צריך להיות בין 0 ל-1"),
   /** Why this simultaneity factor; goes into the project book. */
   simultaneityNote: z.string().trim().max(300, "הנימוק ארוך מדי").default(""),
-  /** Bumped whenever the load table is saved. */
+  /** Bumped when a saved change to the load table can change a circuit's current; see `electricalChange`. */
   loadsRevision: z.number().int().min(0),
   circuits: z.record(z.string(), circuitSchema),
 });
@@ -186,6 +186,19 @@ export function panelLinksValid(panels: readonly PanelLink[]): boolean {
 export function panelLoads(file: Pick<ProjectFileData, "panels" | "loads">, panelId: string, withSubPanels: boolean): ProjectLoad[] {
   const ids = new Set([panelId, ...(withSubPanels ? subPanelIds(file.panels, panelId) : [])]);
   return file.loads.filter((l) => ids.has(l.panel));
+}
+
+/** What the circuit cards depend on in the load table: electrical values, which panel a row is in and who feeds whom. Names and reasons are not. */
+function electricalKey(file: Pick<ProjectFileData, "panels" | "loads" | "simultaneity">): string {
+  return JSON.stringify([
+    file.simultaneity,
+    file.panels.map((p) => [p.id, p.fedFrom]).sort(),
+    file.loads.map((l) => [l.id, l.panel, l.quantity, l.ratedPowerKw, l.efficiency, l.powerFactor, l.demandFactor, l.phases]).sort(),
+  ]);
+}
+
+export function electricalChange(before: ProjectFileData, after: ProjectFileData): boolean {
+  return electricalKey(before) !== electricalKey(after);
 }
 
 /** A saved circuit card must be re-checked when the load table changed after it was saved. */

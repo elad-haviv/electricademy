@@ -9,7 +9,9 @@ import { VoltageDropCalculator } from "./calculators/VoltageDropCalculator";
 import { FeederSim } from "./final-project/FeederSim";
 import { Calc, Deliverable, ExampleLoads, ExamplePanels, ExampleSingleLine, N, ResistivityTable, Step, WorkedExample } from "./final-project/Lesson";
 import { FindMistake, Predict, Quiz } from "./final-project/Practice";
-import { LoadsChecklist, LoadsExaminerQuestion, ProjectCircuitCard, ProjectLoadTable } from "./final-project/Project";
+import { ProjectCircuitCard } from "./final-project/CircuitCard";
+import { ProjectLoadTable } from "./final-project/LoadTable";
+import { LoadsChecklist, LoadsExaminerQuestion } from "./final-project/Project";
 import { InterpretationQuote, RegQuote } from "./final-project/RegQuote";
 
 const components = {

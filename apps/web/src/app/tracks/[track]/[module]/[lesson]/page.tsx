@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { can } from "@electricademy/auth";
 import { FINAL_PROJECT_TRACK, getLesson, getModule, lessonPath, requiredFeature } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
@@ -10,10 +10,20 @@ import { Mdx } from "@/components/Mdx";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
 import { LessonCompleteButton } from "@/components/forms";
+import { CourseShell, type ShellPlace } from "@/components/final-project/CourseShell";
+import { ProjectProvider } from "@/components/final-project/ProjectContext";
+import { LessonLead, UnitIntro } from "@/components/final-project/UnitIntro";
+import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
+
+/** The editor of each course unit: its MDX component, its place on the page, and the lesson that leads to it. */
+const UNIT_EDITORS: Record<string, { component: string; anchor: string; lesson: string; label: string }> = {
+  loads: { component: "<ProjectLoadTable", anchor: "#load-table", lesson: "own-project", label: "לעריכה בטבלה" },
+  "circuit-card": { component: "<ProjectCircuitCard", anchor: "#circuit-card", lesson: "hard-case-voltage-drop", label: "לכרטיס המעגל" },
+};
 
 type Params = Promise<{ track: string; module: string; lesson: string }>;
 
@@ -42,19 +52,37 @@ export default async function LessonPage({ params }: { params: Params }) {
   const isCourse = track.slug === FINAL_PROJECT_TRACK;
   const nextModule = isCourse && !next ? track.modules[track.modules.findIndex((m) => m.slug === module.slug) + 1] : undefined;
 
-  let completed = false;
-  if (user) {
-    const [row] = await getDb()
-      .select()
-      .from(lessonProgress)
-      .where(and(eq(lessonProgress.userId, user.id), eq(lessonProgress.lessonPath, path)))
-      .limit(1);
-    completed = Boolean(row);
-  }
+  // The course's unit introduction marks every finished lesson; elsewhere only this one matters.
+  const paths = isCourse ? module.lessons.map((l) => lessonPath(track.slug, module.slug, l.slug)) : [path];
+  const finished = new Set(
+    user
+      ? (
+          await getDb()
+            .select({ lessonPath: lessonProgress.lessonPath })
+            .from(lessonProgress)
+            .where(and(eq(lessonProgress.userId, user.id), inArray(lessonProgress.lessonPath, paths)))
+        ).map((r) => r.lessonPath)
+      : [],
+  );
+  const completed = finished.has(path);
 
-  return (
-    <article className="mx-auto max-w-3xl">
-      {isCourse ? (
+  const inCourse = isCourse && user && allowed && lesson;
+  const lessons = inCourse
+    ? module.lessons.map((l) => ({
+        slug: l.slug,
+        title: l.title,
+        href: `/tracks/${lessonPath(track.slug, module.slug, l.slug)}`,
+        minutes: getLesson(track.slug, module.slug, l.slug)?.frontmatter.minutes ?? null,
+        done: finished.has(lessonPath(track.slug, module.slug, l.slug)),
+        here: l.slug === ref.slug,
+      }))
+    : [];
+  // While a unit is being written its introduction opens the first lesson that exists.
+  const opensUnit = lessons.find((l) => l.minutes !== null)?.here;
+
+  const content = (
+    <>
+      {inCourse ? null : isCourse ? (
         <nav aria-label="מיקום בקורס" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-slate-900 px-3 py-1 text-sm text-white dark:bg-slate-800">
           <Link href={`/tracks/${track.slug}`} className="inline-flex min-h-11 items-center font-bold text-spark-300">
             {module.label ? `יחידה ${module.label}` : track.title}
@@ -65,9 +93,6 @@ export default async function LessonPage({ params }: { params: Params }) {
               {idx + 1}/{module.lessons.length}
             </bdi>
           </span>
-          <Link href="/my-project" className="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold ring-1 ring-white/40 hover:bg-white/10">
-            תיק הפרויקט
-          </Link>
         </nav>
       ) : (
         <nav aria-label="פירורי לחם" className="text-sm text-slate-500 dark:text-slate-400">
@@ -80,9 +105,11 @@ export default async function LessonPage({ params }: { params: Params }) {
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{lesson?.frontmatter.title ?? ref.title}</h1>
       {lesson && (
         <p className="mt-2 text-slate-600 dark:text-slate-400">
-          {lesson.frontmatter.summary} · {lesson.frontmatter.minutes} דק׳ קריאה
+          {lesson.frontmatter.summary} · {lesson.frontmatter.minutes} דק׳{isCourse ? "" : " קריאה"}
         </p>
       )}
+
+      {inCourse && (opensUnit ? <UnitIntro unit={module.slug} lessons={lessons} /> : <LessonLead unit={module.slug} lesson={ref.slug} />)}
 
       <div className="mt-8">
         {!allowed ? (
@@ -138,6 +165,24 @@ export default async function LessonPage({ params }: { params: Params }) {
           </div>
         </footer>
       )}
-    </article>
+    </>
+  );
+  if (!inCourse) return <article className="mx-auto max-w-3xl">{content}</article>;
+
+  const editor = UNIT_EDITORS[module.slug];
+  const onPage = editor ? lesson.body.includes(editor.component) : false;
+  const place: ShellPlace = {
+    trackHref: `/tracks/${track.slug}`,
+    unit: module.slug,
+    unitLabel: module.label ? `יחידה ${module.label}` : track.title,
+    unitTitle: module.title,
+    lesson: idx + 1,
+    lessons: module.lessons.length,
+    editor: editor ? { onPage, href: onPage ? editor.anchor : `/tracks/${lessonPath(track.slug, module.slug, editor.lesson)}`, label: editor.label } : null,
+  };
+  return (
+    <ProjectProvider user={user.id} initial={await readProjectFile(user.id)}>
+      <CourseShell place={place}>{content}</CourseShell>
+    </ProjectProvider>
   );
 }

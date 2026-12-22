@@ -112,6 +112,30 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     purpose: "היסטוריית המבחנים שעשיתם בדפדפן הזה ורמת הרישיון שבחרתם בפעם האחרונה.",
     duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
   },
+  {
+    name: "fp-checklist-loads, fp-tasks-loads, fp-tasks-single-line, fp-tasks-circuit-card, fp-examiner-loads",
+    kind: "localStorage",
+    category: "necessary",
+    party: "first",
+    purpose: "הסימונים שלכם ברשימות התיוג ובשאלות הבוחן של קורס הפרויקט. נשמר רק כשאתם מסמנים.",
+    duration: "עד שתסירו את הסימון או תמחקו את נתוני האתר בדפדפן",
+  },
+  {
+    name: "electricademy.project-draft.v1",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "שורות בטבלת העומסים שעוד לא השלמתם, כדי שיחכו לכם גם אחרי סגירת הדף. שורות מלאות נשמרות בחשבון.",
+    duration: "עד שתשלימו את השורות, או עד שתבטלו את ההסכמה (ואז נמחק)",
+  },
+  {
+    name: "electricademy.project-panel.v1",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "זוכרת אם השארתם את חלונית תיק הפרויקט פתוחה או ממוזערת בשיעורי הקורס.",
+    duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
+  },
 ];
 
 /** What an embedded simulator (iframe on another origin) stores or loads, as observed in the browser. */
