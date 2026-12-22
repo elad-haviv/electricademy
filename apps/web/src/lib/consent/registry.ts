@@ -121,14 +121,6 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "עד שתסירו את הסימון או תמחקו את נתוני האתר בדפדפן",
   },
   {
-    name: "electricademy.project-draft.v1",
-    kind: "localStorage",
-    category: "functional",
-    party: "first",
-    purpose: "שורות בטבלת העומסים שעוד לא השלמתם, כדי שיחכו לכם גם אחרי סגירת הדף. שורות מלאות נשמרות בחשבון.",
-    duration: "עד שתשלימו את השורות, או עד שתבטלו את ההסכמה (ואז נמחק)",
-  },
-  {
     name: "electricademy.project-panel.v1",
     kind: "localStorage",
     category: "functional",

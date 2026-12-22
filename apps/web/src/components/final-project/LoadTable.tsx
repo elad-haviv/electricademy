@@ -26,6 +26,7 @@ import { canFeedFrom, exampleProjectFile, LOAD_KINDS, MAIN_BOARD_ID, panelLoads,
 import { ProjectStore, type ProjectSnapshot } from "@/lib/projectStore";
 import { Ltr } from "./fields";
 import { num, plain } from "./format";
+import { usePanelOpen } from "./CourseShell";
 import { useProjectStore, useSnapshot } from "./ProjectContext";
 
 /**
@@ -38,8 +39,8 @@ const MAIN_GROUP = "מעגלים ישירים מהלוח הראשי";
 const EMPTY = "–";
 const NUMERIC: ReadonlySet<RowField> = new Set(["quantity", "ratedPowerKw", "efficiency", "powerFactor", "demandFactor"]);
 const COLUMNS: { field: RowField; label: ReactNode; width: string }[] = [
-  { field: "name", label: "צרכן", width: "10rem" },
-  { field: "kind", label: "סוג", width: "6.5rem" },
+  { field: "name", label: "צרכן", width: "9.5rem" },
+  { field: "kind", label: "סוג", width: "6.25rem" },
   { field: "quantity", label: "כמות", width: "3rem" },
   { field: "ratedPowerKw", label: <>הספק ליחידה, <Ltr>kW</Ltr></>, width: "4.5rem" },
   { field: "efficiency", label: "נצילות", width: "4.25rem" },
@@ -47,11 +48,13 @@ const COLUMNS: { field: RowField; label: ReactNode; width: string }[] = [
   { field: "demandFactor", label: "מקדם ביקוש", width: "4rem" },
   { field: "phases", label: "מופעים", width: "3.75rem" },
 ];
-const TOTAL_COLUMNS = 13;
+const COLUMN_ORDER = "צרכן, סוג, כמות, הספק, נצילות, cos φ, מקדם ביקוש, מופעים, נימוק";
+/** Widths with the file open beside the table, or on a small laptop screen; the reason then takes a line of its own under the row. */
+const COMPACT_WIDTHS = ["7.25rem", "6.25rem", "2.5rem", "3.75rem", "3.75rem", "3.25rem", "3.5rem", "3.25rem"];
 
 const cellClass = "h-10 w-full bg-transparent px-2 text-sm outline-hidden focus:ring-2 focus:ring-brand-600 focus:ring-inset dark:focus:ring-brand-300";
 const badCell = "bg-rose-50 ring-2 ring-rose-700 ring-inset dark:bg-rose-950/40 dark:ring-rose-400";
-const computedCell = "bg-brand-50 px-2 font-mono tabular-nums dark:bg-brand-950/50";
+const computedCell = "bg-brand-50 px-1.5 font-mono tabular-nums dark:bg-brand-950/50";
 const linkButton = "min-h-11 rounded-lg px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-950";
 
 const kw = (v: number) => num(roundTo(v, 1), 1);
@@ -61,15 +64,16 @@ type TextControl = HTMLInputElement | HTMLTextAreaElement;
 const isText = (el: Element): el is TextControl => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
 
 const WIDE = "(min-width: 64rem)";
+const ROOMY = "(min-width: 80rem)";
 /** null until the browser says: both layouts are rendered and CSS shows the right one. */
-function useWide(): boolean | null {
+function useMedia(media: string): boolean | null {
   return useSyncExternalStore(
     (notify) => {
-      const query = window.matchMedia(WIDE);
+      const query = window.matchMedia(media);
       query.addEventListener("change", notify);
       return () => query.removeEventListener("change", notify);
     },
-    () => window.matchMedia(WIDE).matches,
+    () => window.matchMedia(media).matches,
     () => null,
   );
 }
@@ -109,6 +113,12 @@ function resultsOf(loads: readonly ProjectLoad[], rows: readonly DraftRow[]): Lo
   });
 }
 
+interface Verdict {
+  key: string;
+  ok: boolean;
+  text: string;
+}
+
 interface Toast {
   text: string;
   undo: boolean;
@@ -123,13 +133,15 @@ export function ProjectLoadTable() {
 
 function LoadTable({ store, example, onExample }: { store: ProjectStore; example: boolean; onExample: (on: boolean) => void }) {
   const snap = useSnapshot(store);
-  const wide = useWide();
+  const wide = useMedia(WIDE);
+  const roomy = useMedia(ROOMY);
+  const compact = usePanelOpen() || roomy === false;
   const root = useRef<HTMLElement>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [menu, setMenu] = useState<{ key: string; button: HTMLElement } | null>(null);
   const [explained, setExplained] = useState<ReadonlySet<string>>(new Set());
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(snap.table.rows.some((r) => r.panel === MAIN_BOARD_ID) ? [] : [MAIN_BOARD_ID]));
-  const [verdict, setVerdict] = useState<{ key: string; ok: boolean; text: string } | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
   const groups = useMemo(() => groupsOf(snap), [snap]);
 
   useEffect(() => {
@@ -156,8 +168,12 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
     const id = store.addPanel();
     focusSoon(`[data-panel-name="${id}"]`);
   }
+  const nameOf = (key: string | undefined) => `[data-row="${key}"][data-col="name"], [data-open-row="${key}"]`;
   function removeRow(key: string) {
+    const group = groups.find((g) => g.rows.some((r) => r.key === key));
+    const at = group?.rows.findIndex((r) => r.key === key) ?? 0;
     store.deleteRow(key);
+    focusSoon(nameOf((group?.rows[at + 1] ?? group?.blank)?.key));
     setToast({ text: "השורה נמחקה.", undo: true });
   }
   function removePanel(panel: ProjectPanel) {
@@ -168,19 +184,25 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
     const cells = parseRange(e.clipboardData.getData("text/plain"));
     if (!cells) return;
     e.preventDefault();
-    const { rows, toFix } = store.paste(key, field, cells);
+    const { rows, toFix, wrongOrder } = store.paste(key, field, cells);
+    if (wrongOrder) return setToast({ text: `לא הודבק: העמודות בסדר אחר. העתיקו גם את שורת הכותרות, או סדרו כך: ${COLUMN_ORDER}.`, undo: false });
     setToast({ text: `${rows === 1 ? "הודבקה שורה אחת" : `הודבקו ${rows} שורות`}.${toFix > 0 ? ` ${toFix === 1 ? "תא אחד לתיקון" : `${toFix} תאים לתיקון`}, מסומנים באדום.` : ""}`, undo: true });
   }
   function checkGuess(row: DraftRow, guess: number | null) {
     const { load, result } = checkRow(row);
     if (!load || !result) return;
-    if (guess !== null) {
-      const ok = Math.abs(guess - result.unitCurrent) <= Math.max(0.05, result.unitCurrent * 0.02);
-      const why = diagnoseCurrentGuess(guess, load, result.unitCurrent);
-      setVerdict({ key: row.key, ok, text: ok ? "נכון. מכאן הטבלה מחשבת בשבילכם." : `לא בדיוק. ${why ?? "השוו לחישוב שכאן."}` });
-      if (!ok) setExplained((s) => new Set(s).add(row.key));
-    } else setExplained((s) => new Set(s).add(row.key));
+    const ok = guess !== null && Math.abs(guess - result.unitCurrent) <= Math.max(0.05, result.unitCurrent * 0.02);
+    const second = verdict?.key === row.key;
+    if (guess !== null && !ok) {
+      const why = diagnoseCurrentGuess(guess, load, result.unitCurrent) ?? `ההצבה: P / (${load.phases === 3 ? "√3 · " : ""}U · η · cos φ), עם U = ${load.phases === 3 ? "0.4" : "0.23"} kV.`;
+      setVerdict({ key: row.key, ok, text: second ? `לא בדיוק. ${why}` : `עוד לא. ${why} נסו שוב.` });
+      // The first miss gets a hint and another try; the second shows the calculation.
+      if (!second) return;
+    } else setVerdict(ok ? { key: row.key, ok, text: "נכון. מכאן הטבלה מחשבת בשבילכם." } : null);
+    if (!ok) setExplained((s) => new Set(s).add(row.key));
     store.currentShown();
+    const blank = groups.find((g) => g.panel.id === row.panel)?.blank.key;
+    focusSoon(`[data-next-row], .load-grid [data-row="${blank}"][data-col="name"]`);
   }
 
   async function copyTable() {
@@ -195,7 +217,7 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
     }
   }
 
-  const shared: LayoutProps = { store, snap, groups, closed, toggle, explained, verdict, paste, checkGuess, addPanel, removePanel, focusSoon, openMenu: (key, button) => setMenu({ key, button }) };
+  const shared: LayoutProps = { store, snap, groups, closed, toggle, explained, verdict, compact, paste, checkGuess, addPanel, removePanel, focusSoon, openMenu: (key, button) => setMenu({ key, button }) };
   const menuRow = menu && snap.table.rows.find((r) => r.key === menu.key);
 
   return (
@@ -276,10 +298,11 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
           }
           onDuplicate={() => {
             const key = store.duplicateRow(menu.key);
-            focusSoon(`[data-row="${key}"][data-col="name"]`);
+            focusSoon(nameOf(key));
           }}
           onMove={(panel) => {
             store.moveRow(menu.key, panel);
+            focusSoon(nameOf(menu.key));
             setToast({ text: "השורה עברה ללוח אחר.", undo: true });
           }}
           onDelete={() => removeRow(menu.key)}
@@ -316,7 +339,8 @@ interface LayoutProps {
   closed: ReadonlySet<string>;
   toggle: (id: string) => void;
   explained: ReadonlySet<string>;
-  verdict: { key: string; ok: boolean; text: string } | null;
+  verdict: Verdict | null;
+  compact: boolean;
   paste: (e: ClipboardEvent, key: string, field: RowField) => void;
   checkGuess: (row: DraftRow, guess: number | null) => void;
   addPanel: () => void;
@@ -343,8 +367,8 @@ function SaveState({ store, snap }: { store: ProjectStore; snap: ProjectSnapshot
       </span>
     );
   }
-  const open = snap.incomplete === 0 ? "" : snap.incomplete === 1 ? "שורה אחת עוד לא מלאה, ותישמר כשתשלימו אותה" : `${snap.incomplete} שורות עוד לא מלאות, ויישמרו כשתשלימו אותן`;
-  const text = snap.status === "waiting" || snap.status === "saving" ? "שומר…" : snap.status === "saved" ? open || "נשמר בתיק" : snap.status === "conflict" ? "" : open || (snap.started > 0 ? "נשמר בתיק" : "הטבלה נשמרת לבד תוך כדי הקלדה");
+  const open = snap.incomplete === 0 ? "" : snap.incomplete === 1 ? "שורה אחת עוד לא מלאה, ולא נכללת בסיכום" : `${snap.incomplete} שורות עוד לא מלאות, ולא נכללות בסיכום`;
+  const text = snap.status === "waiting" || snap.status === "saving" ? "שומר…" : snap.status === "conflict" ? "" : snap.status === "saved" || snap.started > 0 ? `נשמר בתיק${open ? `. ${open}` : ""}` : "הטבלה נשמרת לבד תוך כדי הקלדה";
   return <span data-save-state={snap.status} className="text-sm text-slate-600 dark:text-slate-400">{text}</span>;
 }
 
@@ -357,14 +381,15 @@ interface CellProps {
   ghost: boolean;
   /** Set while the cell shows an error under the row. */
   errorId?: string;
-  onFocusCell: (field: RowField | null) => void;
+  onFocusCell: (field: RowField) => void;
+  onBlurCell: (field: RowField) => void;
   paste: LayoutProps["paste"];
   className?: string;
   /** On phones a visible label names the control instead. */
   id?: string;
 }
 
-function Cell({ store, row, field, ghost, errorId, onFocusCell, paste, className, id }: CellProps) {
+function Cell({ store, row, field, ghost, errorId, onFocusCell, onBlurCell, paste, className, id }: CellProps) {
   const label = id ? undefined : ghost ? `${FIELD_LABELS[field]}, צרכן חדש` : `${FIELD_LABELS[field]}, ${row.name.trim() || row.id}`;
   const common = {
     id,
@@ -374,7 +399,7 @@ function Cell({ store, row, field, ghost, errorId, onFocusCell, paste, className
     "data-row": row.key,
     "data-col": field,
     onFocus: () => onFocusCell(field),
-    onBlur: () => onFocusCell(null),
+    onBlur: () => onBlurCell(field),
   } as const;
   if (field === "kind") {
     return (
@@ -405,11 +430,28 @@ function Cell({ store, row, field, ghost, errorId, onFocusCell, paste, className
     value: ghost && field === "quantity" ? "" : row[field],
     placeholder: ghost && field === "name" ? "הוסיפו צרכן…" : askReason ? "למה המקדם הזה?" : undefined,
     onPaste: (e: ClipboardEvent) => paste(e, row.key, field),
-    className: cn(cellClass, numeric && "font-mono tabular-nums", field === "name" && "font-bold", askReason ? "placeholder:font-semibold placeholder:text-amber-800 dark:placeholder:text-amber-200" : "placeholder:text-slate-500 dark:placeholder:text-slate-400", !numeric && "block h-auto min-h-10 resize-none overflow-hidden py-2.5 leading-5 field-sizing-content", errorId && badCell, className),
+    className: cn(cellClass, numeric && "px-1.5 text-right font-mono tabular-nums", field === "name" && "font-bold", askReason ? "placeholder:font-semibold placeholder:text-amber-800 dark:placeholder:text-amber-200" : "placeholder:text-slate-500 dark:placeholder:text-slate-400", !numeric && "block h-auto min-h-10 resize-none overflow-hidden py-2.5 leading-5 field-sizing-content", errorId && badCell, className),
   } as const;
   if (numeric) return <input {...text} type="text" inputMode="decimal" dir="ltr" onChange={(e) => store.setCell(row.key, field, e.target.value)} />;
   // Names and reasons wrap, so that a long one can be read in the table; they stay a single line of text.
   return <textarea {...text} rows={1} onChange={(e) => store.setCell(row.key, field, e.target.value.replace(/\s*\n\s*/g, " "))} />;
+}
+
+let pointerDown = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", () => (pointerDown = true), true);
+  for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, () => (pointerDown = false), true);
+}
+/** Leaving a cell can add or remove a line under it. During a click that waits, so that the button being clicked does not move away. */
+function afterClick(run: () => void) {
+  if (!pointerDown) return run();
+  const end = () => {
+    window.removeEventListener("pointerup", end);
+    window.removeEventListener("pointercancel", end);
+    setTimeout(run, 0);
+  };
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
 }
 
 /** Which cell of a row has the focus, and what may be said about the row meanwhile: nothing about the cell being typed in. */
@@ -419,15 +461,24 @@ function useRowFocus(store: ProjectStore, row: DraftRow) {
   const { errors, missing } = checkRow(row);
   const shown = (Object.keys(errors) as RowField[]).filter((f) => f !== active);
   const waiting = !inside && !isBlank(row) ? missing : [];
+  const isMotor = waiting.includes("efficiency") && row.kind === "motor" ? ". לא מנוע? שנו את הסוג ל\"לא מנוע\"" : "";
   return {
     setActive,
+    leaveCell: (field: RowField) => {
+      store.leaveCell(row.key, field);
+      afterClick(() => setActive((now) => (now === field ? null : now)));
+    },
     shown,
-    message: [...shown.map((f) => `${FIELD_LABELS[f]}: ${errors[f]}`), ...(waiting.length > 0 ? [`חסר: ${waiting.map((f) => FIELD_LABELS[f]).join(", ")}`] : [])].join(". "),
+    message: [...shown.map((f) => `${FIELD_LABELS[f]}: ${errors[f]}`), ...(waiting.length > 0 ? [`חסר: ${waiting.map((f) => FIELD_LABELS[f]).join(", ")}${isMotor}`] : [])].join(". "),
     onFocus: () => setInside(true),
     onBlur: (e: FocusEvent<HTMLElement>) => {
-      if (e.currentTarget.contains(e.relatedTarget)) return;
-      setInside(false);
-      store.leaveRow(row.key);
+      const inRow = (el: Element | null) => el?.closest("[data-row-of]")?.getAttribute("data-row-of") === row.key;
+      if (inRow(e.relatedTarget)) return;
+      afterClick(() => {
+        if (inRow(document.activeElement)) return;
+        setInside(false);
+        store.leaveRow(row.key);
+      });
     },
   };
 }
@@ -435,7 +486,7 @@ function useRowFocus(store: ProjectStore, row: DraftRow) {
 /* ---------- Desktop ---------- */
 
 function Grid(props: LayoutProps & { example: boolean }) {
-  const { store, snap, groups, closed, toggle, removePanel } = props;
+  const { store, snap, groups, closed, toggle, removePanel, compact } = props;
   const original = useRef<{ el: Element; value: string } | null>(null);
 
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
@@ -483,19 +534,19 @@ function Grid(props: LayoutProps & { example: boolean }) {
         original.current = { el, value: isText(el) ? el.value : "" };
       }}
       className={cn(// Where the whole table fits, nothing scrolls sideways and the column heads can stay in view.
-        "hidden overflow-x-auto xl:group-data-[panel=closed]/lesson:overflow-visible rounded-(--radius-card) bg-white ring-1 lg:block dark:bg-slate-900", props.example ? "ring-2 ring-amber-400" : "ring-slate-300 dark:ring-slate-700")}
+        "load-grid hidden overflow-x-auto xl:group-data-[panel=closed]/lesson:overflow-visible rounded-(--radius-card) bg-white ring-1 lg:block dark:bg-slate-900", props.example ? "ring-2 ring-amber-400" : "ring-slate-300 dark:ring-slate-700")}
     >
-      <table className="w-full min-w-[63rem] table-fixed border-collapse text-sm">
+      <table className={cn("w-full table-fixed border-collapse text-sm", compact ? "min-w-[47.9rem]" : "min-w-[61rem]")}>
         <caption className="sr-only">טבלת העומסים לפי לוחות. מקלידים בתאים, והעמודות המחושבות מתעדכנות מיד.</caption>
         <colgroup>
-          {COLUMNS.map((c) => (
-            <col key={c.field} style={{ width: c.width }} />
+          {COLUMNS.map((c, i) => (
+            <col key={c.field} style={{ width: compact ? COMPACT_WIDTHS[i] : c.width }} />
           ))}
-          <col style={{ width: "4.75rem" }} />
-          <col style={{ width: "4.75rem" }} />
-          <col style={{ width: "4.75rem" }} />
-          <col />
-          <col style={{ width: "2.75rem" }} />
+          {[0, 1, 2].map((i) => (
+            <col key={i} style={{ width: compact ? "4rem" : "4.5rem" }} />
+          ))}
+          {!compact && <col />}
+          <col style={{ width: compact ? "2.25rem" : "2.5rem" }} />
         </colgroup>
         <thead className="text-xs text-slate-700 xl:group-data-[panel=closed]/lesson:sticky xl:group-data-[panel=closed]/lesson:top-[7.75rem] xl:group-data-[panel=closed]/lesson:z-[15] dark:text-slate-300">
           <tr className="bg-white shadow-[0_1px_0_var(--color-slate-400)] dark:bg-slate-900 [&>th]:px-2 [&>th]:py-2 [&>th]:text-start [&>th:first-child]:rounded-ss-(--radius-card) [&>th:last-child]:rounded-se-(--radius-card) [&>th]:align-bottom [&>th]:font-semibold">
@@ -507,7 +558,7 @@ function Grid(props: LayoutProps & { example: boolean }) {
             <th scope="col" className="bg-brand-50 dark:bg-brand-950/50">זרם ליחידה, <Ltr>A</Ltr></th>
             <th scope="col" className="bg-brand-50 dark:bg-brand-950/50"><Ltr>P</Ltr> ביקוש, <Ltr>kW</Ltr></th>
             <th scope="col" className="bg-brand-50 dark:bg-brand-950/50"><Ltr>Q</Ltr> ביקוש, <Ltr>kvar</Ltr></th>
-            <th scope="col">נימוק למקדם הביקוש</th>
+            {!compact && <th scope="col">נימוק למקדם הביקוש</th>}
             <th scope="col"><span className="sr-only">פעולות</span></th>
           </tr>
         </thead>
@@ -517,7 +568,7 @@ function Grid(props: LayoutProps & { example: boolean }) {
           return (
             <tbody key={g.panel.id} data-panel-group={g.panel.id}>
               <tr className="border-t-2 border-slate-400 bg-slate-100 dark:border-slate-500 dark:bg-slate-800">
-                <th scope="rowgroup" colSpan={TOTAL_COLUMNS} className="p-0 text-start font-normal">
+                <th scope="rowgroup" colSpan={compact ? 12 : 13} className="p-0 text-start font-normal">
                   <div className="sticky start-0 flex w-fit max-w-full items-center gap-2 px-1">
                     <Chevron open={open} name={main ? MAIN_GROUP : panelName(g.panel)} onClick={() => toggle(g.panel.id)} />
                     {main ? (
@@ -547,7 +598,7 @@ function Grid(props: LayoutProps & { example: boolean }) {
               {open && g.feeder && (
                 <tr className="border-t border-slate-400 font-bold dark:border-slate-500">
                   <th scope="row" colSpan={9} className="px-2 py-2.5 text-start">
-                    <span className="flex flex-wrap gap-x-4">
+                    <span className="sticky start-2 inline-flex flex-wrap gap-x-4">
                       <span>
                         סך הכול
                         {g.subs.length > 0 && <span className="font-normal"> כולל {g.subs.join(", ")}</span>}
@@ -562,7 +613,7 @@ function Grid(props: LayoutProps & { example: boolean }) {
                   </th>
                   <td className={computedCell}>{num(g.feeder.demandKw, 1)}</td>
                   <td className={computedCell}>{num(g.feeder.demandKvar, 1)}</td>
-                  <td colSpan={2} />
+                  <td colSpan={compact ? 1 : 2} />
                 </tr>
               )}
             </tbody>
@@ -580,6 +631,7 @@ interface RowProps {
   ask: boolean;
   explained: boolean;
   verdict: LayoutProps["verdict"];
+  compact: boolean;
   paste: LayoutProps["paste"];
   checkGuess: LayoutProps["checkGuess"];
   openMenu: LayoutProps["openMenu"];
@@ -592,23 +644,24 @@ const rowProps = (p: LayoutProps, g: Group, row: DraftRow): RowProps => ({
   ask: p.snap.askKey === row.key,
   explained: p.explained.has(row.key),
   verdict: p.verdict?.key === row.key ? p.verdict : null,
+  compact: p.compact,
   paste: p.paste,
   checkGuess: p.checkGuess,
   openMenu: p.openMenu,
 });
 
 /** Only the row that is being typed in is rendered again; the handlers do not depend on what the table holds. */
-const sameRow = (a: RowProps, b: RowProps) => (a.row === b.row || (a.ghost && b.ghost && a.row.key === b.row.key)) && a.ghost === b.ghost && a.ask === b.ask && a.explained === b.explained && a.verdict === b.verdict && a.store === b.store;
+const sameRow = (a: RowProps, b: RowProps) => (a.row === b.row || (a.ghost && b.ghost && a.row.key === b.row.key)) && a.ghost === b.ghost && a.ask === b.ask && a.explained === b.explained && a.verdict === b.verdict && a.compact === b.compact && a.store === b.store;
 
-const GridRow = memo(function GridRow({ store, row, ghost, ask, explained, verdict, paste, checkGuess, openMenu }: RowProps) {
+const GridRow = memo(function GridRow({ store, row, ghost, ask, explained, verdict, compact, paste, checkGuess, openMenu }: RowProps) {
   const focus = useRowFocus(store, row);
   const { result } = checkRow(row);
   const errorId = `e-${row.key}`;
-  const cell = (field: RowField) => <Cell store={store} row={row} field={field} ghost={ghost} errorId={focus.shown.includes(field) ? errorId : undefined} onFocusCell={focus.setActive} paste={paste} />;
+  const cell = (field: RowField) => <Cell store={store} row={row} field={field} ghost={ghost} errorId={focus.shown.includes(field) ? errorId : undefined} onFocusCell={focus.setActive} onBlurCell={focus.leaveCell} paste={paste} />;
   const border = "border-s border-slate-200 p-0 dark:border-slate-700";
   return (
     <>
-      <tr className="border-t border-slate-200 dark:border-slate-700" onFocus={focus.onFocus} onBlur={focus.onBlur}>
+      <tr data-row-of={row.key} className="border-t border-slate-200 dark:border-slate-700" onFocus={focus.onFocus} onBlur={focus.onBlur}>
         <th scope="row" className="sticky start-0 z-10 bg-white p-0 text-start font-normal dark:bg-slate-900">
           {cell("name")}
         </th>
@@ -620,19 +673,31 @@ const GridRow = memo(function GridRow({ store, row, ghost, ask, explained, verdi
         <td className={computedCell}>{ghost ? "" : ask ? "?" : result ? num(result.unitCurrent, 1) : EMPTY}</td>
         <td className={computedCell}>{ghost ? "" : result ? kw(result.demandKw) : EMPTY}</td>
         <td className={computedCell}>{ghost ? "" : result ? kw(result.demandKvar) : EMPTY}</td>
-        <td className={border}>{cell("note")}</td>
+        {!compact && <td className={border}>{cell("note")}</td>}
         <td className="p-0 text-center">{!ghost && <MenuButton row={row} openMenu={openMenu} />}</td>
       </tr>
+      {compact && !ghost && (
+        <tr data-row-of={row.key} onFocus={focus.onFocus} onBlur={focus.onBlur}>
+          <td colSpan={12} className="p-0">
+            <span className="flex items-start">
+              <span aria-hidden className="shrink-0 py-2.5 ps-2 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                נימוק:
+              </span>
+              {cell("note")}
+            </span>
+          </td>
+        </tr>
+      )}
       {focus.message && (
         <tr>
-          <td colSpan={TOTAL_COLUMNS} id={errorId} className={cn("px-2 pb-2 text-xs", focus.shown.length > 0 ? "font-bold text-rose-800 dark:text-rose-200" : "text-slate-600 dark:text-slate-400")}>
-            {focus.message}
+          <td colSpan={compact ? 12 : 13} id={errorId} className={cn("px-2 pb-2 text-xs", focus.shown.length > 0 ? "font-bold text-rose-800 dark:text-rose-200" : "text-slate-600 dark:text-slate-400")}>
+            <span className="sticky start-2 inline-block max-w-[calc(100vw-4rem)]">{focus.message}</span>
           </td>
         </tr>
       )}
       {(ask || explained || verdict) && result && (
         <tr>
-          <td colSpan={TOTAL_COLUMNS} className="p-2">
+          <td colSpan={compact ? 12 : 13} className="p-2">
             <Under row={row} result={result} ask={ask} explained={explained} verdict={verdict} checkGuess={checkGuess} />
           </td>
         </tr>
@@ -803,7 +868,7 @@ function RowMenu({
     const el = ref.current;
     if (!el) return;
     el.showPopover();
-    el.querySelector<HTMLElement>("button")?.focus();
+    el.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
     const closed = (e: Event) => {
       if ((e as ToggleEvent).newState === "closed") onClose();
     };
@@ -812,6 +877,7 @@ function RowMenu({
     // open once per row
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const [target, setTarget] = useState(row.panel);
   const run = (action: () => void) => () => {
     onClose();
     anchor.focus();
@@ -837,9 +903,10 @@ function RowMenu({
         שכפול
       </button>
       {panels.length > 1 && (
-        <label className="block px-3 py-1.5 text-sm font-semibold">
+        <div className="flex items-end gap-1 px-3 py-1.5">
+        <label className="block min-w-0 flex-1 text-sm font-semibold">
           העברה ללוח
-          <select value={row.panel} onChange={(e) => run(() => onMove(e.target.value))()} className="mt-1 h-11 w-full rounded-lg bg-white px-2 text-base font-normal ring-1 ring-control dark:bg-slate-950 dark:ring-control-dark">
+          <select value={target} onChange={(e) => setTarget(e.target.value)} className="mt-1 h-11 w-full rounded-lg bg-white px-2 text-base font-normal ring-1 ring-control dark:bg-slate-950 dark:ring-control-dark">
             {panels.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.id === MAIN_BOARD_ID ? MAIN_GROUP : panelName(p)}
@@ -847,6 +914,10 @@ function RowMenu({
             ))}
           </select>
         </label>
+          <button type="button" disabled={target === row.panel} onClick={run(() => onMove(target))} className={linkButton}>
+            העברה
+          </button>
+        </div>
       )}
       <button type="button" onClick={run(onDelete)} className={cn(item, "text-rose-800 dark:text-rose-200")}>
         מחיקה
@@ -946,7 +1017,7 @@ function CardRow({ store, row, ghost, ask, explained, verdict, paste, checkGuess
     const bad = Object.keys(errors).length;
     return (
       <li>
-        <button type="button" aria-expanded={false} onClick={() => onOpen(row.key)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-start">
+        <button type="button" data-open-row={row.key} aria-expanded={false} onClick={() => onOpen(row.key)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-start">
           {ghost ? (
             <span className="font-semibold text-brand-700 dark:text-brand-300">+ צרכן</span>
           ) : (
@@ -968,6 +1039,7 @@ function CardRow({ store, row, ghost, ask, explained, verdict, paste, checkGuess
   }
   return (
     <li
+      data-row-of={row.key}
       className="space-y-3 border-s-4 border-brand-600 p-3 dark:border-brand-300"
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
@@ -997,7 +1069,7 @@ function CardRow({ store, row, ghost, ask, explained, verdict, paste, checkGuess
               field={f.field}
               ghost={ghost}
               errorId={focus.shown.includes(f.field) ? errorId : undefined}
-              onFocusCell={focus.setActive}
+              onFocusCell={focus.setActive} onBlurCell={focus.leaveCell}
               paste={paste}
               className={cn("min-h-11 rounded-lg text-base", f.field !== "name" && f.field !== "note" && "h-11", !focus.shown.includes(f.field) && "bg-white ring-1 ring-control focus:ring-2 dark:bg-slate-950 dark:ring-control-dark")}
             />
@@ -1019,6 +1091,11 @@ function CardRow({ store, row, ghost, ask, explained, verdict, paste, checkGuess
         <button type="button" onClick={() => onOpen(null)} className={linkButton}>
           סגירת השורה
         </button>
+        {!ghost && next && (
+          <button type="button" data-next-row onClick={() => onOpen(next)} className={buttonClass("secondary", "min-h-11")}>
+            לצרכן הבא
+          </button>
+        )}
         {!ghost && (
           <span className="w-12">
             <MenuButton row={row} openMenu={openMenu} />

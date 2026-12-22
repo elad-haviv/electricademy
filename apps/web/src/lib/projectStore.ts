@@ -1,4 +1,3 @@
-import { currentChoices } from "./consent/store";
 import {
   addPanel,
   checkRow,
@@ -12,6 +11,7 @@ import {
   pasteRange,
   setCell,
   setPanel,
+  tidyCell,
   toDraftTable,
   toFileData,
   type DraftTable,
@@ -26,7 +26,6 @@ import { saveCircuitCard, saveLoadTable, type SaveResult } from "./projectFileAc
  * returned, and an answer from the server never replaces what is being typed.
  */
 
-const DRAFT_KEY = "electricademy.project-draft.v1";
 const SAVE_DELAY_MS = 800;
 const RETRY_DELAY_MS = 6000;
 const HISTORY = 20;
@@ -46,14 +45,10 @@ export interface ProjectSnapshot {
   incomplete: number;
   /** Rows started, complete or not. */
   started: number;
+  /** Rows started that have a reason for their demand factor. */
+  reasons: number;
   /** The first complete row of a new table, until the learner has calculated its current or asked to see it. */
   askKey: string | null;
-}
-
-interface StoredDraft {
-  user: string;
-  revision: number;
-  table: DraftTable;
 }
 
 export class ProjectStore {
@@ -71,7 +66,6 @@ export class ProjectStore {
   private theirs: ProjectFileState | null = null;
   private asking: boolean;
   private askKey: string | null = null;
-  private restored = false;
   private listeners = new Set<() => void>();
   private snapshot: ProjectSnapshot;
 
@@ -96,11 +90,11 @@ export class ProjectStore {
   getSnapshot = () => this.snapshot;
 
   get unsaved(): boolean {
-    return this.dirty || this.saving !== null || this.status === "conflict" || this.snapshot.incomplete > 0;
+    return this.dirty || this.saving !== null || this.status === "conflict";
   }
-  /** Closing the page now would lose something: a save on its way, or incomplete rows this browser may not keep. */
+  /** Closing the page now would lose something: a change that is not in the account yet. */
   get wouldLose(): boolean {
-    return this.user !== null && (this.dirty || this.saving !== null || this.status === "conflict" || (this.snapshot.incomplete > 0 && !currentChoices().functional));
+    return this.user !== null && this.unsaved;
   }
 
   private build(): ProjectSnapshot {
@@ -117,6 +111,7 @@ export class ProjectStore {
       canUndo: this.history.length > 0,
       incomplete: incompleteRows(this.table).length,
       started: this.table.rows.filter((r) => !isBlank(r)).length,
+      reasons: this.table.rows.filter((r) => !isBlank(r) && r.note.trim() !== "").length,
       askKey: this.asking ? this.askKey : null,
     };
   }
@@ -139,7 +134,6 @@ export class ProjectStore {
     if (this.user !== null) {
       this.dirty = true;
       if (this.status !== "conflict") this.status = this.saving ? "saving" : "waiting";
-      this.persist();
       this.schedule(SAVE_DELAY_MS);
     }
     this.emit();
@@ -162,9 +156,9 @@ export class ProjectStore {
   deletePanel = (id: string) => this.change(deletePanel(this.table, id), "");
   setSimultaneity = (patch: Partial<Pick<DraftTable, "simultaneity" | "simultaneityNote">>) => this.change({ ...this.table, ...patch }, Object.keys(patch).join());
   paste = (key: string, field: RowField, cells: string[][]) => {
-    const { table, rows, toFix } = pasteRange(this.table, key, field, cells);
+    const { table, ...result } = pasteRange(this.table, key, field, cells);
     this.change(table, "");
-    return { rows, toFix };
+    return result;
   };
   undo = () => {
     const previous = this.history.at(-1);
@@ -173,6 +167,13 @@ export class ProjectStore {
     this.lastTag = "";
     this.table = previous;
     this.touched();
+  };
+  /** The learner left a cell: show the number as it was understood. Not a step of its own to undo. */
+  leaveCell = (key: string, field: RowField) => {
+    const next = tidyCell(this.table, key, field);
+    if (next === this.table) return;
+    this.table = next;
+    this.emit();
   };
   /** The learner left a row: drop it if they typed nothing, and save now rather than in a moment. */
   leaveRow = (key: string) => {
@@ -210,7 +211,7 @@ export class ProjectStore {
 
   private async saveTable(): Promise<void> {
     const sent = toFileData(this.table, this.base, "save");
-    const part = (d: ProjectFileData) => JSON.stringify([d.panels, d.loads, d.simultaneity, d.simultaneityNote]);
+    const part = (d: ProjectFileData) => JSON.stringify([d.panels, d.loads, d.drafts, d.simultaneity, d.simultaneityNote]);
     this.dirty = false;
     if (part(sent) === part(this.base)) {
       this.status = "saved";
@@ -220,7 +221,7 @@ export class ProjectStore {
     this.emit();
     let result: SaveResult | null = null;
     try {
-      result = await saveLoadTable({ baseRevision: this.revision, panels: sent.panels, loads: sent.loads, simultaneity: sent.simultaneity, simultaneityNote: sent.simultaneityNote });
+      result = await saveLoadTable({ baseRevision: this.revision, panels: sent.panels, loads: sent.loads, drafts: sent.drafts, simultaneity: sent.simultaneity, simultaneityNote: sent.simultaneityNote });
     } catch {
       /* no connection, or the server did not answer */
     }
@@ -239,7 +240,6 @@ export class ProjectStore {
         if (!result) this.schedule(RETRY_DELAY_MS);
       }
     }
-    this.persist();
     this.emit();
   }
 
@@ -264,7 +264,6 @@ export class ProjectStore {
       this.lastTag = "";
       this.table = toDraftTable(theirs.data);
       this.dirty = false;
-      this.persist();
       this.emit();
     } else {
       this.dirty = true;
@@ -290,7 +289,7 @@ export class ProjectStore {
     if (done.ok) this.accept(done.state);
     else if (done.state) {
       // The card's own form keeps what was typed; the file under it is brought up to date, so a second save works.
-      if (this.dirty || this.snapshot.incomplete > 0) this.conflict(done.state);
+      if (this.dirty) this.conflict(done.state);
       else {
         this.accept(done.state);
         this.table = toDraftTable(done.state.data);
@@ -298,41 +297,6 @@ export class ProjectStore {
     }
     this.emit();
     return done.ok ? { ok: true, message: "" } : { ok: false, message: `${done.message} הכרטיס לא נשמר. בדקו ושמרו שוב.` };
-  };
-
-  /* ---------- Incomplete rows, kept in this browser ---------- */
-
-  private persist() {
-    if (this.user === null || typeof window === "undefined" || !currentChoices().functional) return;
-    try {
-      if (!this.dirty && incompleteRows(this.table).length === 0) window.localStorage.removeItem(DRAFT_KEY);
-      else window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ user: this.user, revision: this.revision, table: this.table } satisfies StoredDraft));
-    } catch {
-      /* storage blocked: the rows live as long as the page */
-    }
-  }
-
-  /** Brings back rows that were left incomplete in this browser. Runs once, after the page is interactive. */
-  restore = () => {
-    if (this.restored || this.user === null) return;
-    this.restored = true;
-    try {
-      const raw = currentChoices().functional ? window.localStorage.getItem(DRAFT_KEY) : null;
-      const draft = raw ? (JSON.parse(raw) as StoredDraft) : null;
-      if (!draft || draft.user !== this.user || this.dirty) return;
-      if (draft.revision === this.revision) this.table = draft.table;
-      else {
-        // The file moved on since: bring back only the rows it never had.
-        const rows = draft.table.rows.filter((r) => r.last === null && !isBlank(r) && this.table.panels.some((p) => p.id === r.panel) && !this.table.rows.some((x) => x.id === r.id || x.key === r.key));
-        if (rows.length === 0) return;
-        this.table = { ...this.table, rows: [...this.table.rows, ...rows], seq: Math.max(this.table.seq, draft.table.seq) };
-      }
-      this.dirty = true;
-      this.schedule(SAVE_DELAY_MS);
-      this.emit();
-    } catch {
-      /* unreadable draft: start from the saved file */
-    }
   };
 }
 

@@ -44,12 +44,14 @@ const subscribe = (l: () => void) => {
   };
 };
 
-const OpenPanel = createContext<() => void>(() => {});
+const PanelContext = createContext<{ open: boolean; show: () => void }>({ open: false, show: () => {} });
+/** Is the file shown as a column beside the lesson? */
+export const usePanelOpen = () => useContext(PanelContext).open;
 
 export function OpenProjectButton({ children, className }: { children: ReactNode; className?: string }) {
-  const open = useContext(OpenPanel);
+  const { show } = useContext(PanelContext);
   return (
-    <button type="button" onClick={open} className={className}>
+    <button type="button" onClick={show} className={className}>
       {children}
     </button>
   );
@@ -73,8 +75,8 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
   const [sheet, setSheet] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const { live, started, incomplete } = useProject();
-  const tasks = unitTasks(place.unit, live, { started, incomplete });
+  const { live, started, incomplete, reasons } = useProject();
+  const tasks = unitTasks(place.unit, live, { started, incomplete, reasons });
   const [ticked, tick] = useTicks(`fp-tasks-${place.unit}`);
   const isDone = (t: UnitTask) => t.done ?? ticked.has(t.id);
   const count = `${tasks.filter(isDone).length}/${tasks.length}`;
@@ -103,7 +105,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
   );
 
   return (
-    <OpenPanel value={show}>
+    <PanelContext value={{ open, show }}>
       <nav aria-label="מיקום בקורס" className="z-20 mb-5 flex flex-wrap items-center gap-x-3 rounded-xl bg-slate-900 px-3 py-1 text-sm text-white lg:sticky lg:top-[4.5rem] dark:bg-slate-800">
         <Link href={place.trackHref} className="inline-flex min-h-11 items-center font-bold text-spark-300">
           {place.unitLabel}
@@ -161,7 +163,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
           <div className="max-h-[75dvh] overflow-y-auto overscroll-contain">{contents}</div>
         </Modal>
       )}
-    </OpenPanel>
+    </PanelContext>
   );
 }
 

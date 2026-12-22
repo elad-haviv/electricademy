@@ -10,7 +10,6 @@ const ProjectContext = createContext<ProjectStore | null>(null);
 export function ProjectProvider({ user, initial, children }: { user: string; initial: ProjectFileState; children: ReactNode }) {
   const [store] = useState(() => projectStoreFor(user, initial));
   useEffect(() => {
-    store.restore();
     const save = () => {
       if (document.visibilityState === "hidden") void store.flush();
     };

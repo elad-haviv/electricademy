@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPanel, checkRow, deletePanel, dropIfBlank, duplicateRow, incompleteRows, moveRow, parseEfficiency, parseRange, pasteRange, setCell, setPanel, toDraftTable, toFileData, type DraftTable, type RowField } from "./projectDraft";
+import { addPanel, checkRow, deletePanel, dropIfBlank, duplicateRow, incompleteRows, moveRow, parseFraction, parseRange, pasteRange, setCell, setPanel, tidyCell, toDraftTable, toFileData, type DraftTable, type RowField } from "./projectDraft";
 import { electricalChange, emptyProjectFile, exampleProjectFile, MAIN_BOARD_ID, projectFileSchema } from "./projectFile";
 
 const PUMP: [RowField, string][] = [["name", "משאבה"], ["ratedPowerKw", "30"], ["efficiency", "94.5%"], ["powerFactor", "0.86"], ["demandFactor", "0.8"]];
@@ -52,10 +52,10 @@ describe("draft load table", () => {
   });
 
   it("reads efficiency as a percentage only when it can be nothing else", () => {
-    expect(parseEfficiency("94.5%")).toBeCloseTo(0.945);
-    expect(parseEfficiency("94.5")).toBeCloseTo(0.945);
-    expect(parseEfficiency("0,945")).toBeCloseTo(0.945);
-    expect(parseEfficiency("1.5")).toBe(1.5);
+    expect(parseFraction("94.5%")).toBeCloseTo(0.945);
+    expect(parseFraction("94.5")).toBeCloseTo(0.945);
+    expect(parseFraction("0,945")).toBeCloseTo(0.945);
+    expect(parseFraction("1.5")).toBe(1.5);
   });
 
   it("sets efficiency to 1 for a consumer that is not a motor, and clears it on the way back", () => {
@@ -73,6 +73,39 @@ describe("draft load table", () => {
     expect([rows, toFix]).toEqual([2, 1]);
     expect(checkRow(table.rows[0]!).load).toMatchObject({ kind: "motor", quantity: 2, ratedPowerKw: 1100, efficiency: 0.945 });
     expect(table.rows[1]).toMatchObject({ kind: "electric", efficiency: "1", demandFactor: "x" });
+  });
+
+  it("reads a header row in any order, and refuses a shifted range without one", () => {
+    const t = toDraftTable(emptyProjectFile());
+    const blank = t.blanks["1"]!;
+    const { table } = pasteRange(t, blank, "name", parseRange("צרכן\tהספק (kW)\tכמות\tנצילות\tcos φ\tמקדם ביקוש\tP ביקוש (kW)\nמדחס\t15\t2\t0.9\t0.85\t0.8\t26.7")!);
+    expect(checkRow(table.rows[0]!).load).toMatchObject({ ratedPowerKw: 15, quantity: 2, efficiency: 0.9, powerFactor: 0.85, demandFactor: 0.8, kind: "motor" });
+    const shifted = pasteRange(t, blank, "name", parseRange("מדחס\t15\t2\t0.9")!);
+    expect(shifted).toMatchObject({ wrongOrder: true, rows: 0 });
+    expect(shifted.table).toBe(t);
+  });
+
+  it("keeps unfinished rows in the file, and brings them back", () => {
+    const file = exampleProjectFile();
+    let t = toDraftTable(file);
+    t = setCell(t, t.rows[0]!.key, "efficiency", "abc");
+    t = setCell(t, t.blanks["2"]!, "name", "מפוח");
+    const saved = projectFileSchema.parse(toFileData(t, file, "save"));
+    expect(saved.loads).toHaveLength(file.loads.length);
+    const back = toDraftTable(saved);
+    expect(back.rows[0]!.efficiency).toBe("abc");
+    expect(back.rows.find((r) => r.name === "מפוח")).toMatchObject({ panel: "2", last: null });
+    expect(incompleteRows(back)).toHaveLength(2);
+  });
+
+  it("accepts units and percentages, and tidies the cell", () => {
+    const t = toDraftTable(emptyProjectFile());
+    const key = t.blanks["1"]!;
+    let next = type(t, key, [["name", "א"], ["ratedPowerKw", "75 kW"], ["efficiency", "94.5"], ["powerFactor", "86%"], ["demandFactor", "80%"]]);
+    expect(checkRow(next.rows[0]!).load).toMatchObject({ ratedPowerKw: 75, powerFactor: 0.86, demandFactor: 0.8 });
+    next = tidyCell(tidyCell(next, key, "ratedPowerKw"), key, "demandFactor");
+    expect(next.rows[0]).toMatchObject({ ratedPowerKw: "75", demandFactor: "0.8" });
+    expect(checkRow(setCell(next, key, "ratedPowerKw", "הרבה").rows[0]!).errors.ratedPowerKw).toContain("מספר בלבד");
   });
 
   it("leaves a single cell to the browser's own paste", () => {

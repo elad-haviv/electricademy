@@ -16,7 +16,7 @@ export const LOAD_KINDS = ["motor", "vfd", "electric"] as const;
 export const LOAD_KIND_LABELS: Record<(typeof LOAD_KINDS)[number], string> = {
   motor: "מנוע",
   vfd: "מנוע עם משנה תדר",
-  electric: "צרכן חשמלי אחר",
+  electric: "צרכן שאינו מנוע",
 };
 
 const fraction = (message: string) => z.number({ message }).gt(0, message).max(1, message);
@@ -38,6 +38,23 @@ export const loadSchema = z.object({
   note: z.string().trim().max(200, "הנימוק ארוך מדי").default(""),
 });
 export type ProjectLoad = z.infer<typeof loadSchema>;
+
+const typed = (max: number) => z.string().max(max).default("");
+/** A row the learner has not finished, as typed. With the id of a row in `loads`, it is that row being retyped. */
+export const draftSchema = z.object({
+  id: z.string().min(1).max(16),
+  panel: z.string().min(1).max(16),
+  name: typed(80),
+  kind: z.enum(LOAD_KINDS),
+  quantity: typed(40),
+  ratedPowerKw: typed(40),
+  efficiency: typed(40),
+  powerFactor: typed(40),
+  demandFactor: typed(40),
+  phases: z.union([z.literal(1), z.literal(3)]),
+  note: typed(200),
+});
+export type ProjectDraft = z.infer<typeof draftSchema>;
 
 export const MAIN_BOARD_ID = "MDB";
 
@@ -92,6 +109,8 @@ export const projectFileSchema = z.object({
   version: z.literal(PROJECT_FILE_VERSION),
   panels: z.array(panelSchema).min(1).max(40),
   loads: z.array(loadSchema).max(400),
+  /** Unfinished rows of the load table; no calculation reads them. */
+  drafts: z.array(draftSchema).max(400).default([]),
   /** Simultaneity factor between the panels, applied to the installation's totals; the learner's own estimate. */
   simultaneity: fraction("מקדם הבו-זמניות צריך להיות בין 0 ל-1"),
   /** Why this simultaneity factor; goes into the project book. */
@@ -109,6 +128,7 @@ export function emptyProjectFile(): ProjectFileData {
     version: PROJECT_FILE_VERSION,
     panels: [{ id: MAIN_BOARD_ID, name: MAIN_BOARD_NAME, fedFrom: null }],
     loads: [],
+    drafts: [],
     simultaneity: 1,
     simultaneityNote: "",
     loadsRevision: 0,
@@ -228,6 +248,7 @@ export function exampleProjectFile(): ProjectFileData {
       start: l.start,
       note: l.note,
     })),
+    drafts: [],
     simultaneity: FOOD_PLANT.simultaneity,
     simultaneityNote: "שיא הקירור בצהרי יום קיץ, השטיפה בסוף המשמרת, ומטעני המלגזות נטענים בעיקר בלילה.",
     loadsRevision: 0,

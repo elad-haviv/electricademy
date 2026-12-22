@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { buttonClass, cn } from "@electricademy/ui";
-import { mainCurrent, UNIT_GUIDES } from "@/lib/finalProjectUnits";
+import { mainCurrent, UNIT_GUIDES, unitTasks } from "@/lib/finalProjectUnits";
 import { MAIN_BOARD_ID } from "@/lib/projectFile";
 import { OpenProjectButton } from "./CourseShell";
 import { Ltr } from "./fields";
@@ -49,16 +49,16 @@ export function UnitIntro({ unit, lessons }: { unit: string; lessons: UnitLesson
       {unit !== "loads" && <Bring />}
       <div>
         <h3 className={heading}>
-          {written.length === lessons.length ? `${lessons.length === 4 ? "ארבעה" : lessons.length} שיעורים, ${duration(written.reduce((sum, l) => sum + l.minutes!, 0))}` : `השיעורים ביחידה`}
+          {written.length === lessons.length ? `${lessons.length === 4 ? "ארבעה" : lessons.length} שיעורים, ${duration(written.reduce((sum, l) => sum + l.minutes!, 0))}` : `פתוח עכשיו: שיעור ${lessons.indexOf(written[0]!) + 1}`}
         </h3>
         <ol className="space-y-1">
-          {lessons.map((l, i) => (
+          {lessons.map((l, i) => l.minutes !== null && (
             <li key={l.slug} className="flex items-start gap-3 py-1">
               <span aria-hidden className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-sm font-bold", l.done ? "bg-emerald-700 text-white" : l.here ? "bg-brand-700 text-white" : "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100")}>
                 {l.done ? "✓" : i + 1}
               </span>
               <span>
-                {l.minutes !== null && !l.here ? (
+                {!l.here ? (
                   <Link href={l.href} className="text-brand-700 underline dark:text-brand-300">
                     {guide.steps[l.slug] ?? l.title}
                   </Link>
@@ -66,7 +66,7 @@ export function UnitIntro({ unit, lessons }: { unit: string; lessons: UnitLesson
                   (guide.steps[l.slug] ?? l.title)
                 )}{" "}
                 <span className="text-sm text-slate-600 dark:text-slate-400">
-                  {l.minutes === null ? "בהכנה" : `${l.minutes} דק׳`}
+                  {l.minutes} דק׳
                   {l.here && ", אתם כאן"}
                   {l.done && ", הושלם"}
                 </span>
@@ -74,6 +74,14 @@ export function UnitIntro({ unit, lessons }: { unit: string; lessons: UnitLesson
             </li>
           ))}
         </ol>
+        {written.length < lessons.length && (
+          <details className="mt-1 text-sm">
+            <summary className="min-h-11 cursor-pointer content-center text-slate-700 dark:text-slate-300">עוד {lessons.length - written.length} שיעורים בהכנה</summary>
+            <ul className="space-y-1 ps-9">
+              {lessons.map((l, i) => l.minutes === null && <li key={l.slug}>{i + 1}. {guide.steps[l.slug] ?? l.title}</li>)}
+            </ul>
+          </details>
+        )}
       </div>
       <div>
         <h3 className={heading}>מה להכין</h3>
@@ -122,14 +130,19 @@ function Bring() {
 
 /** Two lines at the top of a later lesson: where the learner is coming from, and what this lesson adds. */
 export function LessonLead({ unit, lesson }: { unit: string; lesson: string }) {
-  const { live } = useProject();
+  const { live, started, incomplete, reasons } = useProject();
   const lead = UNIT_GUIDES[unit]?.leads[lesson];
   if (!lead) return null;
-  const nothingYet = unit === "loads" && lesson !== "hard-case" && live.loads.length === 0;
+  let before = lead.before;
+  if (!before && started === 0) before = lesson === "own-project" ? "עוד אין שורות בטבלה שלכם. מתחילים כאן, מהצרכן הגדול ביותר." : "הטבלה שלכם עוד ריקה. אפשר לתרגל כאן על הדוגמה, ולחזור אחרי שתמלאו אותה.";
+  else if (!before) {
+    const open = unitTasks(unit, live, { started, incomplete, reasons }).filter((t) => t.done === false).map((t) => t.text);
+    before = `${started === 1 ? "יש שורה אחת בטבלה שלכם" : `יש ${started} שורות בטבלה שלכם`}.${lesson === "review" && open.length > 0 ? ` עוד פתוח: ${open.join("; ")}.` : ""}`;
+  }
   return (
     <div className="lesson-widget mt-5 space-y-1 border-s-4 border-brand-400 ps-4">
       <p>
-        <strong>עד עכשיו:</strong> {nothingYet ? (lesson === "own-project" ? "עוד אין שורות בטבלה שלכם. מתחילים כאן, מהצרכן הגדול ביותר." : "הטבלה שלכם עוד ריקה. אפשר לתרגל כאן על הדוגמה, ולחזור אחרי שתמלאו אותה.") : lead.before}
+        <strong>עד עכשיו:</strong> {before}
       </p>
       <p>
         <strong>בשיעור הזה:</strong> {lead.now}

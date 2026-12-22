@@ -53,16 +53,22 @@ export interface DraftTable {
   simultaneityNote: string;
 }
 
-/** Parses what a learner typed into a numeric field; a comma is accepted as the decimal sign. */
-export const toNumber = (s: string) => (s.trim() === "" ? Number.NaN : Number(s.trim().replace(",", ".")));
+/** Parses what a learner typed into a numeric field; a comma is the decimal sign, and a unit after the number is ignored. */
+export function toNumber(s: string): number {
+  const bare = s.trim().replace(/\s*(kw|kva|a|יח['׳]?|קו["״]ט)$/i, "");
+  return bare === "" ? Number.NaN : Number(bare.replace(",", "."));
+}
 
 const text = (n: number) => String(Number(n.toFixed(4)));
 
-/** Efficiency is often read off a nameplate as a percentage: "94.5%", or a number from 10 to 100, is taken as a fraction. */
-export function parseEfficiency(s: string): number {
+/** A factor between 0 and 1 is often read off a nameplate as a percentage: "94.5%", or a number from 10 to 100, is taken as a fraction. */
+export function parseFraction(s: string): number {
   const n = toNumber(s.replace("%", ""));
   return s.includes("%") || (n >= 10 && n <= 100) ? n / 100 : n;
 }
+
+const FRACTIONS: readonly RowField[] = ["efficiency", "powerFactor", "demandFactor"];
+const parseField = (field: RowField, s: string) => (FRACTIONS.includes(field) ? parseFraction(s) : toNumber(s));
 
 export interface RowCheck {
   load: ProjectLoad | null;
@@ -72,6 +78,8 @@ export interface RowCheck {
   /** Cells still to be filled. */
   missing: RowField[];
 }
+
+const EXAMPLES: Partial<Record<RowField, string>> = { quantity: "2", ratedPowerKw: "75", efficiency: "0.945", powerFactor: "0.86", demandFactor: "0.8" };
 
 const checks = new WeakMap<DraftRow, RowCheck>();
 
@@ -85,11 +93,11 @@ export function checkRow(row: DraftRow): RowCheck {
     panel: row.panel,
     name: row.name,
     kind: row.kind,
-    quantity: toNumber(row.quantity),
-    ratedPowerKw: toNumber(row.ratedPowerKw),
-    efficiency: parseEfficiency(row.efficiency),
-    powerFactor: toNumber(row.powerFactor),
-    demandFactor: toNumber(row.demandFactor),
+    quantity: parseField("quantity", row.quantity),
+    ratedPowerKw: parseField("ratedPowerKw", row.ratedPowerKw),
+    efficiency: parseFraction(row.efficiency),
+    powerFactor: parseFraction(row.powerFactor),
+    demandFactor: parseFraction(row.demandFactor),
     phases: row.phases,
     start: row.start,
     note: row.note,
@@ -104,7 +112,8 @@ export function checkRow(row: DraftRow): RowCheck {
   } else {
     for (const issue of parsed.error.issues) {
       const f = issue.path[0] as RowField;
-      if (!check.missing.includes(f) && !check.errors[f]) check.errors[f] = issue.message;
+      if (check.missing.includes(f) || check.errors[f]) continue;
+      check.errors[f] = NUMERIC_FIELDS.includes(f) && Number.isNaN(parseField(f, String(row[f]))) ? `כתבו מספר בלבד, למשל ${EXAMPLES[f]}` : issue.message;
     }
   }
   checks.set(row, check);
@@ -148,7 +157,12 @@ export function toDraftTable(data: ProjectFileData): DraftTable {
   const main = data.panels.filter((p) => p.id === MAIN_BOARD_ID);
   const others = data.panels.filter((p) => p.id !== MAIN_BOARD_ID);
   if (others.length === 0 && data.loads.length === 0) others.push({ id: "1", name: "", fedFrom: null });
-  return withBlanks({ panels: [...others, ...main], rows: data.loads.map(toRow), blanks: {}, seq: 1, simultaneity: text(data.simultaneity), simultaneityNote: data.simultaneityNote });
+  // An unfinished row shows what was typed in it, over the saved row of the same id if there is one.
+  const drafts = new Map(data.drafts.map((d) => [d.id, d]));
+  const rows = data.loads.map(toRow).map((r): DraftRow => ({ ...r, ...drafts.get(r.id) }));
+  const known = new Set(rows.map((r) => r.id));
+  for (const d of data.drafts) if (!known.has(d.id)) rows.push({ ...d, key: `r-${d.id}`, start: null, last: null });
+  return withBlanks({ panels: [...others, ...main], rows, blanks: {}, seq: 1, simultaneity: text(data.simultaneity), simultaneityNote: data.simultaneityNote });
 }
 
 /** The name shown and saved for a panel the learner has not named. */
@@ -161,7 +175,7 @@ export function simultaneityOf(t: DraftTable): number | null {
 
 /**
  * The table as project-file data. "live" holds only the rows that are valid now, and is what the page calculates from.
- * "save" also keeps, for a saved row that is being retyped, its last valid version.
+ * "save" also keeps, for a saved row that is being retyped, its last valid version; what was typed goes into `drafts`.
  */
 export function toFileData(t: DraftTable, base: ProjectFileData, purpose: "live" | "save"): ProjectFileData {
   const loads = t.rows.flatMap((r) => {
@@ -172,7 +186,11 @@ export function toFileData(t: DraftTable, base: ProjectFileData, purpose: "live"
   const panels = t.panels
     .filter((p) => p.name.trim() !== "" || t.rows.some((r) => r.panel === p.id) || t.panels.some((x) => x.fedFrom === p.id))
     .map((p) => ({ ...p, name: panelName(p) }));
-  return { ...base, panels, loads, simultaneity: simultaneityOf(t) ?? base.simultaneity, simultaneityNote: t.simultaneityNote.trim() };
+  const drafts = incompleteRows(t).map(({ key: _key, last: _last, start: _start, ...typed }) => {
+    void [_key, _last, _start];
+    return { ...typed, quantity: typed.quantity.slice(0, 40), ratedPowerKw: typed.ratedPowerKw.slice(0, 40), efficiency: typed.efficiency.slice(0, 40), powerFactor: typed.powerFactor.slice(0, 40), demandFactor: typed.demandFactor.slice(0, 40) };
+  });
+  return { ...base, panels, loads, drafts, simultaneity: simultaneityOf(t) ?? base.simultaneity, simultaneityNote: t.simultaneityNote.trim() };
 }
 
 /** Rows the learner started and that are not complete yet. */
@@ -215,6 +233,15 @@ function fieldPatch(r: DraftRow, field: RowField, value: string): Partial<DraftR
 export function setCell(t: DraftTable, key: string, field: RowField, value: string): DraftTable {
   const next = ensureRow(t, key);
   return { ...next, rows: next.rows.map((r) => (r.key === key ? patchRow(r, fieldPatch(r, field, value)) : r)) };
+}
+
+/** Writes a number the way it was understood once the learner leaves its cell: "94.5%" becomes 0.945. */
+export function tidyCell(t: DraftTable, key: string, field: RowField): DraftTable {
+  const row = t.rows.find((r) => r.key === key);
+  if (!row || !NUMERIC_FIELDS.includes(field)) return t;
+  const n = parseField(field, String(row[field]));
+  if (!Number.isFinite(n) || text(n) === row[field] || checkRow(row).errors[field]) return t;
+  return { ...t, rows: t.rows.map((r) => (r === row ? patchRow(r, { [field]: text(n) }) : r)) };
 }
 
 /** Drops a row that was opened and left empty. */
@@ -275,7 +302,7 @@ function pastedCell(field: RowField, raw: string): string | null {
   const s = raw.replace(/[\u200e\u200f\u2066-\u2069]/g, "").trim();
   if (s === "") return null;
   if (field === "name" || field === "note") return s.slice(0, FIELD_MAX[field]);
-  if (field === "kind") return /תדר|vfd|וסת/i.test(s) ? "vfd" : /מנוע|motor/i.test(s) ? "motor" : "electric";
+  if (field === "kind") return /(לא|אינו) מנוע/.test(s) ? "electric" : /תדר|vfd|וסת/i.test(s) ? "vfd" : /מנוע|motor/i.test(s) ? "motor" : "electric";
   if (field === "phases") return /^1\b|חד/.test(s) ? "1" : "3";
   const bare = s.replace(/\s*(kw|יח['׳]?|קו["״]ט)$/i, "");
   if ((field === "ratedPowerKw" || field === "quantity") && THOUSANDS.test(bare)) return bare.replace(/,/g, "");
@@ -285,6 +312,8 @@ function pastedCell(field: RowField, raw: string): string | null {
 export interface PasteResult {
   table: DraftTable;
   rows: number;
+  /** Nothing was written: without a header row, a number stands where the kind of consumer should be. */
+  wrongOrder?: boolean;
   /** Pasted cells that hold something that cannot be used. */
   toFix: number;
 }
@@ -296,14 +325,39 @@ export function parseRange(raw: string): string[][] | null {
   return body.split("\n").map((line) => line.split("\t"));
 }
 
-/** Writes a copied range from one cell on, down the rows of the same panel; rows that are missing are created. */
+const HEADERS: [RegExp, RowField | null][] = [
+  // Calculated columns, such as those of a table copied from here.
+  [/זרם|^[pqis]\s|kvar|מזהה/i, null],
+  [/נימוק|הערות|הסבר/, "note"],
+  [/מקדם ה?ביקוש|^ביקוש|^k_?d$/i, "demandFactor"],
+  [/נצילות|η|^eff/i, "efficiency"],
+  [/cos|φ|(גורם|מקדם) ה?הספק|^pf$/i, "powerFactor"],
+  [/מופע|phase/i, "phases"],
+  [/כמות|יחידות|^qty/i, "quantity"],
+  [/הספק|kw|power/i, "ratedPowerKw"],
+  [/סוג|type/i, "kind"],
+  [/צרכן|שם|תיאור|name/i, "name"],
+];
+/** The field each head of a copied table names; null for a column this table does not have. */
+function headerFields(line: string[]): (RowField | null)[] {
+  const taken = new Set<RowField>();
+  return line.map((head) => {
+    const f = HEADERS.find(([re]) => re.test(head.trim()))?.[1] ?? null;
+    if (!f || taken.has(f)) return null;
+    taken.add(f);
+    return f;
+  });
+}
+
+/** Writes a copied range from one cell on, down the rows of the same panel; rows that are missing are created.
+ * A header row, when copied too, says which column is which. */
 export function pasteRange(t: DraftTable, key: string, field: RowField, cells: string[][]): PasteResult {
-  const first = ROW_FIELDS.indexOf(field);
-  const columns = ROW_FIELDS.slice(first);
-  const numericAt = columns.flatMap((f, i) => (NUMERIC_FIELDS.includes(f) ? [i] : []));
-  const numbersIn = (line: string[] | undefined) => numericAt.filter((i) => /^\D{0,1}\d/.test((line?.[i] ?? "").trim())).length;
-  const isHeader = cells.length > 1 && numbersIn(cells[0]) === 0 && numbersIn(cells[1]) > 0 && numericAt.some((i) => (cells[0]?.[i] ?? "").trim() !== "");
+  const named = headerFields(cells[0] ?? []);
+  const isHeader = cells.length > 1 && named.filter(Boolean).length >= 2;
+  const columns: (RowField | null)[] = isHeader ? named : ROW_FIELDS.slice(ROW_FIELDS.indexOf(field));
   const lines = (isHeader ? cells.slice(1) : cells).filter((line) => line.some((c) => c.trim() !== ""));
+  const kindAt = columns.indexOf("kind");
+  if (kindAt !== -1 && lines.some((line) => /^[\d.,]+%?$/.test((line[kindAt] ?? "").trim()))) return { table: t, rows: 0, toFix: 0, wrongOrder: true };
 
   let table = t;
   let toFix = 0;
@@ -322,6 +376,7 @@ export function pasteRange(t: DraftTable, key: string, field: RowField, cells: s
         if (r.key !== target) return r;
         let next = r;
         columns.forEach((f, i) => {
+          if (!f) return;
           const value = pastedCell(f, line[i] ?? "");
           if (value === null) return;
           pasted.push(f);
@@ -338,7 +393,7 @@ export function pasteRange(t: DraftTable, key: string, field: RowField, cells: s
 
 /* ---------- For the page ---------- */
 
-export const KIND_SHORT: Record<ProjectLoad["kind"], string> = { motor: "מנוע", vfd: "משנה תדר", electric: "אחר" };
+export const KIND_SHORT: Record<ProjectLoad["kind"], string> = { motor: "מנוע", vfd: "משנה תדר", electric: "לא מנוע" };
 export const KIND_LONG = LOAD_KIND_LABELS;
 
 /** The panels a panel may be shown as feeding, by name: "כולל ל-6, ל-7". */

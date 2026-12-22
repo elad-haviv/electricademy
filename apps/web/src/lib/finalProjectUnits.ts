@@ -17,7 +17,7 @@ export interface UnitGuide {
   prepare: string[];
   /** Where the learner stands without the units before it. */
   standalone: string;
-  /** Opens a lesson after the first: what was done, and what this lesson adds. */
+  /** Opens a lesson after the first: what was done (empty: read from the learner's table), and what this lesson adds. */
   leads: Record<string, { before: string; now: string }>;
 }
 
@@ -35,8 +35,8 @@ export const UNIT_GUIDES: Record<string, UnitGuide> = {
     standalone: "אפשר להתחיל כאן, בלי יחידה קודמת. צריך רק לדעת על איזה מתקן הפרויקט. עוד לא בחרתם? קראו את שני השיעורים הראשונים עם מפעל הדוגמה: מפעל מזון עם חדרי קירור, שמלווה את כל הקורס.",
     leads: {
       "hard-case": { before: "ראיתם איך מחשבים שורה ואיך מסכמים לוח.", now: "שלושה מדחסים באותו הספק שדורשים שלוש שורות. בסוף תרשמו את השורה הראשונה שלכם." },
-      "own-project": { before: "רשמתם שורה ראשונה.", now: "ממלאים את שאר הצרכנים. בסוף כל לוח מסוכם, ולכל מקדם יש נימוק." },
-      review: { before: "מילאתם את הטבלה.", now: "בודקים אותה כמו בוחן, ומתקנים לפני שממשיכים." },
+      "own-project": { before: "", now: "ממלאים את שאר הצרכנים. בסוף כל לוח מסוכם, ולכל מקדם יש נימוק." },
+      review: { before: "", now: "בודקים אותה כמו בוחן, ומתקנים לפני שממשיכים." },
     },
   },
   "single-line": {
@@ -49,7 +49,7 @@ export const UNIT_GUIDES: Record<string, UnitGuide> = {
   },
   "circuit-card": {
     what: "לכל הזנה ולכל מעגל בוחרים מבטח וכבל, ובודקים אותם. את הבחירה והבדיקות רושמים בכרטיס אחד לכל מעגל.",
-    result: "טבלת כבלים והגנות לכל מעגל במתקן, עם ארבע בדיקות לכל שורה: העמסה, מפל מתח, זרם קצר ולולאת תקלה. בגרסת הניסיון פתוחות ההעמסה ומפל המתח.",
+    result: "כרטיס להזנה אחת שלכם, עם שתי בדיקות: העמסה ומפל מתח. כשהיחידה תהיה מלאה: טבלת כבלים והגנות לכל מעגל במתקן, גם עם בדיקות של זרם קצר ולולאת תקלה.",
     steps: {
       product: "כרטיס מעגל אחד, מההתחלה ועד הסוף.",
       "hard-case-loading": "העמסה בתעלה חשופה לשמש.",
@@ -78,6 +78,7 @@ export interface UnitTask {
 export interface TableProgress {
   started: number;
   incomplete: number;
+  reasons: number;
 }
 
 export const emptyPanels = (data: ProjectFileData) => data.panels.filter((p) => p.id !== MAIN_BOARD_ID && !data.loads.some((l) => l.panel === p.id));
@@ -86,7 +87,6 @@ export const emptyPanels = (data: ProjectFileData) => data.panels.filter((p) => 
 export function unitTasks(unit: string, data: ProjectFileData, progress: TableProgress): UnitTask[] {
   const { loads } = data;
   if (unit === "loads") {
-    const reasons = loads.filter((l) => l.note.trim() !== "").length;
     const empty = emptyPanels(data);
     return [
       {
@@ -96,8 +96,9 @@ export function unitTasks(unit: string, data: ProjectFileData, progress: TablePr
         detail: loads.length === 0 ? "הטבלה עוד ריקה" : empty.length > 0 ? `בלי צרכנים: ${empty.map((p) => p.name).join(", ")}` : undefined,
       },
       { id: "rows", text: "כל השורות שהתחלתם מלאות", done: progress.started > 0 && progress.incomplete === 0, detail: progress.started > 0 ? `${progress.started - progress.incomplete}/${progress.started}` : undefined },
-      { id: "reasons", text: "נימוק לכל מקדם ביקוש, גם כשהוא 1", done: loads.length > 0 && reasons === loads.length, detail: loads.length > 0 ? `${reasons}/${loads.length}` : undefined },
+      { id: "reasons", text: "נימוק לכל מקדם ביקוש, גם כשהוא 1", done: progress.started > 0 && progress.reasons === progress.started, detail: progress.started > 0 ? `${progress.reasons}/${progress.started}` : undefined },
       { id: "simultaneity", text: "מקדם בו־זמניות, עם נימוק", done: loads.length > 0 && data.simultaneityNote.trim() !== "", detail: loads.length > 0 && data.simultaneityNote.trim() === "" ? "חסר נימוק, מתחת לטבלה" : undefined },
+      { id: "all", text: "כל הצרכנים שבמתקן רשומים" },
       { id: "book", text: "הטבלה הועברה לספר" },
     ];
   }

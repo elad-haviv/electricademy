@@ -28,8 +28,8 @@ export function LoadsExaminerQuestion({ fallback, points }: { fallback: string; 
 
 /** The unit's closing checklist: what the site can check from the file comes first, then what only the learner can. */
 export function LoadsChecklist({ items }: { items: string[] }) {
-  const { live, started, incomplete } = useProject();
-  const auto = unitTasks("loads", live, { started, incomplete })
+  const { live, started, incomplete, reasons } = useProject();
+  const auto = unitTasks("loads", live, { started, incomplete, reasons })
     .filter((t) => t.done !== undefined)
     .map((t) => ({ text: t.text, auto: t.done, note: t.detail ?? "הטבלה עוד ריקה" }));
   return <Checklist id="loads" title="רשימת תיוג לפרק העומסים" items={[...auto, ...items.map((text) => ({ text }))]} />;

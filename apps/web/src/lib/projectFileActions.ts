@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { can } from "@electricademy/auth";
-import { circuitSchema, electricalChange, loadSchema, MAIN_BOARD_ID, panelLinksValid, panelSchema, type ProjectFileState } from "./projectFile";
+import { circuitSchema, draftSchema, electricalChange, loadSchema, MAIN_BOARD_ID, panelLinksValid, panelSchema, type ProjectFileState } from "./projectFile";
 import { readProjectFile, writeProjectFile } from "./projectFileStore";
 import { getCurrentAccess, getSessionUser } from "./session";
 
@@ -15,6 +15,7 @@ const loadsInput = z.object({
   baseRevision: z.number().int().min(0),
   panels: z.array(panelSchema).min(1).max(40),
   loads: z.array(loadSchema).max(400),
+  drafts: z.array(draftSchema).max(400),
   simultaneity: z.number().gt(0).max(1),
   simultaneityNote: z.string().trim().max(300).default(""),
 });
@@ -30,12 +31,12 @@ export async function saveLoadTable(input: z.input<typeof loadsInput>): Promise<
   if (!can(await getCurrentAccess(), "final_project.preview")) return { ok: false, error: "locked", message: "אין גישה ליחידה" };
   const parsed = loadsInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid", message: firstIssue(parsed.error) };
-  const { baseRevision, panels, loads, simultaneity, simultaneityNote } = parsed.data;
+  const { baseRevision, panels, loads, drafts, simultaneity, simultaneityNote } = parsed.data;
 
   const panelIds = new Set(panels.map((p) => p.id));
   if (panelIds.size !== panels.length) return { ok: false, error: "invalid", message: "שני לוחות עם אותו מזהה" };
   if (new Set(loads.map((l) => l.id)).size !== loads.length) return { ok: false, error: "invalid", message: "שתי שורות עם אותו מזהה" };
-  if (loads.some((l) => !panelIds.has(l.panel))) return { ok: false, error: "invalid", message: "שורה שמשויכת ללוח שאינו קיים" };
+  if ([...loads, ...drafts].some((l) => !panelIds.has(l.panel))) return { ok: false, error: "invalid", message: "שורה שמשויכת ללוח שאינו קיים" };
   if (!panelIds.has(MAIN_BOARD_ID)) return { ok: false, error: "invalid", message: "חסרה השורה של הלוח הראשי" };
   if (!panelLinksValid(panels)) return { ok: false, error: "invalid", message: "לוח שמוזן מלוח שאינו קיים, או מעצמו" };
 
@@ -43,7 +44,7 @@ export async function saveLoadTable(input: z.input<typeof loadsInput>): Promise<
   if (current.revision !== baseRevision) {
     return { ok: false, error: "conflict", message: "התיק השתנה בינתיים במכשיר אחר, או בלשונית אחרת.", state: current };
   }
-  const next = { ...current.data, panels, loads, simultaneity, simultaneityNote };
+  const next = { ...current.data, panels, loads, drafts, simultaneity, simultaneityNote };
   // The table saves itself while the learner types, so only a change that can move a current marks the circuit cards for re-checking.
   if (electricalChange(current.data, next)) next.loadsRevision += 1;
   const result = await writeProjectFile(user.id, baseRevision, next);
