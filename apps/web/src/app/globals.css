@@ -84,35 +84,36 @@
   padding-block: 0.25rem;
 }
 
-/* Long-form lesson/article typography */
+/* Long-form lesson/article typography. Interactive widgets inside a lesson (class "lesson-widget")
+   are skipped, so their own spacing, lists and links are not restyled as prose. */
 .prose-content {
   @apply leading-8 text-slate-800 dark:text-slate-200;
 }
-.prose-content h2 {
+.prose-content h2:not(.lesson-widget *) {
   @apply mt-10 mb-3 text-2xl font-bold text-slate-900 dark:text-white;
 }
-.prose-content h3 {
+.prose-content h3:not(.lesson-widget *) {
   @apply mt-8 mb-2 text-xl font-semibold;
 }
-.prose-content p {
+.prose-content p:not(.lesson-widget *) {
   @apply my-4;
 }
-.prose-content ul {
+.prose-content ul:not(.lesson-widget *) {
   @apply my-4 list-disc ps-6;
 }
-.prose-content ol {
+.prose-content ol:not(.lesson-widget *) {
   @apply my-4 list-decimal ps-6;
 }
-.prose-content li {
+.prose-content li:not(.lesson-widget *) {
   @apply my-1;
 }
-.prose-content a {
+.prose-content a:not(.lesson-widget *) {
   @apply font-medium text-brand-700 underline underline-offset-4 dark:text-brand-300;
 }
-.prose-content blockquote {
+.prose-content blockquote:not(.lesson-widget *) {
   @apply my-6 border-s-4 border-brand-400 ps-4 text-slate-700 dark:text-slate-300;
 }
-.prose-content code {
+.prose-content code:not(.lesson-widget *) {
   @apply rounded bg-slate-100 px-1.5 py-0.5 text-sm dark:bg-slate-800;
 }
 

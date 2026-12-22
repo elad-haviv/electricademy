@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, eq } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { getLesson, getModule, lessonPath, requiredFeature } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK, getLesson, getModule, lessonPath, requiredFeature } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
 import { Mdx } from "@/components/Mdx";
@@ -38,6 +38,9 @@ export default async function LessonPage({ params }: { params: Params }) {
 
   const idx = module.lessons.findIndex((l) => l.slug === ref.slug);
   const next = module.lessons[idx + 1];
+  // In the project course the units follow one another, so the last lesson of a unit leads to the next unit.
+  const isCourse = track.slug === FINAL_PROJECT_TRACK;
+  const nextModule = isCourse && !next ? track.modules[track.modules.findIndex((m) => m.slug === module.slug) + 1] : undefined;
 
   let completed = false;
   if (user) {
@@ -51,12 +54,29 @@ export default async function LessonPage({ params }: { params: Params }) {
 
   return (
     <article className="mx-auto max-w-3xl">
-      <nav aria-label="פירורי לחם" className="text-sm text-slate-500 dark:text-slate-400">
-        <Link href={`/tracks/${track.slug}`} className="text-brand-700 dark:text-brand-300">
-          {track.title}
-        </Link>{" "}
-        / {module.title}
-      </nav>
+      {isCourse ? (
+        <nav aria-label="מיקום בקורס" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-slate-900 px-3 py-2 text-sm text-white dark:bg-slate-800">
+          <Link href={`/tracks/${track.slug}`} className="font-bold text-spark-300">
+            {module.label ? `יחידה ${module.label}` : track.title}
+          </Link>
+          <span className="min-w-0 flex-1 truncate">{module.title}</span>
+          <span className="font-mono" aria-label={`שיעור ${idx + 1} מתוך ${module.lessons.length}`}>
+            <bdi dir="ltr">
+              {idx + 1}/{module.lessons.length}
+            </bdi>
+          </span>
+          <Link href="/my-project" className="rounded-lg px-2 py-1 font-semibold ring-1 ring-white/40 hover:bg-white/10">
+            תיק הפרויקט
+          </Link>
+        </nav>
+      ) : (
+        <nav aria-label="פירורי לחם" className="text-sm text-slate-500 dark:text-slate-400">
+          <Link href={`/tracks/${track.slug}`} className="text-brand-700 dark:text-brand-300">
+            {track.title}
+          </Link>{" "}
+          / {module.title}
+        </nav>
+      )}
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{lesson?.frontmatter.title ?? ref.title}</h1>
       {lesson && (
         <p className="mt-2 text-slate-600 dark:text-slate-400">
@@ -108,6 +128,11 @@ export default async function LessonPage({ params }: { params: Params }) {
             {next && (
               <Link href={`/tracks/${track.slug}/${module.slug}/${next.slug}`} className={buttonClass("primary")}>
                 הבא: {next.title} ←
+              </Link>
+            )}
+            {nextModule?.lessons[0] && (
+              <Link href={`/tracks/${track.slug}/${nextModule.slug}/${nextModule.lessons[0].slug}`} className={buttonClass("primary")}>
+                הבא: {nextModule.label ? `יחידה ${nextModule.label}` : nextModule.title} ←
               </Link>
             )}
           </div>
