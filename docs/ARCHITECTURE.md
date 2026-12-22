@@ -41,6 +41,7 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
   - Google: `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
   - Email magic link: `EMAIL_SERVER` (SMTP URL) and `EMAIL_FROM`.
   - Dev login (passwordless): `AUTH_DEV_LOGIN=true`. It is **always disabled when NODE_ENV=production**.
+  - Preview login (email + shared code): `PREVIEW_LOGIN_CODE`, 16 characters or more. For preview sites with their own database only: the email is not verified, and testers get the final-project course. Never set it in production.
 - **Authorization:** `can(access, feature)` in `packages/auth`. `getAccess(db, userId)` derives `plan` from active `subscription` rows and `entitlements` from unexpired `entitlement` rows. Server actions re-check `can()`; never rely on UI gating alone.
 
 ## Payments

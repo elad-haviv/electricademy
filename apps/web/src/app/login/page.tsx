@@ -13,10 +13,10 @@ export const metadata: Metadata = { title: "התחברות" };
 const inputClass =
   "w-full rounded-xl bg-white px-3 py-2 ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark dark:focus:ring-brand-300";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string; sent?: string }> }) {
-  const { callbackUrl = "/dashboard", sent } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string; sent?: string; error?: string }> }) {
+  const { callbackUrl = "/dashboard", sent, error } = await searchParams;
   if (await getSessionUser()) redirect("/dashboard");
-  const none = !enabledProviders.google && !enabledProviders.email && !enabledProviders.dev;
+  const none = !enabledProviders.google && !enabledProviders.email && !enabledProviders.dev && !enabledProviders.preview;
 
   return (
     <div className="mx-auto max-w-md">
@@ -51,6 +51,21 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <input type="hidden" name="provider" value="dev" />
             <input type="hidden" name="callbackUrl" value={callbackUrl} />
             <input type="email" name="email" required placeholder="dev@example.com" dir="ltr" className={inputClass} aria-label="אימייל" />
+            <Button className="w-full">כניסה</Button>
+          </form>
+        )}
+        {enabledProviders.preview && (
+          <form action={signInWith} className="space-y-3">
+            <p className="text-sm font-semibold">אתר ניסיון: כניסת בודקים</p>
+            {error && (
+              <p role="alert" className="text-sm font-bold text-rose-800 dark:text-rose-200">
+                הכניסה לא הצליחה. בדקו את האימייל ואת הקוד.
+              </p>
+            )}
+            <input type="hidden" name="provider" value="preview" />
+            <input type="hidden" name="callbackUrl" value={callbackUrl} />
+            <input type="email" name="email" required placeholder="name@example.com" dir="ltr" className={inputClass} aria-label="אימייל" />
+            <input type="password" name="code" required placeholder="קוד הבודקים" autoComplete="current-password" className={inputClass} aria-label="קוד הבודקים" />
             <Button className="w-full">כניסה</Button>
           </form>
         )}

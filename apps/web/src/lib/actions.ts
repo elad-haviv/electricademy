@@ -1,5 +1,6 @@
 "use server";
 
+import { AuthError } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -135,6 +136,14 @@ export async function signInWith(formData: FormData) {
   const redirectTo = safeCallback(formData.get("callbackUrl"));
   if (provider === "dev") {
     await signIn("dev", { email: formData.get("email"), redirectTo });
+  } else if (provider === "preview") {
+    try {
+      await signIn("preview", { email: formData.get("email"), code: formData.get("code"), redirectTo });
+    } catch (e) {
+      // A wrong code comes back to the form; anything else (including the redirect of a good sign-in) goes on.
+      if (e instanceof AuthError) redirect(`/login?error=1&callbackUrl=${encodeURIComponent(redirectTo)}`);
+      throw e;
+    }
   } else if (provider === "nodemailer") {
     await signIn("nodemailer", { email: formData.get("email"), redirectTo });
   } else {
