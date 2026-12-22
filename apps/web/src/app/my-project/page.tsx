@@ -50,9 +50,16 @@ export default async function MyProjectPage() {
         title="תיק הפרויקט שלי"
         subtitle="הנתונים והתוצאות של הפרויקט שלך. כל יחידה בקורס קוראת מכאן וכותבת לכאן."
         action={
-          <Link href="/tracks/final-project" className={buttonClass("secondary")}>
-            לדף הקורס
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {(data.loads.length > 0 || circuits.length > 0) && (
+              <Link href="/my-project/print" className={buttonClass("secondary")}>
+                גרסה להדפסה
+              </Link>
+            )}
+            <Link href="/tracks/final-project" className={buttonClass("secondary")}>
+              לדף הקורס
+            </Link>
+          </div>
         }
       />
 

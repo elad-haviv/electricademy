@@ -117,6 +117,17 @@
   @apply rounded bg-slate-100 px-1.5 py-0.5 text-sm dark:bg-slate-800;
 }
 
+/* A page laid out for paper (class "print-sheet"): only the page's own content is printed. */
+@media print {
+  body:has(.print-sheet) > :not(main) {
+    display: none !important;
+  }
+  body:has(.print-sheet) {
+    background: white;
+    color: black;
+  }
+}
+
 /* ───────── Legislation (/law) ───────── */
 .law-doc {
   @apply text-[15px] leading-8 text-slate-800 dark:text-slate-200;

@@ -103,6 +103,8 @@ const FLOWS = [
     await audit("course-review");
     await open(page, "/my-project");
     await audit("course-my-project");
+    await open(page, "/my-project/print");
+    await audit("course-print");
     await open(page, "/tracks/final-project/circuit-card/hard-case-voltage-drop");
     await audit("course-paywall");
   }],
