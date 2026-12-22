@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { allLessonPaths, getArticle, getLesson, getLessonMinutes, hasLesson, listArticles, TRACKS } from "./index";
+import {
+  allLessonPaths,
+  extractRegQuotes,
+  FINAL_PROJECT_TRACK,
+  getArticle,
+  getLesson,
+  getLessonMinutes,
+  getTrack,
+  hasLesson,
+  legislationHasQuote,
+  legislationTitle,
+  listArticles,
+  requiredFeature,
+  TRACKS,
+} from "./index";
 
 describe("catalog", () => {
   it("has unique lesson paths", () => {
@@ -40,5 +54,54 @@ describe("files", () => {
     expect(articles.length).toBeGreaterThan(0);
     const dates = articles.map((a) => a.date);
     expect([...dates].sort().reverse()).toEqual(dates);
+  });
+});
+
+describe("final-project course", () => {
+  const track = getTrack(FINAL_PROJECT_TRACK)!;
+  it("has 15 core units and 4 extension units, each with a deliverable", () => {
+    expect(track.modules).toHaveLength(19);
+    expect(track.modules.filter((m) => m.slug.startsWith("ext-"))).toHaveLength(4);
+    for (const m of track.modules) expect(m.deliverable, m.slug).toBeTruthy();
+  });
+  it("opens units 0 and 1 to signed-in users and sells the rest", () => {
+    const open = track.modules.filter((m) => requiredFeature(track, m) === "final_project.preview").map((m) => m.label);
+    expect(open).toEqual(["0", "1"]);
+    expect(requiredFeature(track, track.modules[7])).toBe("final_project");
+    expect(requiredFeature(getTrack("basics")!)).toBe("lessons.basic");
+    expect(requiredFeature(getTrack("technician")!)).toBe("lessons.advanced");
+  });
+});
+
+describe("regulation quotes", () => {
+  it("accepts a verbatim quote and rejects a paraphrase", () => {
+    const exact = "מפל המתח המרבי בין הדקי הצרכן לבין נקודת צריכה כלשהי במיתקן הצרכן לא יעלה על 3% מהמתח הנומינלי של הרשת.";
+    expect(legislationHasQuote("final-circuits", exact)).toBe(true);
+    expect(legislationHasQuote("final-circuits", exact.replace("3%", "4%"))).toBe(false);
+    expect(legislationHasQuote("final-circuits", "מפל המתח המותר הוא 3%")).toBe(false);
+    expect(legislationHasQuote("no-such-document", exact)).toBe(false);
+  });
+  it("reads the official title of a document", () => {
+    expect(legislationTitle("final-circuits")).toBe('תקנות החשמל (מעגלים סופיים הניזונים במתח עד 1000 וולט), התשמ"ה-1984');
+  });
+  it("extracts quotes from MDX", () => {
+    const found = extractRegQuotes(
+      String.raw`text <RegQuote doc="final-circuits" section="2" quote="א ב ג" /> more <RegQuote quote={"ד \"ה\" ו"} doc='licenses' />`,
+    );
+    expect(found).toEqual([
+      { doc: "final-circuits", quote: "א ב ג" },
+      { doc: "licenses", quote: 'ד "ה" ו' },
+    ]);
+  });
+  it("every regulation quoted in a lesson appears word for word in the legislation library", () => {
+    for (const p of allLessonPaths()) {
+      const [t, m, l] = p.split("/") as [string, string, string];
+      const lesson = getLesson(t, m, l);
+      if (!lesson) continue;
+      for (const q of extractRegQuotes(lesson.body)) {
+        expect(q.doc, `${p}: RegQuote without doc`).toBeTruthy();
+        expect(legislationHasQuote(q.doc, q.quote), `${p}: quote not found in ${q.doc}: ${q.quote.slice(0, 60)}`).toBe(true);
+      }
+    }
   });
 });

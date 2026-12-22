@@ -315,3 +315,24 @@ export const contentAbuseEvents = pgTable(
   },
   (t) => [index("content_abuse_event_created_idx").on(t.createdAt), index("content_abuse_event_user_idx").on(t.userId)],
 );
+
+/* ───────────── Project files (the final-project course) ───────────── */
+
+/**
+ * A learner's project file (תיק הפרויקט): the data they enter and the results they save while working
+ * through a course that builds one document across its units. One file per user and course.
+ * The shape of `data` is owned by the web app (apps/web/src/lib/projectFile.ts) and validated there.
+ */
+export const projectFiles = pgTable(
+  "project_file",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** Track slug of the course, e.g. "final-project". */
+    course: text("course").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+    /** Bumped on every save; a save from an outdated copy (phone vs. computer) is refused. */
+    revision: integer("revision").notNull().default(1),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.course] })],
+);

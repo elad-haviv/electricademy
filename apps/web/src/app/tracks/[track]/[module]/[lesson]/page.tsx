@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, eq } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { getLesson, getModule, lessonPath } from "@electricademy/content";
+import { getLesson, getModule, lessonPath, requiredFeature } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
 import { Mdx } from "@/components/Mdx";
@@ -31,7 +31,8 @@ export default async function LessonPage({ params }: { params: Params }) {
   const { track, module } = found;
 
   const [user, access] = await Promise.all([getSessionUser(), getCurrentAccess()]);
-  const allowed = can(access, track.tier === "pro" ? "lessons.advanced" : "lessons.basic");
+  const feature = requiredFeature(track, module);
+  const allowed = can(access, feature);
   const lesson = getLesson(track.slug, module.slug, ref.slug);
   const path = lessonPath(track.slug, module.slug, ref.slug);
 
@@ -65,7 +66,22 @@ export default async function LessonPage({ params }: { params: Params }) {
 
       <div className="mt-8">
         {!allowed ? (
-          <Paywall loggedIn={Boolean(user)} />
+          feature === "final_project.preview" ? (
+            <Paywall
+              loggedIn={false}
+              title="היחידה פתוחה לכל מי שנרשם"
+              message="התחברו או הירשמו בחינם, והיחידה נפתחת. תיק הפרויקט שלך נשמר בחשבון."
+              pricing={false}
+            />
+          ) : feature === "final_project" ? (
+            <Paywall
+              loggedIn={Boolean(user)}
+              title="היחידה הזאת היא חלק מהקורס בתשלום"
+              message="הקורס נפתח ברכישה נפרדת, או במנוי Pro. שתי היחידות הראשונות פתוחות לכל מי שנרשם."
+            />
+          ) : (
+            <Paywall loggedIn={Boolean(user)} />
+          )
         ) : !lesson ? (
           <p className="rounded-xl bg-slate-100 p-6 text-center dark:bg-slate-900">השיעור בהכנה. בקרוב!</p>
         ) : (

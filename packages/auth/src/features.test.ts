@@ -22,6 +22,17 @@ describe("can", () => {
     expect(can({ plan: "free", entitlements: new Set(["license_exam"]) }, "license_exam")).toBe(true);
   });
 
+  it("opens the final-project course to Pro subscribers and to buyers of the course", () => {
+    expect(can(free, "final_project")).toBe(false);
+    expect(can(pro, "final_project")).toBe(true);
+    expect(can({ plan: "free", entitlements: new Set(["final_project"]) }, "final_project")).toBe(true);
+  });
+
+  it("opens the course's preview units to every signed-in user, but not to anonymous visitors", () => {
+    expect(can(ANONYMOUS_ACCESS, "final_project.preview")).toBe(false);
+    expect(can(free, "final_project.preview")).toBe(true);
+  });
+
   it("has a rule for every feature", () => {
     for (const f of FEATURES) expect(FEATURE_RULES[f]).toBeDefined();
   });
