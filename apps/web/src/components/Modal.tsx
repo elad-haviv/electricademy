@@ -17,6 +17,7 @@ export function Modal({
   returnFocus,
   headerExtra,
   className,
+  size = "sm",
 }: {
   title: string;
   onClose: () => void;
@@ -27,6 +28,8 @@ export function Modal({
   /** Shown in the header between the title and the close button. */
   headerExtra?: ReactNode;
   className?: string;
+  /** Width of a centred modal from sm up. */
+  size?: "sm" | "lg";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -71,7 +74,8 @@ export function Modal({
         "fixed m-0 max-h-none max-w-none overflow-visible bg-transparent p-0 text-slate-900 backdrop:bg-slate-950/50 dark:text-slate-100",
         variant === "sheet"
           ? "inset-x-0 top-auto bottom-0 w-full"
-          : "inset-x-0 top-auto bottom-0 w-full sm:inset-0 sm:m-auto sm:h-fit sm:w-[calc(100%-2rem)] sm:max-w-sm",
+          : "inset-x-0 top-auto bottom-0 w-full sm:inset-0 sm:m-auto sm:h-fit sm:w-[calc(100%-2rem)]",
+        variant === "center" && (size === "lg" ? "sm:max-w-2xl" : "sm:max-w-sm"),
       )}
     >
       <div

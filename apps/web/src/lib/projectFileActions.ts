@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can } from "@electricademy/auth";
-import { circuitSchema, loadSchema, panelSchema, type ProjectFileState } from "./projectFile";
+import { circuitSchema, loadSchema, MAIN_BOARD_ID, panelLinksValid, panelSchema, type ProjectFileState } from "./projectFile";
 import { readProjectFile, writeProjectFile } from "./projectFileStore";
 import { getCurrentAccess, getSessionUser } from "./session";
 
@@ -17,6 +17,7 @@ const loadsInput = z.object({
   panels: z.array(panelSchema).min(1).max(40),
   loads: z.array(loadSchema).max(400),
   simultaneity: z.number().gt(0).max(1),
+  simultaneityNote: z.string().trim().max(300).default(""),
 });
 
 function firstIssue(error: z.ZodError): string {
@@ -30,12 +31,14 @@ export async function saveLoadTable(input: z.input<typeof loadsInput>): Promise<
   if (!can(await getCurrentAccess(), "final_project.preview")) return { ok: false, error: "locked", message: "אין גישה ליחידה" };
   const parsed = loadsInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid", message: firstIssue(parsed.error) };
-  const { baseRevision, panels, loads, simultaneity } = parsed.data;
+  const { baseRevision, panels, loads, simultaneity, simultaneityNote } = parsed.data;
 
   const panelIds = new Set(panels.map((p) => p.id));
   if (panelIds.size !== panels.length) return { ok: false, error: "invalid", message: "שני לוחות עם אותו מזהה" };
   if (new Set(loads.map((l) => l.id)).size !== loads.length) return { ok: false, error: "invalid", message: "שתי שורות עם אותו מזהה" };
   if (loads.some((l) => !panelIds.has(l.panel))) return { ok: false, error: "invalid", message: "שורה שמשויכת ללוח שאינו קיים" };
+  if (!panelIds.has(MAIN_BOARD_ID)) return { ok: false, error: "invalid", message: "חסרה השורה של הלוח הראשי" };
+  if (!panelLinksValid(panels)) return { ok: false, error: "invalid", message: "לוח שמוזן מלוח שאינו קיים, או מעצמו" };
 
   const current = await readProjectFile(user.id);
   if (current.revision !== baseRevision) {
@@ -46,6 +49,7 @@ export async function saveLoadTable(input: z.input<typeof loadsInput>): Promise<
     panels,
     loads,
     simultaneity,
+    simultaneityNote,
     loadsRevision: current.data.loadsRevision + 1,
   });
   if (!result.ok) {
@@ -72,6 +76,10 @@ export async function saveCircuitCard(input: z.input<typeof circuitInput>): Prom
   const current = await readProjectFile(user.id);
   if (current.revision !== baseRevision) {
     return { ok: false, error: "conflict", message: "התיק נשמר בינתיים ממכשיר אחר. מוצג המצב השמור.", state: current };
+  }
+  // The segment before this one must be another saved card, and the chain must not come back to this card.
+  for (let at = circuit.upstreamId, steps = 0; at !== null; at = current.data.circuits[at]?.upstreamId ?? null, steps++) {
+    if (at === circuit.id || !current.data.circuits[at] || steps > 50) return { ok: false, error: "invalid", message: "הקטע הקודם במסלול אינו כרטיס שמור אחר" };
   }
   const result = await writeProjectFile(user.id, baseRevision, {
     ...current.data,

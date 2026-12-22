@@ -1,59 +1,78 @@
 "use client";
 
-import { useId, useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { loadRow, roundTo, summarizeLoads, type LoadRowResult } from "@electricademy/calc";
 import { buttonClass, Card, cn } from "@electricademy/ui";
 import { Modal } from "@/components/Modal";
+import { diagnoseCurrentGuess } from "@/lib/circuitCard";
 import { saveLoadTable } from "@/lib/projectFileActions";
 import {
+  canFeedFrom,
   exampleProjectFile,
   LOAD_KIND_LABELS,
   LOAD_KINDS,
   loadSchema,
+  MAIN_BOARD_ID,
   nextLoadId,
   nextPanelId,
-  START_METHODS,
+  panelLoads,
+  subPanelIds,
   type ProjectFileData,
   type ProjectFileState,
   type ProjectLoad,
+  type ProjectPanel,
 } from "@/lib/projectFile";
-import { Figure, Ltr, TextField, toNumber } from "./fields";
+import { Figure, Ltr, SelectField, TextField, toNumber } from "./fields";
 import { num, plain } from "./format";
 
 /**
  * The load table of the learner's project (unit 1 of the final-project course).
  * Phones get a list of rows and a bottom sheet to edit one row; wider screens get the full table.
  * "My project" is saved to the account; the example facility is a sandbox that is never saved or exported.
+ * A panel's feeder carries its own rows and those of the panels fed from it.
  */
 
 type Mode = "mine" | "example";
 type NumericField = "quantity" | "ratedPowerKw" | "efficiency" | "powerFactor" | "demandFactor";
+type FieldKey = keyof ProjectLoad;
 
 interface Draft extends Omit<ProjectLoad, NumericField> {
+  /** The row's id before editing; null for a row that is not in the table yet. */
+  originalId: string | null;
   quantity: string;
   ratedPowerKw: string;
   efficiency: string;
   powerFactor: string;
   demandFactor: string;
-  isNew: boolean;
 }
+
+const FIELD_LABELS: Partial<Record<FieldKey, string>> = {
+  name: "שם הצרכן",
+  quantity: "כמות",
+  ratedPowerKw: "הספק נקוב",
+  efficiency: "נצילות",
+  powerFactor: "cos φ",
+  demandFactor: "מקדם ביקוש",
+  note: "נימוק",
+};
 
 function toDraft(load: ProjectLoad): Draft {
   return {
     ...load,
+    originalId: load.id,
     quantity: String(load.quantity),
     ratedPowerKw: plain(load.ratedPowerKw),
     efficiency: plain(load.efficiency),
     powerFactor: plain(load.powerFactor),
     demandFactor: plain(load.demandFactor),
-    isNew: false,
   };
 }
 
 function newDraft(panel: string, loads: readonly ProjectLoad[]): Draft {
   return {
     id: nextLoadId(panel, loads),
+    originalId: null,
     panel,
     name: "",
     kind: "motor",
@@ -61,15 +80,20 @@ function newDraft(panel: string, loads: readonly ProjectLoad[]): Draft {
     ratedPowerKw: "",
     efficiency: "",
     powerFactor: "",
-    demandFactor: "1",
+    demandFactor: "",
     phases: 3,
-    start: "ישירה",
+    start: null,
     note: "",
-    isNew: true,
   };
 }
 
-function parseDraft(d: Draft): { load: ProjectLoad | null; errors: Partial<Record<keyof ProjectLoad, string>> } {
+/** Efficiency is often read off a nameplate as a percentage: "94.5" or "94.5%" is taken as 0.945. */
+function parseEfficiency(text: string): number {
+  const n = toNumber(text.replace("%", ""));
+  return n > 1 && n <= 100 ? n / 100 : n;
+}
+
+function parseDraft(d: Draft): { load: ProjectLoad | null; errors: Partial<Record<FieldKey, string>> } {
   const parsed = loadSchema.safeParse({
     id: d.id,
     panel: d.panel,
@@ -77,17 +101,17 @@ function parseDraft(d: Draft): { load: ProjectLoad | null; errors: Partial<Recor
     kind: d.kind,
     quantity: toNumber(d.quantity),
     ratedPowerKw: toNumber(d.ratedPowerKw),
-    efficiency: toNumber(d.efficiency),
+    efficiency: parseEfficiency(d.efficiency),
     powerFactor: toNumber(d.powerFactor),
     demandFactor: toNumber(d.demandFactor),
     phases: d.phases,
-    start: d.kind === "electric" ? null : d.start,
+    start: d.start,
     note: d.note,
   });
   if (parsed.success) return { load: parsed.data, errors: {} };
-  const errors: Partial<Record<keyof ProjectLoad, string>> = {};
+  const errors: Partial<Record<FieldKey, string>> = {};
   for (const issue of parsed.error.issues) {
-    const key = issue.path[0] as keyof ProjectLoad | undefined;
+    const key = issue.path[0] as FieldKey | undefined;
     if (key && !errors[key]) errors[key] = issue.message;
   }
   return { load: null, errors };
@@ -101,6 +125,9 @@ function safeRow(load: ProjectLoad): LoadRowResult | null {
   }
 }
 
+const rowsOf = (loads: readonly ProjectLoad[]) => loads.flatMap((l) => safeRow(l) ?? []);
+const rowCount = (n: number) => (n === 1 ? "שורה אחת" : `${n} שורות`);
+
 export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFileState; signedIn: boolean; loginHref: string }) {
   const [mode, setMode] = useState<Mode>("mine");
   const [mine, setMine] = useState<ProjectFileState>(initial);
@@ -109,18 +136,25 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
   const [panelByMode, setPanelByMode] = useState<Record<Mode, string>>({ mine: initial.data.panels[0]!.id, example: "1" });
   const panelId = data.panels.some((p) => p.id === panelByMode[mode]) ? panelByMode[mode] : data.panels[0]!.id;
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [panelSheet, setPanelSheet] = useState(false);
   const [status, setStatus] = useState("");
+  /** Why the last save failed; shown inside the open sheet, where the learner is. */
+  const [saveError, setSaveError] = useState("");
   const [addingPanel, setAddingPanel] = useState(false);
   const [newPanelName, setNewPanelName] = useState("");
   const [pending, startTransition] = useTransition();
 
-  const computed = useMemo(() => data.loads.map((load) => ({ load, row: safeRow(load) })), [data.loads]);
-  const inPanel = computed.filter((c) => c.load.panel === panelId);
-  const valid = (list: typeof computed) => list.flatMap((c) => (c.row ? [c.row] : []));
-  const panelSum = summarizeLoads(valid(inPanel));
-  const total = summarizeLoads(valid(computed));
-  const main = summarizeLoads(valid(computed), { simultaneity: data.simultaneity });
   const panel = data.panels.find((p) => p.id === panelId)!;
+  const isMain = panelId === MAIN_BOARD_ID;
+  const ownLoads = useMemo(() => data.loads.filter((l) => l.panel === panelId), [data.loads, panelId]);
+  const own = ownLoads.map((load) => ({ load, row: safeRow(load) }));
+  const subPanels = isMain ? [] : subPanelIds(data.panels, panelId).map((id) => data.panels.find((p) => p.id === id)!);
+  const ownSum = summarizeLoads(rowsOf(ownLoads));
+  // What the panel's feeder carries: its own rows and the rows of every panel fed from it.
+  const feederSum = isMain ? ownSum : summarizeLoads(rowsOf(panelLoads(data, panelId, true)));
+  const total = summarizeLoads(rowsOf(data.loads));
+  const main = summarizeLoads(rowsOf(data.loads), { simultaneity: data.simultaneity });
+  const hasRows = data.loads.length > 0;
 
   /** Applies a change: the sandbox keeps it in memory; the learner's own table is saved to the account when signed in. */
   function commit(next: ProjectFileData, done?: () => void) {
@@ -136,12 +170,14 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
       done?.();
       return;
     }
+    setSaveError("");
     startTransition(async () => {
       const result = await saveLoadTable({
         baseRevision: previous.revision,
         panels: next.panels,
         loads: next.loads,
         simultaneity: next.simultaneity,
+        simultaneityNote: next.simultaneityNote,
       });
       if (result.ok) {
         setMine(result.state);
@@ -150,18 +186,37 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
       } else {
         setMine(result.state ?? previous);
         setStatus(result.message);
+        setSaveError(result.error === "conflict" ? `${result.message} לחיצה נוספת על שמירה תשמור את מה שהקלדתם כאן מעל המצב הזה.` : result.message);
       }
     });
   }
 
-  function saveDraft(load: ProjectLoad, isNew: boolean, andNext: boolean) {
-    const loads = isNew ? [...data.loads, load] : data.loads.map((l) => (l.id === load.id ? load : l));
+  /** Puts an edited or new row into the table. A row moved to another panel gets that panel's next id. */
+  function withRow(loads: readonly ProjectLoad[], load: ProjectLoad, originalId: string | null): { loads: ProjectLoad[]; saved: ProjectLoad } {
+    const original = originalId === null ? undefined : loads.find((l) => l.id === originalId);
+    if (!original) {
+      const saved = { ...load, id: nextLoadId(load.panel, loads) };
+      return { loads: [...loads, saved], saved };
+    }
+    const saved = original.panel === load.panel ? { ...load, id: original.id } : { ...load, id: nextLoadId(load.panel, loads.filter((l) => l.id !== original.id)) };
+    return { loads: loads.map((l) => (l.id === original.id ? saved : l)), saved };
+  }
+
+  function saveDraft(load: ProjectLoad, originalId: string | null, andNext: boolean) {
+    const { loads, saved } = withRow(data.loads, load, originalId);
     commit({ ...data, loads }, () => {
+      setPanelByMode((p) => ({ ...p, [mode]: saved.panel }));
       if (!andNext) return setDraft(null);
-      const rows = loads.filter((l) => l.panel === load.panel);
-      const following = rows[rows.findIndex((l) => l.id === load.id) + 1];
-      setDraft(following ? toDraft(following) : newDraft(load.panel, loads));
+      const rows = loads.filter((l) => l.panel === saved.panel);
+      const following = rows[rows.findIndex((l) => l.id === saved.id) + 1];
+      setDraft(following ? toDraft(following) : newDraft(saved.panel, loads));
     });
+  }
+
+  function duplicate(load: ProjectLoad, originalId: string | null) {
+    // Keep what was typed in the row being copied, then open the copy.
+    const { loads, saved } = withRow(data.loads, load, originalId);
+    commit({ ...data, loads }, () => setDraft({ ...toDraft(saved), id: nextLoadId(saved.panel, loads), originalId: null, name: "" }));
   }
 
   function deleteLoad(id: string) {
@@ -172,16 +227,27 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
     const name = newPanelName.trim();
     if (!name) return;
     const id = nextPanelId(data.panels);
-    commit({ ...data, panels: [...data.panels, { id, name }] }, () => {
+    commit({ ...data, panels: [...data.panels, { id, name, fedFrom: null }] }, () => {
       setPanelByMode((p) => ({ ...p, [mode]: id }));
       setAddingPanel(false);
       setNewPanelName("");
     });
   }
 
+  function savePanel(next: ProjectPanel) {
+    commit({ ...data, panels: data.panels.map((p) => (p.id === next.id ? next : p)) }, () => setPanelSheet(false));
+  }
+
+  function deletePanel(id: string) {
+    commit({ ...data, panels: data.panels.filter((p) => p.id !== id) }, () => {
+      setPanelSheet(false);
+      setPanelByMode((p) => ({ ...p, [mode]: MAIN_BOARD_ID }));
+    });
+  }
+
   async function copyTable() {
     const header = ["מזהה", "צרכן", "כמות", "הספק נקוב ליחידה (kW)", "נצילות", "cos φ", "מקדם ביקוש", "זרם נקוב ליחידה (A)", "P ביקוש (kW)", "Q ביקוש (kvar)", "נימוק למקדם הביקוש"];
-    const rows = inPanel.map(({ load, row }) => [
+    const rows = own.map(({ load, row }) => [
       load.id,
       load.name,
       String(load.quantity),
@@ -194,7 +260,7 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
       row ? num(roundTo(row.demandKvar, 1), 1) : "",
       load.note,
     ]);
-    rows.push(["", "סך הכול ללוח", "", "", "", "", "", "", num(panelSum.demandKw, 1), num(panelSum.demandKvar, 1), ""]);
+    rows.push(["", "סך הכול", "", "", "", "", "", "", num(ownSum.demandKw, 1), num(ownSum.demandKvar, 1), ""]);
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const html = `<table dir="rtl" border="1"><thead><tr>${header.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows
       .map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`)
@@ -210,12 +276,12 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
       }
       setStatus(`הטבלה של ${panel.name} הועתקה. הדביקו אותה בספר הפרויקט.`);
     } catch {
-      setStatus("ההעתקה לא הצליחה בדפדפן הזה. אפשר לסמן את הטבלה ולהעתיק ידנית.");
+      setStatus("ההעתקה לא הצליחה בדפדפן הזה. אפשר להשתמש בגרסה להדפסה שבתיק הפרויקט.");
     }
   }
 
   return (
-    <section className="lesson-widget my-8 space-y-4" aria-label="טבלת העומסים">
+    <section id="load-table" className="lesson-widget my-8 scroll-mt-20 space-y-4" aria-label="טבלת העומסים">
       <div role="group" aria-label="איזו טבלה מוצגת" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {(["mine", "example"] as const).map((m) => (
           <button
@@ -238,7 +304,7 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
 
       {mode === "example" ? (
         <p className="rounded-xl bg-brand-50 p-3 text-sm ring-1 ring-brand-200 dark:bg-brand-950/40 dark:ring-brand-900">
-          ארגז חול: אפשר לשנות כאן כל מספר ולראות מה קורה. השינויים לא נשמרים ולא נכנסים לספר שלך.
+          ארגז חול: אפשר לשנות כאן כל מספר ולראות מה קורה. השינויים לא נשמרים ולא נכנסים לספר שלכם.
         </p>
       ) : (
         !signedIn && (
@@ -285,17 +351,7 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
             addPanel();
           }}
         >
-          <label className="min-w-0 flex-1 text-sm">
-            <span className="mb-1 block font-medium">שם הלוח החדש</span>
-            <input
-              autoFocus
-              value={newPanelName}
-              onChange={(e) => setNewPanelName(e.target.value)}
-              placeholder="למשל: ל-1 קירור"
-              maxLength={60}
-              className="min-h-11 w-full rounded-xl bg-white px-3 text-base ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark"
-            />
-          </label>
+          <TextField label="שם הלוח החדש" value={newPanelName} onChange={setNewPanelName} numeric={false} placeholder="למשל: ל-1 קירור" className="min-w-0 flex-1" autoFocus />
           <button type="submit" disabled={pending || !newPanelName.trim()} className={buttonClass("primary", "min-h-11")}>
             הוספה
           </button>
@@ -305,41 +361,64 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
         </form>
       )}
 
-      <Card className="space-y-3">
-        <h3 className="font-bold">סיכום הלוח: {panel.name}</h3>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Figure label={<><Ltr>P</Ltr> ביקוש</>} value={`${num(panelSum.demandKw, 1)} kW`} />
-          <Figure label={<><Ltr>Q</Ltr> ביקוש</>} value={`${num(panelSum.demandKvar, 1)} kvar`} />
-          <Figure label={<>הספק מדומה <Ltr>S</Ltr></>} value={`${num(panelSum.apparentKva, 1)} kVA`} />
-          <Figure label={<Ltr>cos φ</Ltr>} value={num(panelSum.powerFactor, 2)} />
-        </dl>
-        <p className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 text-white dark:bg-slate-800">
-          <span className="text-sm font-semibold">זרם בהזנה ללוח</span>
-          <Ltr className="font-mono text-lg font-bold">{num(panelSum.current, 0)} A</Ltr>
-        </p>
-      </Card>
+      {isMain ? (
+        <p className="text-sm text-slate-600 dark:text-slate-400">כאן רושמים רק מעגלים שיוצאים ישירות מהלוח הראשי. לכל לוח אחר פותחים לוח משלו, בכפתור &quot;+ לוח חדש&quot;.</p>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-400">
+          <span>
+            מוזן מ: <strong className="text-slate-900 dark:text-slate-100">{panel.fedFrom ? data.panels.find((p) => p.id === panel.fedFrom)?.name : "הלוח הראשי"}</strong>
+          </span>
+          <button type="button" onClick={() => setPanelSheet(true)} className="min-h-11 font-semibold text-brand-700 dark:text-brand-300">
+            עריכת הלוח
+          </button>
+        </div>
+      )}
+
+      {hasRows && (
+        <Card className="space-y-3">
+          <h3 className="font-bold">{isMain ? "סיכום: המעגלים הישירים" : `סיכום הלוח: ${panel.name}`}</h3>
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
+            <Figure label={<><Ltr>P</Ltr> ביקוש</>} value={`${num(feederSum.demandKw, 1)} kW`} />
+            <Figure label={<><Ltr>Q</Ltr> ביקוש</>} value={`${num(feederSum.demandKvar, 1)} kvar`} />
+            <Figure label={<>הספק מדומה <Ltr>S</Ltr></>} value={`${num(feederSum.apparentKva, 1)} kVA`} />
+            <Figure label={<Ltr>cos φ</Ltr>} value={feederSum.apparentKva > 0 ? num(feederSum.powerFactor, 2) : "–"} />
+          </dl>
+          <p className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 text-white dark:bg-slate-800">
+            <span className="text-sm font-semibold">{isMain ? "זרם המעגלים הישירים" : "זרם בהזנה ללוח"}</span>
+            <Ltr className="font-mono text-lg font-bold">{num(feederSum.current, 0)} A</Ltr>
+          </p>
+          {subPanels.length > 0 && (
+            <p className="text-sm">
+              הסיכום כולל את לוחות המשנה שמוזנים מהלוח הזה: {subPanels.map((p) => p.name).join(", ")}. הצרכנים של הלוח עצמו: <Ltr className="font-bold">{num(ownSum.demandKw, 1)} kW</Ltr>.
+            </p>
+          )}
+          <p className="text-xs text-slate-600 dark:text-slate-400">הזרם מחושב בהנחה שהעומסים החד־מופעיים מחולקים שווה בין שלושת המופעים.</p>
+        </Card>
+      )}
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-600 dark:text-slate-400">
-            {inPanel.length === 0 ? "עוד אין צרכנים בלוח הזה" : `${inPanel.length} צרכנים בלוח`}
-          </h3>
-          {mode === "mine" && inPanel.length > 0 && (
+          <h3 className="text-sm font-bold text-slate-600 dark:text-slate-400">{own.length === 0 ? "עוד אין שורות בלוח הזה" : `${rowCount(own.length)} בלוח`}</h3>
+          {mode === "mine" && own.length > 0 && (
             <button type="button" onClick={copyTable} className="min-h-11 text-sm font-semibold text-brand-700 dark:text-brand-300">
               העתקת הטבלה לספר
             </button>
           )}
         </div>
 
-        {inPanel.length === 0 && (
+        <p role="status" aria-atomic="true" className="min-h-5 text-sm font-semibold text-slate-700 dark:text-slate-300">
+          {pending ? "שומר…" : status}
+        </p>
+
+        {own.length === 0 && (
           <p className="rounded-xl bg-white p-4 text-sm text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-800">
             התחילו מהצרכן הגדול ביותר בלוח. כל צרכן, או קבוצה של צרכנים זהים, הוא שורה אחת.
           </p>
         )}
 
-        {/* Phones: one row per consumer; tapping opens the sheet. */}
+        {/* Phones: one card per row; tapping opens the sheet. */}
         <ul className="space-y-2 md:hidden">
-          {inPanel.map(({ load, row }) => (
+          {own.map(({ load, row }) => (
             <li key={load.id}>
               <button
                 type="button"
@@ -358,9 +437,13 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
                     {" · "}מקדם ביקוש <Ltr>{plain(load.demandFactor)}</Ltr>
                   </span>
                 </span>
-                <span className="flex shrink-0 flex-col items-end">
-                  <Ltr className="font-mono font-bold">{row ? num(roundTo(row.demandKw, 1), 1) : "–"} kW</Ltr>
-                  <Ltr className="font-mono text-xs text-slate-600 dark:text-slate-400">{row ? num(row.unitCurrent, 1) : "–"} A</Ltr>
+                <span className="flex shrink-0 flex-col items-end text-sm">
+                  <span>
+                    ביקוש <Ltr className="font-mono font-bold">{row ? num(roundTo(row.demandKw, 1), 1) : "–"} kW</Ltr>
+                  </span>
+                  <span className="text-xs text-slate-600 dark:text-slate-400">
+                    <Ltr className="font-mono">{row ? num(row.unitCurrent, 1) : "–"} A</Ltr> ליחידה
+                  </span>
                 </span>
                 <span aria-hidden className="text-slate-500">
                   ‹
@@ -371,7 +454,7 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
         </ul>
 
         {/* Wider screens: the whole table; a row's button opens the same editor. */}
-        {inPanel.length > 0 && (
+        {own.length > 0 && (
           <div role="region" aria-label={`טבלת העומסים של ${panel.name}`} tabIndex={0} className="hidden overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-slate-200 md:block dark:bg-slate-900 dark:ring-slate-800">
             <table className="w-full min-w-[46rem] text-sm tabular-nums">
               <thead className="text-xs text-slate-600 dark:text-slate-400">
@@ -390,7 +473,7 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
                 </tr>
               </thead>
               <tbody>
-                {inPanel.map(({ load, row }) => (
+                {own.map(({ load, row }) => (
                   <tr key={load.id} className="border-t border-slate-200 dark:border-slate-800 [&>td]:px-2 [&>td]:py-2 [&>th]:px-2 [&>th]:py-2">
                     <td><Ltr className="font-mono">{load.id}</Ltr></td>
                     <th scope="row" className="text-start font-bold">
@@ -406,7 +489,7 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
                     <td className="bg-brand-50 dark:bg-brand-950/50">{row ? num(roundTo(row.demandKw, 1), 1) : "–"}</td>
                     <td className="bg-brand-50 dark:bg-brand-950/50">{row ? num(roundTo(row.demandKvar, 1), 1) : "–"}</td>
                     <td>
-                      <button type="button" onClick={() => setDraft(toDraft(load))} aria-label={`עריכה: ${load.name}`} className="min-h-9 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-950">
+                      <button type="button" onClick={() => setDraft(toDraft(load))} aria-label={`עריכה: ${load.name}`} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-950">
                         עריכה
                       </button>
                     </td>
@@ -416,10 +499,10 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
               <tfoot>
                 <tr className="border-t-2 border-slate-900 font-bold dark:border-slate-300 [&>td]:px-2 [&>td]:py-2.5 [&>th]:px-2 [&>th]:py-2.5">
                   <td />
-                  <th scope="row" className="text-start">סך הכול ללוח</th>
+                  <th scope="row" className="text-start">סך הכול, הצרכנים של הלוח</th>
                   <td colSpan={6} />
-                  <td className="bg-brand-50 dark:bg-brand-950/50">{num(panelSum.demandKw, 1)}</td>
-                  <td className="bg-brand-50 dark:bg-brand-950/50">{num(panelSum.demandKvar, 1)}</td>
+                  <td className="bg-brand-50 dark:bg-brand-950/50">{num(ownSum.demandKw, 1)}</td>
+                  <td className="bg-brand-50 dark:bg-brand-950/50">{num(ownSum.demandKvar, 1)}</td>
                   <td />
                 </tr>
               </tfoot>
@@ -432,68 +515,172 @@ export function LoadTable({ initial, signedIn, loginHref }: { initial: ProjectFi
         </button>
       </div>
 
-      <Card className="space-y-3">
-        <h3 className="font-bold">כל המתקן</h3>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Figure label="הספק מותקן" value={`${num(total.installedKw, 1)} kW`} />
-          <Figure label={<>סכום <Ltr>P</Ltr> ביקוש</>} value={`${num(total.demandKw, 1)} kW`} />
-          <Figure label={<>סכום <Ltr>Q</Ltr> ביקוש</>} value={`${num(total.demandKvar, 1)} kvar`} />
-        </dl>
-        <label className="flex items-center justify-between gap-3 text-sm font-semibold">
-          <span>
-            מקדם בו־זמניות בין הלוחות
-            <span className="block font-normal text-slate-600 dark:text-slate-400">הערכה שלכם, ויש לנמק אותה בספר</span>
-          </span>
-          <input
-            type="text"
-            inputMode="decimal"
-            dir="ltr"
+      {hasRows && (
+        <Card className="space-y-3">
+          <h3 className="font-bold">כל המתקן</h3>
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
+            <Figure label="הספק מותקן" value={`${num(total.installedKw, 1)} kW`} />
+            <Figure label={<>סכום <Ltr>P</Ltr> ביקוש</>} value={`${num(total.demandKw, 1)} kW`} />
+            <Figure label={<>סכום <Ltr>Q</Ltr> ביקוש</>} value={`${num(total.demandKvar, 1)} kvar`} />
+          </dl>
+          <Simultaneity
+            key={`${mode}-${data.simultaneity}-${data.simultaneityNote}`}
+            value={data.simultaneity}
+            note={data.simultaneityNote}
             disabled={pending}
-            defaultValue={plain(data.simultaneity)}
-            key={`${mode}-${data.simultaneity}`}
-            onBlur={(e) => {
-              const v = toNumber(e.target.value);
-              if (v > 0 && v <= 1 && v !== data.simultaneity) commit({ ...data, simultaneity: v });
-              else e.target.value = plain(data.simultaneity);
-            }}
-            className="min-h-11 w-20 rounded-xl bg-white text-center font-mono text-base font-bold ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark"
+            onCommit={(simultaneity, simultaneityNote) => commit({ ...data, simultaneity, simultaneityNote })}
           />
-        </label>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Figure label={<><Ltr>P</Ltr> אחרי בו־זמניות</>} value={`${num(main.demandKw, 1)} kW`} />
-          <Figure label={<><Ltr>Q</Ltr> אחרי בו־זמניות</>} value={`${num(main.demandKvar, 1)} kvar`} />
-          <Figure label={<>הספק מדומה <Ltr>S</Ltr></>} value={`${num(main.apparentKva, 1)} kVA`} />
-          <Figure label="זרם כולל" value={`${num(main.current, 0)} A`} />
-        </dl>
-      </Card>
-
-      <p role="status" aria-atomic="true" className="min-h-5 text-sm font-semibold text-slate-700 dark:text-slate-300">
-        {pending ? "שומר…" : status}
-      </p>
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
+            <Figure label={<><Ltr>P</Ltr> אחרי בו־זמניות</>} value={`${num(main.demandKw, 1)} kW`} />
+            <Figure label={<><Ltr>Q</Ltr> אחרי בו־זמניות</>} value={`${num(main.demandKvar, 1)} kvar`} />
+            <Figure label={<>הספק מדומה <Ltr>S</Ltr></>} value={`${num(main.apparentKva, 1)} kVA`} />
+            <Figure label="זרם בהזנה הראשית" value={`${num(main.current, 0)} A`} />
+          </dl>
+        </Card>
+      )}
 
       {draft && (
         <RowEditor
-          key={draft.id + (draft.isNew ? "-new" : "")}
+          key={`${draft.originalId ?? "new"}-${draft.id}`}
           initial={draft}
+          panels={data.panels}
           pending={pending}
-          askFirst={mode === "mine" && draft.isNew && mine.data.loads.length === 0}
-          onClose={() => setDraft(null)}
+          saveError={saveError}
+          sandbox={mode === "example"}
+          askFirst={mode === "mine" && draft.originalId === null && mine.data.loads.length === 0}
+          onClose={() => {
+            setSaveError("");
+            setDraft(null);
+          }}
           onSave={saveDraft}
           onDelete={deleteLoad}
-          onDuplicate={(load) => {
-            // Keep what was typed in the row being copied, then open the copy.
-            const loads = data.loads.map((l) => (l.id === load.id ? load : l));
-            commit({ ...data, loads }, () => setDraft({ ...toDraft(load), id: nextLoadId(load.panel, loads), name: "", isNew: true }));
+          onDuplicate={duplicate}
+        />
+      )}
+
+      {panelSheet && !isMain && (
+        <PanelEditor
+          panel={panel}
+          panels={data.panels}
+          rows={ownLoads.length}
+          subPanels={subPanels.length}
+          pending={pending}
+          saveError={saveError}
+          onClose={() => {
+            setSaveError("");
+            setPanelSheet(false);
           }}
+          onSave={savePanel}
+          onDelete={deletePanel}
         />
       )}
     </section>
   );
 }
 
+/** The simultaneity factor between the panels and the reason for it. Both are the learner's, and both go into the book. */
+function Simultaneity({ value, note, disabled, onCommit }: { value: number; note: string; disabled: boolean; onCommit: (value: number, note: string) => void }) {
+  const [text, setText] = useState(plain(value));
+  const [reason, setReason] = useState(note);
+  const parsed = toNumber(text);
+  const valid = parsed > 0 && parsed <= 1;
+  const [touched, setTouched] = useState(false);
+  const push = () => {
+    setTouched(true);
+    if (valid && (parsed !== value || reason.trim() !== note)) onCommit(parsed, reason.trim());
+  };
+  return (
+    <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
+      <TextField
+        label="מקדם בו־זמניות"
+        value={text}
+        onChange={setText}
+        onBlur={push}
+        disabled={disabled}
+        error={touched && !valid ? "מספר בין 0 ל-1, למשל 0.85" : undefined}
+        hint="בין הלוחות"
+      />
+      <TextField
+        label="הנימוק למקדם הבו־זמניות"
+        value={reason}
+        onChange={setReason}
+        onBlur={push}
+        numeric={false}
+        disabled={disabled}
+        hint="אילו לוחות אינם מגיעים לשיא באותה שעה, ולמה. הנימוק נכנס לספר."
+      />
+    </div>
+  );
+}
+
+function PanelEditor({
+  panel,
+  panels,
+  rows,
+  subPanels,
+  pending,
+  saveError,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  panel: ProjectPanel;
+  panels: readonly ProjectPanel[];
+  rows: number;
+  subPanels: number;
+  pending: boolean;
+  saveError: string;
+  onClose: () => void;
+  onSave: (panel: ProjectPanel) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [name, setName] = useState(panel.name);
+  const [fedFrom, setFedFrom] = useState(panel.fedFrom ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const sources = [{ value: "", label: "הלוח הראשי" }, ...panels.filter((p) => canFeedFrom(panels, panel.id, p.id)).map((p) => ({ value: p.id, label: p.name }))];
+  const empty = rows === 0 && subPanels === 0;
+  return (
+    <Modal title="עריכת הלוח" onClose={onClose} size="lg">
+      <form
+        className="space-y-4 px-5 pb-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) onSave({ ...panel, name: name.trim(), fedFrom: fedFrom === "" ? null : fedFrom });
+        }}
+      >
+        <TextField label="שם הלוח" value={name} onChange={setName} numeric={false} error={name.trim() ? undefined : "כתבו את שם הלוח"} />
+        <SelectField label="מוזן מ" value={fedFrom} options={sources} onChange={setFedFrom} hint="לוח משנה מוזן מלוח אחר, והזרם שלו נכלל בהזנה של אותו לוח." />
+        <SaveError text={saveError} />
+        <button type="submit" disabled={pending || !name.trim()} className={buttonClass("primary", "min-h-12 w-full")}>
+          {pending ? "שומר…" : "שמירה"}
+        </button>
+        {!empty ? (
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            כדי למחוק את הלוח, העבירו קודם את השורות שלו ללוח אחר או מחקו אותן{subPanels > 0 ? ", ושנו את ההזנה של לוחות המשנה שלו" : ""}.
+          </p>
+        ) : confirmDelete ? (
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-rose-50 p-3 text-sm ring-1 ring-rose-200 dark:bg-rose-950/40 dark:ring-rose-900">
+            <span className="font-semibold">למחוק את הלוח?</span>
+            <button type="button" disabled={pending} onClick={() => onDelete(panel.id)} className="min-h-11 rounded-xl bg-rose-700 px-4 font-semibold text-white">
+              כן, למחוק
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-11 text-sm font-semibold text-rose-800 dark:text-rose-200">
+            מחיקת הלוח
+          </button>
+        )}
+      </form>
+    </Modal>
+  );
+}
+
 function RowEditor({
   initial,
+  panels,
   pending,
+  saveError,
+  sandbox,
   askFirst,
   onClose,
   onSave,
@@ -501,128 +688,132 @@ function RowEditor({
   onDuplicate,
 }: {
   initial: Draft;
+  panels: readonly ProjectPanel[];
   pending: boolean;
+  saveError: string;
+  sandbox: boolean;
   /** The first row of the learner's own table: they calculate the unit current themselves before it is shown. */
   askFirst: boolean;
   onClose: () => void;
-  onSave: (load: ProjectLoad, isNew: boolean, andNext: boolean) => void;
+  onSave: (load: ProjectLoad, originalId: string | null, andNext: boolean) => void;
   onDelete: (id: string) => void;
-  onDuplicate: (load: ProjectLoad) => void;
+  onDuplicate: (load: ProjectLoad, originalId: string | null) => void;
 }) {
+  const isNew = initial.originalId === null;
   const [d, setD] = useState<Draft>(initial);
-  const [touched, setTouched] = useState(false);
+  const [touched, setTouched] = useState<ReadonlySet<FieldKey>>(new Set());
+  const [submitted, setSubmitted] = useState(false);
   const [lastValid, setLastValid] = useState<ProjectLoad | null>(() => parseDraft(initial).load);
   const [guess, setGuess] = useState("");
   const [guessed, setGuessed] = useState(!askFirst);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const kindId = useId();
-  const phasesId = useId();
-  const startId = useId();
+  const [confirmClose, setConfirmClose] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const dirty = JSON.stringify(d) !== JSON.stringify(initial);
 
   const { load, errors } = parseDraft(d);
   const shown = load ?? lastValid;
   const row = shown ? safeRow(shown) : null;
-  const showError = (key: keyof ProjectLoad) => (touched || !d.isNew ? errors[key] : undefined);
+  const err = (key: FieldKey) => (submitted || !isNew || touched.has(key) ? errors[key] : undefined);
+  const blur = (key: FieldKey) => () => setTouched((t) => new Set(t).add(key));
+  const missing = (Object.keys(errors) as FieldKey[]).map((k) => FIELD_LABELS[k]).filter(Boolean);
 
   function set<K extends keyof Draft>(key: K, value: Draft[K]) {
     const next = { ...d, [key]: value };
-    if (key === "kind" && value === "electric") {
-      next.efficiency = "1";
-      next.start = null;
-    }
-    if (key === "kind" && value !== "electric" && next.start === null) next.start = value === "vfd" ? "משנה תדר" : "ישירה";
+    if (key === "kind" && value === "electric") next.efficiency = "1";
     setD(next);
     const parsed = parseDraft(next).load;
     if (parsed) setLastValid(parsed);
   }
 
   function submit(andNext: boolean) {
-    setTouched(true);
-    if (load) onSave(load, d.isNew, andNext);
+    setSubmitted(true);
+    if (load && guessed) return onSave(load, initial.originalId, andNext);
+    // Take the learner to the first field that needs fixing.
+    requestAnimationFrame(() => {
+      const first = formRef.current?.querySelector<HTMLElement>("[aria-invalid]");
+      first?.focus();
+      first?.scrollIntoView({ block: "center" });
+    });
   }
 
   const u = shown?.phases === 1 ? "0.23" : "0.4";
   const guessValue = toNumber(guess);
+  const checkGuess = () => {
+    if (load && Number.isFinite(guessValue)) setGuessed(true);
+  };
   const guessOk = row ? Math.abs(guessValue - row.unitCurrent) <= Math.max(0.05, row.unitCurrent * 0.02) : false;
+  const diagnosis = row && shown && !guessOk ? diagnoseCurrentGuess(guessValue, shown, row.unitCurrent) : null;
 
   return (
-    <Modal title={d.isNew ? "צרכן חדש" : d.name || "צרכן"} onClose={onClose} headerExtra={<Ltr className="font-mono text-sm text-slate-600 dark:text-slate-400">{d.id}</Ltr>} className="sm:max-w-lg">
+    <Modal
+      title={isNew ? "צרכן חדש" : d.name || "צרכן"}
+      onClose={() => (dirty && !confirmClose ? setConfirmClose(true) : onClose())}
+      headerExtra={sandbox ? <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-bold text-brand-900 dark:bg-brand-900 dark:text-brand-100">ארגז חול</span> : isNew ? undefined : <Ltr className="font-mono text-sm text-slate-600 dark:text-slate-400">{initial.id}</Ltr>}
+      size="lg"
+    >
       <form
-        className="max-h-[80dvh] space-y-4 overflow-y-auto px-5 pb-5"
+        ref={formRef}
+        className="max-h-[80dvh] scroll-pb-32 space-y-4 overflow-y-auto px-5"
         onSubmit={(e) => {
           e.preventDefault();
           submit(false);
         }}
       >
-        <TextField label="שם הצרכן" value={d.name} onChange={(v) => set("name", v)} error={showError("name")} numeric={false} autoFocus={d.isNew} />
+        <TextField label="שם הצרכן" value={d.name} onChange={(v) => set("name", v)} onBlur={blur("name")} error={err("name")} numeric={false} autoFocus={isNew} />
         <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
-            <label htmlFor={kindId} className="mb-1 block text-sm font-semibold">
-              סוג הצרכן
-            </label>
-            <select id={kindId} value={d.kind} onChange={(e) => set("kind", e.target.value as Draft["kind"])} className="min-h-11 w-full rounded-xl bg-white px-3 text-base ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark">
-              {LOAD_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {LOAD_KIND_LABELS[k]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <TextField label="כמות" value={d.quantity} onChange={(v) => set("quantity", v)} error={showError("quantity")} />
+          <SelectField label="לוח" value={d.panel} options={panels.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => set("panel", v)} className="col-span-2" />
+          <SelectField label="סוג הצרכן" value={d.kind} options={LOAD_KINDS.map((k) => ({ value: k, label: LOAD_KIND_LABELS[k] }))} onChange={(v) => set("kind", v)} className="col-span-2" />
+          <TextField label="כמות" value={d.quantity} onChange={(v) => set("quantity", v)} onBlur={blur("quantity")} error={err("quantity")} />
           <TextField
             label={<>הספק נקוב, <Ltr>kW</Ltr></>}
             value={d.ratedPowerKw}
             onChange={(v) => set("ratedPowerKw", v)}
-            error={showError("ratedPowerKw")}
+            onBlur={blur("ratedPowerKw")}
+            error={err("ratedPowerKw")}
             hint={d.kind === "electric" ? "ליחידה אחת, הספק חשמלי" : "ליחידה אחת, על הציר"}
           />
-          <TextField label="נצילות" value={d.efficiency} onChange={(v) => set("efficiency", v)} error={showError("efficiency")} hint={d.kind === "electric" ? "1 לצרכן שאינו מנוע" : "בין 0 ל-1, מלוחית המנוע"} />
-          <TextField label={<Ltr>cos φ</Ltr>} value={d.powerFactor} onChange={(v) => set("powerFactor", v)} error={showError("powerFactor")} hint={d.kind === "vfd" ? "גורם ההיסט בכניסה למשנה התדר" : undefined} />
-          <TextField label="מקדם ביקוש" value={d.demandFactor} onChange={(v) => set("demandFactor", v)} error={showError("demandFactor")} hint="בין 0 ל-1, ויש לנמק אותו" />
-          <div>
-            <label htmlFor={phasesId} className="mb-1 block text-sm font-semibold">
-              מופעים
-            </label>
-            <select id={phasesId} value={d.phases} onChange={(e) => set("phases", Number(e.target.value) === 1 ? 1 : 3)} className="min-h-11 w-full rounded-xl bg-white px-3 text-base ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark">
-              <option value={3}>תלת־מופעי, 400 וולט</option>
-              <option value={1}>חד־מופעי, 230 וולט</option>
-            </select>
-          </div>
-          {d.kind !== "electric" && (
-            <div className="col-span-2">
-              <label htmlFor={startId} className="mb-1 block text-sm font-semibold">
-                התנעה
-              </label>
-              <select id={startId} value={d.start ?? "ישירה"} onChange={(e) => set("start", e.target.value)} className="min-h-11 w-full rounded-xl bg-white px-3 text-base ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark">
-                {START_METHODS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <TextField
+            label="נצילות"
+            value={d.efficiency}
+            onChange={(v) => set("efficiency", v)}
+            onBlur={blur("efficiency")}
+            error={err("efficiency")}
+            hint={d.kind === "electric" ? "1 לצרכן שאינו מנוע" : d.kind === "vfd" ? "המנוע כפול משנה התדר, מדפי הנתונים" : "0.945 או 94.5%, מלוחית המנוע"}
+          />
+          <TextField
+            label={<Ltr>cos φ</Ltr>}
+            value={d.powerFactor}
+            onChange={(v) => set("powerFactor", v)}
+            onBlur={blur("powerFactor")}
+            error={err("powerFactor")}
+            hint={d.kind === "vfd" ? "גורם ההיסט בכניסה למשנה התדר" : undefined}
+          />
+          <TextField label="מקדם ביקוש" value={d.demandFactor} onChange={(v) => set("demandFactor", v)} onBlur={blur("demandFactor")} error={err("demandFactor")} hint="בין 0 ל-1" />
+          <SelectField label="מופעים" value={d.phases} options={[{ value: 3, label: "תלת־מופעי" }, { value: 1, label: "חד־מופעי" }]} onChange={(v) => set("phases", v)} />
         </div>
-
         <TextField
           label="הנימוק למקדם הביקוש"
           value={d.note}
           onChange={(v) => set("note", v)}
+          onBlur={blur("note")}
           numeric={false}
-          error={showError("note")}
-          hint="משפט אחד על אופן העבודה של הצרכן. הוא נכנס לספר ליד השורה."
+          error={err("note")}
+          hint="משפט אחד על אופן העבודה של הצרכן בשיא שלו. הוא נכנס לספר ליד השורה."
         />
 
         {!guessed ? (
           <div className="space-y-2 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-200 dark:bg-brand-950/40 dark:ring-brand-900">
             <p className="text-sm font-semibold">בשורה הראשונה מחשבים לבד: מה הזרם הנקוב של יחידה אחת?</p>
             <div className="flex items-end gap-2">
-              <TextField label={<>הזרם שחישבתם, <Ltr>A</Ltr></>} value={guess} onChange={setGuess} className="flex-1" />
-              <button type="button" disabled={!row || !Number.isFinite(guessValue)} onClick={() => setGuessed(true)} className={buttonClass("secondary", "min-h-11")}>
+              <TextField label={<>הזרם שחישבתם, <Ltr>A</Ltr></>} value={guess} onChange={setGuess} onEnter={checkGuess} className="flex-1" />
+              <button type="button" disabled={!load || !Number.isFinite(guessValue)} onClick={checkGuess} className={buttonClass("secondary", "min-h-11")}>
                 בדיקה
               </button>
             </div>
-            {!row && <p className="text-xs text-slate-600 dark:text-slate-400">קודם ממלאים את הנתונים שלמעלה.</p>}
+            <p className="text-xs text-slate-700 dark:text-slate-300">
+              {!load ? `קודם משלימים את הנתונים שלמעלה${missing.length > 0 ? `. חסר או שגוי: ${missing.join(", ")}` : ""}.` : "השמירה נפתחת אחרי הבדיקה. אין על זה ציון."}
+            </p>
           </div>
         ) : (
           row &&
@@ -630,19 +821,17 @@ function RowEditor({
             <div className="space-y-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
               {askFirst && (
                 <p className={cn("text-sm font-bold", guessOk ? "text-emerald-800 dark:text-emerald-200" : "text-amber-900 dark:text-amber-200")}>
-                  {guessOk ? "נכון. " : "לא בדיוק. "}
-                  {guessOk ? "זה גם מה שהחישוב כאן נותן." : "השוו את החישוב שלכם להצבה שלמטה."}
+                  {guessOk ? "נכון. זה גם מה שהחישוב כאן נותן." : `לא בדיוק. ${diagnosis ?? "השוו את החישוב שלכם להצבה שלמטה."}`}
                 </p>
               )}
-              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                מחושב{load ? "" : ", לפי הערכים התקינים האחרונים"}
-              </p>
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">{load ? "מחושב" : "מחושב לפי הערכים הקודמים. תקנו את השדה המסומן כדי לעדכן."}</p>
               <Computed label="זרם נקוב ליחידה" value={`${num(row.unitCurrent, 1)} A`}>
                 {shown.phases === 3 ? "P / (√3 · U · η · cos φ)" : "P / (U · η · cos φ)"}
                 <br />
                 {plain(shown.ratedPowerKw)} / ({shown.phases === 3 ? "1.732 · " : ""}
                 {u} · {plain(shown.efficiency)} · {plain(shown.powerFactor)})
               </Computed>
+              {shown.kind === "vfd" && <p className="text-xs">זה זרם היסוד בלבד. זרם הכניסה של משנה התדר גבוה ממנו; קחו אותו מדף הנתונים.</p>}
               <Computed label={<><Ltr>P</Ltr> ביקוש</>} value={`${num(roundTo(row.demandKw, 1), 1)} kW`}>
                 n · P / η · k = {shown.quantity} · {plain(shown.ratedPowerKw)} / {plain(shown.efficiency)} · {plain(shown.demandFactor)}
               </Computed>
@@ -653,32 +842,50 @@ function RowEditor({
           )
         )}
 
-        <div className="grid grid-cols-2 gap-2">
-          <button type="submit" disabled={pending} className={buttonClass("primary", "min-h-12")}>
-            {pending ? "שומר…" : "שמירה"}
-          </button>
-          <button type="button" disabled={pending} onClick={() => submit(true)} className={buttonClass("secondary", "min-h-12")}>
-            שמירה, ולצרכן הבא
-          </button>
-        </div>
-        {!d.isNew && (
-          <button type="button" disabled={pending || !load} onClick={() => load && onDuplicate(load)} className="min-h-11 text-sm font-semibold text-brand-700 dark:text-brand-300">
-            שכפול השורה, לצרכן דומה
-          </button>
-        )}
-        {!d.isNew &&
+        {!isNew &&
           (confirmDelete ? (
             <div className="flex items-center justify-between gap-2 rounded-xl bg-rose-50 p-3 text-sm ring-1 ring-rose-200 dark:bg-rose-950/40 dark:ring-rose-900">
               <span className="font-semibold">למחוק את השורה? אי אפשר לבטל.</span>
-              <button type="button" disabled={pending} onClick={() => onDelete(d.id)} className="min-h-11 rounded-xl bg-rose-700 px-4 font-semibold text-white">
+              <button type="button" disabled={pending} onClick={() => onDelete(initial.id)} className="min-h-11 rounded-xl bg-rose-700 px-4 font-semibold text-white">
                 כן, למחוק
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-11 text-sm font-semibold text-rose-800 dark:text-rose-200">
-              מחיקת השורה
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button type="button" disabled={pending || !load} onClick={() => load && onDuplicate(load, initial.originalId)} className={buttonClass("secondary", "min-h-11")}>
+                שכפול השורה
+              </button>
+              <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-11 rounded-xl px-4 text-sm font-semibold text-rose-800 ring-1 ring-rose-300 dark:text-rose-200 dark:ring-rose-800">
+                מחיקת השורה
+              </button>
+            </div>
           ))}
+
+        <div className="sticky bottom-0 -mx-5 space-y-2 border-t border-slate-200 bg-white px-5 py-3 dark:border-slate-700 dark:bg-slate-900">
+          <SaveError text={saveError} />
+          {confirmClose ? (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="font-semibold">יש שינויים שלא נשמרו.</span>
+              <span className="flex gap-2">
+                <button type="button" onClick={onClose} className={buttonClass("secondary", "min-h-11")}>
+                  לסגור בלי לשמור
+                </button>
+                <button type="button" onClick={() => setConfirmClose(false)} className={buttonClass("primary", "min-h-11")}>
+                  להמשיך
+                </button>
+              </span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="submit" disabled={pending || !guessed} className={buttonClass("primary", "min-h-12")}>
+                {pending ? "שומר…" : sandbox ? "עדכון" : "שמירה"}
+              </button>
+              <button type="button" disabled={pending || !guessed} onClick={() => submit(true)} className={buttonClass("secondary", "min-h-12")}>
+                {sandbox ? "עדכון, ולצרכן הבא" : "שמירה, ולצרכן הבא"}
+              </button>
+            </div>
+          )}
+        </div>
       </form>
     </Modal>
   );
@@ -695,5 +902,14 @@ function Computed({ label, value, children }: { label: React.ReactNode; value: s
         {children}
       </p>
     </div>
+  );
+}
+
+function SaveError({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm font-semibold ring-1 ring-rose-300 dark:bg-rose-950/40 dark:ring-rose-800">
+      {text}
+    </p>
   );
 }

@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -6,17 +7,23 @@ import { Callout } from "@electricademy/ui";
 import { MiniQuiz } from "./MiniQuiz";
 import { VoltageDropCalculator } from "./calculators/VoltageDropCalculator";
 import { FeederSim } from "./final-project/FeederSim";
-import { Calc, Deliverable, ExampleLoads, ExamplePanels, ExampleSingleLine, N, Step, WorkedExample } from "./final-project/Lesson";
+import { Calc, Deliverable, ExampleLoads, ExamplePanels, ExampleSingleLine, N, ResistivityTable, Step, WorkedExample } from "./final-project/Lesson";
 import { FindMistake, Predict, Quiz } from "./final-project/Practice";
 import { LoadsChecklist, LoadsExaminerQuestion, ProjectCircuitCard, ProjectLoadTable } from "./final-project/Project";
-import { RegQuote } from "./final-project/RegQuote";
+import { InterpretationQuote, RegQuote } from "./final-project/RegQuote";
 
 const components = {
+  table: (props: ComponentProps<"table">) => (
+    <div role="region" aria-label="טבלה" tabIndex={0} className="my-6 overflow-x-auto">
+      <table {...props} />
+    </div>
+  ),
   Callout,
   MiniQuiz,
   VoltageDropDemo: () => <VoltageDropCalculator compact />,
   // The final-project course (פרויקט גמר להנדסאי חשמל)
   RegQuote,
+  InterpretationQuote,
   WorkedExample,
   Step,
   Calc,
@@ -25,6 +32,7 @@ const components = {
   ExampleLoads,
   ExamplePanels,
   ExampleSingleLine,
+  ResistivityTable,
   FeederSim,
   Predict,
   Quiz,

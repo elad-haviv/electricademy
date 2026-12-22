@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { dropVerdict, roundTo, voltageDropByConvention } from "@electricademy/calc";
+import { roundTo, voltageDropByConvention } from "@electricademy/calc";
 import { cn } from "@electricademy/ui";
 import { Ltr } from "./fields";
 import { Mixed } from "./Mixed";
@@ -14,15 +14,18 @@ import { num } from "./format";
  */
 
 const SECTIONS = [25, 35, 50, 70] as const;
+const stepClass = "grid size-11 shrink-0 place-items-center rounded-xl bg-white text-xl font-bold ring-1 ring-slate-300 disabled:opacity-40 dark:bg-slate-950 dark:ring-slate-700";
 const CURRENT = 57;
 const POWER_FACTOR = 0.85;
 const BUDGET = 2;
 const VOLTAGE = 400;
 
+const LIMIT = 3;
+
 const TONE = {
-  ok: { word: "עומד", wire: "stroke-emerald-600", badge: "bg-emerald-700 text-white" },
-  "over-budget": { word: "חורג מהמפל שהוקצה", wire: "stroke-amber-500", badge: "bg-amber-300 text-slate-950" },
-  "over-limit": { word: "לא עומד בתקנה", wire: "stroke-rose-600", badge: "bg-rose-700 text-white" },
+  ok: { word: "בתוך המפל שהוקצה", icon: "✓", wire: "stroke-emerald-600", badge: "bg-emerald-700 text-white" },
+  "over-budget": { word: "חורג מהמפל שהוקצה", icon: "!", wire: "stroke-amber-500", badge: "bg-amber-300 text-slate-950" },
+  "over-limit": { word: "ההזנה לבדה מעל 3%", icon: "✕", wire: "stroke-rose-600", badge: "bg-rose-700 text-white" },
 } as const;
 
 export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: string; answer: number; tolerance?: number; explanation: string }) {
@@ -34,14 +37,16 @@ export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: 
   const replyId = useId();
 
   const drop = voltageDropByConvention({ phases: 3, voltage: VOLTAGE, current: CURRENT, length, section, powerFactor: POWER_FACTOR, insulation: 90 });
-  const percent = roundTo(drop.percent, 2);
-  const tone = TONE[dropVerdict(percent, BUDGET)];
+  // The verdict compares the unrounded value; a value that rounds to exactly the allotment is shown with one more digit.
+  const tone = TONE[drop.percent > LIMIT ? "over-limit" : drop.percent > BUDGET ? "over-budget" : "ok"];
+  const tie = roundTo(drop.percent, 2) === BUDGET && drop.percent !== BUDGET;
+  const shown = num(drop.percent, tie ? 3 : 2);
   const replied = Number(reply.replace(",", "."));
   const right = Number.isFinite(replied) && Math.abs(replied - answer) <= tolerance;
 
   return (
     <section className="lesson-widget my-8 rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-      <p className="mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300">משימה בסימולציה</p>
+      <p className="mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300">משימה בסימולציה · רשות</p>
       <p className="mb-4 font-semibold">
         <Mixed text={task} />
       </p>
@@ -55,17 +60,20 @@ export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: 
           {length} m · {section} mm²
         </text>
         <text x="160" y="68" textAnchor="middle" className="fill-slate-700 font-mono text-[10px] dark:fill-slate-200">
-          57 A · ΔU {num(percent, 2)}%
+          57 A · ΔU {shown}%
         </text>
         <rect x="256" y="26" width="58" height="44" rx="6" className="fill-slate-900 dark:fill-slate-700" />
         <text x="285" y="45" textAnchor="middle" className="fill-white text-[9px] font-bold">ל-7</text>
         <text x="285" y="60" textAnchor="middle" className="fill-spark-300 font-mono text-[10px] font-bold">{num(VOLTAGE - drop.volts, 1)} V</text>
       </svg>
 
-      <p role="status" className="my-3 flex flex-wrap items-center gap-2 text-sm">
-        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", tone.badge)}>{tone.word}</span>
+      <p className="my-3 flex flex-wrap items-center gap-2 text-sm">
+        <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold", tone.badge)} role="status">
+          <span aria-hidden>{tone.icon}</span>
+          {tone.word}
+        </span>
         <span>
-          מפל המתח <Ltr className="font-bold">{num(percent, 2)}%</Ltr>, מול <Ltr>{BUDGET}%</Ltr> שהוקצו להזנות ו-<Ltr>3%</Ltr> שבתקנה.
+          מפל המתח בהזנה <Ltr className="font-bold">{shown}%</Ltr>, מול <Ltr>{BUDGET}%</Ltr> שהוקצו להזנות ו-<Ltr>3%</Ltr> למסלול כולו.
         </span>
       </p>
 
@@ -73,7 +81,15 @@ export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: 
         <span>אורך הקו</span>
         <Ltr className="font-mono">{length} m</Ltr>
       </label>
-      <input id={sliderId} type="range" min={20} max={250} step={1} value={length} onChange={(e) => setLength(Number(e.target.value))} className="mt-1 h-11 w-full accent-brand-700 [direction:ltr]" />
+      <div className="mt-1 flex items-center gap-2 [direction:ltr]">
+        <button type="button" aria-label="מטר אחד פחות" disabled={length <= 20} onClick={() => setLength((l) => Math.max(20, l - 1))} className={stepClass}>
+          −
+        </button>
+        <input id={sliderId} type="range" min={20} max={250} step={1} value={length} aria-valuetext={`${length} מטר`} onChange={(e) => setLength(Number(e.target.value))} className="h-11 min-w-0 flex-1 accent-brand-700" />
+        <button type="button" aria-label="מטר אחד יותר" disabled={length >= 250} onClick={() => setLength((l) => Math.min(250, l + 1))} className={stepClass}>
+          +
+        </button>
+      </div>
 
       <div role="group" aria-label="חתך הכבל" className="mt-2 grid grid-cols-4 gap-2">
         {SECTIONS.map((s) => (
@@ -119,7 +135,7 @@ export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: 
         <p role="status" className="w-full text-sm">
           {checked && (
             <>
-              <strong>{right ? "נכון." : "לא בדיוק."}</strong> <Mixed text={right ? explanation : "הזיזו את האורך עד שהמפל יורד ל-2.00%, בחתך של 35 mm²."} />
+              <strong>{right ? "נכון." : "לא בדיוק."}</strong> <Mixed text={right ? explanation : "בחרו 35 mm², וקצרו את הקו מטר אחרי מטר עד שהתווית מתחלפת."} />
             </>
           )}
         </p>

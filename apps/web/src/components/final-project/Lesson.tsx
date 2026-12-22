@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FOOD_PLANT_PANELS, foodPlantLoads, loadRow, roundTo, summarizeLoads } from "@electricademy/calc";
+import { FOOD_PLANT_PANELS, foodPlantLoads, loadRow, resistivityAt, roundTo, summarizeLoads } from "@electricademy/calc";
 import { LOAD_KIND_LABELS } from "@/lib/projectFile";
 import { Ltr } from "./fields";
 import { Mixed } from "./Mixed";
@@ -76,6 +76,7 @@ export function ExampleLoads({ panel }: { panel: string }) {
   return (
     <figure className="lesson-widget my-6">
       <figcaption className="mb-2 text-sm font-bold">טבלת העומסים של {info.name}, מפעל הדוגמה</figcaption>
+      <p className="mb-2 text-xs text-slate-600 md:hidden dark:text-slate-400">הטבלה רחבה מהמסך. גללו אותה הצידה כדי לראות את הערכים המחושבים.</p>
       <div role="region" aria-label={`טבלת העומסים של ${info.name}`} tabIndex={0} className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <table className="w-full min-w-[40rem] text-sm tabular-nums">
           <thead className="text-xs text-slate-600 dark:text-slate-400">
@@ -146,13 +147,14 @@ export function ExamplePanels() {
   return (
     <figure className="lesson-widget my-6">
       <figcaption className="mb-2 text-sm font-bold">הלוחות של מפעל הדוגמה</figcaption>
+      <p className="mb-2 text-xs text-slate-600 md:hidden dark:text-slate-400">הטבלה רחבה מהמסך. גללו אותה הצידה.</p>
       <div role="region" aria-label="הלוחות של מפעל הדוגמה" tabIndex={0} className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <table className="w-full min-w-[36rem] text-sm tabular-nums">
           <thead className="text-xs text-slate-600 dark:text-slate-400">
             <tr className="[&>th]:px-2 [&>th]:py-2 [&>th]:text-start [&>th]:align-bottom [&>th]:font-semibold">
               <th scope="col">לוח</th>
               <th scope="col">מוזן מ</th>
-              <th scope="col">פסים</th>
+              <th scope="col">פסי צבירה</th>
               <th scope="col">אורך ההזנה, <Ltr>m</Ltr></th>
               <th scope="col">תוואי</th>
               <th scope="col"><Ltr>P</Ltr> ביקוש, <Ltr>kW</Ltr></th>
@@ -175,7 +177,7 @@ export function ExamplePanels() {
         </table>
       </div>
       <p className="mt-2 text-sm">
-        סך הביקוש על הפסים החיוניים, לפני מקדם בו־זמניות: <Ltr className="font-bold">{num(essentialKw, 1)} kW</Ltr>.
+        סך הביקוש על פסי הצבירה החיוניים, לפני מקדם בו־זמניות: <Ltr className="font-bold">{num(essentialKw, 1)} kW</Ltr>. הביקוש והזרם של לוח שמזין לוח משנה כוללים את לוח המשנה.
       </p>
     </figure>
   );
@@ -226,24 +228,25 @@ export function ExampleSingleLine() {
 
   return (
     <figure className="lesson-widget my-6">
-      <figcaption className="mb-2 text-sm font-bold">החד־קווי העקרוני של הלוח הראשי, מפעל הדוגמה</figcaption>
-      <div role="region" aria-label="החד־קווי העקרוני של הלוח הראשי" tabIndex={0} className="overflow-x-auto rounded-xl bg-white p-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <figcaption className="mb-2 text-sm font-bold">התרשים החד־קווי העקרוני של הלוח הראשי, מפעל הדוגמה</figcaption>
+      <p className="mb-2 text-xs text-slate-600 md:hidden dark:text-slate-400">התרשים רחב מהמסך. גללו אותו הצידה: פסי הצבירה החיוניים והתא השמור לגנרטור נמצאים בצד שמאל.</p>
+      <div role="region" aria-label="התרשים החד־קווי העקרוני של הלוח הראשי" tabIndex={0} className="overflow-x-auto rounded-xl bg-white p-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <svg
           viewBox={`0 0 ${width} 270`}
           style={{ minWidth: `${width}px` }}
           className="h-auto w-full [direction:ltr]"
           role="img"
-          aria-label={`שנאי מזין דרך מפסק ראשי את הפסים הלא חיוניים, שמהם יוצאות ההזנות ל${other.map((f) => f.panel.name).join(", ")}. מצמד מחבר אותם לפסים החיוניים, שמהם יוצאות ההזנות ל${essential.map((f) => f.panel.name).join(", ")}. לפסים החיוניים שמור תא לגנרטור.`}
+          aria-label={`שנאי מזין דרך מפסק ראשי את פסי הצבירה הלא חיוניים, שמהם יוצאות ההזנות ל${other.map((f) => f.panel.name).join(", ")}. מפסק מצמד מחבר אותם לפסי הצבירה החיוניים, שמהם יוצאות ההזנות ל${essential.map((f) => f.panel.name).join(", ")}. לפסי הצבירה החיוניים שמור תא לגנרטור.`}
         >
           {/* busbars */}
           <line x1={eX0 - 30} y1={BUS_Y} x2={eX1 - 10} y2={BUS_Y} className="stroke-emerald-600" strokeWidth="5" strokeLinecap="round" />
           <line x1={nX0 - 10} y1={BUS_Y} x2={nX1 + 30} y2={BUS_Y} className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="5" strokeLinecap="round" />
-          <text x={(eX0 + eX1) / 2 - 20} y={BUS_Y - 10} textAnchor="middle" direction="rtl" className="fill-emerald-700 text-[10px] font-bold dark:fill-emerald-400">פסים חיוניים</text>
-          <text x={(nX0 + nX1) / 2 - 20} y={BUS_Y - 10} textAnchor="middle" direction="rtl" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">פסים לא חיוניים</text>
+          <text x={(eX0 + eX1) / 2 - 20} y={BUS_Y - 10} textAnchor="middle" direction="rtl" className="fill-emerald-700 text-[10px] font-bold dark:fill-emerald-400">פסי צבירה חיוניים</text>
+          <text x={(nX0 + nX1) / 2 - 20} y={BUS_Y - 10} textAnchor="middle" direction="rtl" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">פסי צבירה לא חיוניים</text>
           {/* bus coupler */}
           <line x1={eX1 - 10} y1={BUS_Y} x2={nX0 - 10} y2={BUS_Y} className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
           <rect x={(eX1 + nX0) / 2 - 15} y={BUS_Y - 5} width="10" height="10" className="fill-white stroke-slate-700 dark:fill-slate-900 dark:stroke-slate-300" strokeWidth="1.5" />
-          <text x={(eX1 + nX0) / 2 - 10} y={BUS_Y + 20} textAnchor="middle" direction="rtl" className="fill-slate-700 text-[9px] dark:fill-slate-300">מצמד</text>
+          <text x={(eX1 + nX0) / 2 - 10} y={BUS_Y + 20} textAnchor="middle" direction="rtl" className="fill-slate-700 text-[9px] dark:fill-slate-300">מפסק מצמד</text>
           {/* transformer incomer on the non-essential busbars */}
           <text x={nX1 + 10} y="14" textAnchor="middle" className="fill-slate-700 font-mono text-[9px] font-bold dark:fill-slate-300">22 kV</text>
           <line x1={nX1 + 10} y1="18" x2={nX1 + 10} y2="34" className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
@@ -264,6 +267,46 @@ export function ExampleSingleLine() {
       </div>
       <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
         ליד כל לוח: הזרם לפי טבלת העומסים, ואורך ההזנה. חתכי הכבלים והזרמים הנקובים של המפסקים עוד לא מופיעים; הם ייקבעו ביחידות 7 ו-8.
+      </p>
+    </figure>
+  );
+}
+
+/** Resistivity of a conductor at the insulation's maximum temperature, from the engine's own constants. */
+export function ResistivityTable() {
+  const rows = [
+    { name: "נחושת", material: "copper" as const },
+    { name: "אלומיניום", material: "aluminium" as const },
+  ];
+  return (
+    <figure className="lesson-widget my-6">
+      <figcaption className="mb-2 text-sm font-bold">
+        ההתנגדות הסגולית בטמפרטורה המרבית של הבידוד, <Ltr>Ω·mm²/m</Ltr>
+      </figcaption>
+      <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+        <table className="w-full text-sm tabular-nums">
+          <thead className="text-xs text-slate-600 dark:text-slate-400">
+            <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:text-start [&>th]:font-semibold">
+              <th scope="col">מוליך</th>
+              <th scope="col">ב-<Ltr>20°C</Ltr></th>
+              <th scope="col">בידוד <Ltr>70°C</Ltr></th>
+              <th scope="col">בידוד <Ltr>90°C</Ltr></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.material} className="border-t border-slate-200 dark:border-slate-800 [&>td]:px-3 [&>td]:py-2 [&>th]:px-3 [&>th]:py-2">
+                <th scope="row" className="text-start font-semibold">{r.name}</th>
+                <td>{num(resistivityAt(r.material, 20), 4)}</td>
+                <td>{num(resistivityAt(r.material, 70), 4)}</td>
+                <td>{num(resistivityAt(r.material, 90), 4)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-sm">
+        ההתנגדות לקילומטר: <Ltr className="font-mono">R = ρ / S · 1000</Ltr>, כאשר <Ltr>S</Ltr> הוא החתך ב-<Ltr>mm²</Ltr>.
       </p>
     </figure>
   );

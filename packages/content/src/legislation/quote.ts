@@ -1,3 +1,4 @@
+import { getInterpretation } from "./interpretations";
 import { readLegislationSource } from "./files";
 
 /**
@@ -67,4 +68,21 @@ export function extractRegQuotes(mdx: string): LessonQuote[] {
     out.push({ doc: doc ?? "", quote: quote ?? "" });
   }
   return out;
+}
+
+/** True when `quote` appears word for word in the published answer of the interpretation `id`. */
+export function interpretationHasQuote(id: string, quote: string): boolean {
+  const needle = quote.replace(/\s+/g, " ").trim();
+  return needle.length > 0 && (getInterpretation(id)?.answer ?? []).some((p) => p.replace(/\s+/g, " ").includes(needle));
+}
+
+/** Every <InterpretationQuote id="…" quotes={["…"]}> in an MDX source. */
+export function extractInterpretationQuotes(mdx: string): { id: string; quotes: string[] }[] {
+  return (mdx.match(/<InterpretationQuote\b[\s\S]*?\/>/g) ?? []).map((tag) => {
+    const list = /\bquotes=\{\[([\s\S]*?)\]\}/.exec(tag)?.[1] ?? "";
+    return {
+      id: /\bid="([^"]*)"/.exec(tag)?.[1] ?? "",
+      quotes: (list.match(/"(?:[^"\\]|\\.)*"/g) ?? []).map((q) => JSON.parse(q) as string),
+    };
+  });
 }

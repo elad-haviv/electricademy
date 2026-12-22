@@ -74,7 +74,7 @@ const FLOWS = [
     await open(page, "/tracks/final-project/loads/product");
     await audit("course-lesson");
     await open(page, "/tracks/final-project/loads/hard-case");
-    await page.getByRole("button", { name: /^216 kW/ }).click();
+    await page.getByRole("button", { name: /^הכול יעלה/ }).click();
     await audit("course-predict");
     const table = page.getByRole("region", { name: "טבלת העומסים" });
     await table.getByRole("button", { name: "+ הוספת צרכן" }).click();
@@ -82,11 +82,12 @@ const FLOWS = [
     await sheet.waitFor();
     await sheet.getByLabel("שם הצרכן").fill("מדחס");
     await sheet.getByLabel(/הספק נקוב/).fill("75");
-    await sheet.getByLabel("נצילות").fill("1.2"); // out of range on purpose
-    await sheet.getByRole("button", { name: "שמירה", exact: true }).click();
+    await sheet.getByLabel("נצילות").fill("0"); // out of range on purpose
+    await sheet.getByLabel("נצילות").blur();
     await audit("course-load-sheet-error");
     await sheet.getByLabel("נצילות").fill("0.945");
     await sheet.getByLabel("cos φ").fill("0.86");
+    await sheet.getByLabel("מקדם ביקוש", { exact: true }).fill("0.8");
     await sheet.getByLabel(/הזרם שחישבתם/).fill("133.2");
     await sheet.getByRole("button", { name: "בדיקה" }).click();
     await audit("course-load-sheet");
@@ -97,8 +98,8 @@ const FLOWS = [
     await table.getByRole("button", { name: "מפעל הדוגמה" }).click();
     await audit("course-load-example");
     await open(page, "/tracks/final-project/loads/review");
-    await page.getByRole("button", { name: /הספק פעיל בביקוש/ }).click();
-    await page.getByRole("button", { name: /^47.2 kW/ }).click();
+    await page.getByRole("button", { name: /הספק מדומה של הלוח/ }).click();
+    await page.getByRole("button", { name: "111 A" }).click();
     await page.getByRole("button", { name: "עניתי, להציג נקודות לתשובה" }).click();
     await audit("course-review");
     await open(page, "/my-project");

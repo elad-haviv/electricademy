@@ -9,6 +9,8 @@ import {
   getTrack,
   hasLesson,
   legislationHasQuote,
+  extractInterpretationQuotes,
+  interpretationHasQuote,
   legislationTitle,
   listArticles,
   requiredFeature,
@@ -98,6 +100,10 @@ describe("regulation quotes", () => {
       const [t, m, l] = p.split("/") as [string, string, string];
       const lesson = getLesson(t, m, l);
       if (!lesson) continue;
+      for (const q of extractInterpretationQuotes(lesson.body)) {
+        expect(q.quotes.length, `${p}: InterpretationQuote without quotes`).toBeGreaterThan(0);
+        for (const text of q.quotes) expect(interpretationHasQuote(q.id, text), `${p}: quote not found in ${q.id}: ${text.slice(0, 60)}`).toBe(true);
+      }
       for (const q of extractRegQuotes(lesson.body)) {
         expect(q.doc, `${p}: RegQuote without doc`).toBeTruthy();
         expect(legislationHasQuote(q.doc, q.quote), `${p}: quote not found in ${q.doc}: ${q.quote.slice(0, 60)}`).toBe(true);

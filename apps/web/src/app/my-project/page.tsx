@@ -6,9 +6,9 @@ import { loadRow, summarizeLoads, type LoadRowResult } from "@electricademy/calc
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
 import { Figure, Ltr } from "@/components/final-project/fields";
 import { num, plain } from "@/components/final-project/format";
-import { tryEvaluateCircuit } from "@/lib/circuitCard";
+import { evaluateSaved } from "@/lib/circuitCard";
 import { formatDate } from "@/lib/labels";
-import { isCircuitStale } from "@/lib/projectFile";
+import { isCircuitStale, MAIN_BOARD_ID, panelLoads, subPanelIds, type ProjectLoad } from "@/lib/projectFile";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 
@@ -17,10 +17,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "תיק הפרויקט שלי" };
 
-const LOADS_LESSON = "/tracks/final-project/loads/own-project";
-const CARD_LESSON = "/tracks/final-project/circuit-card/hard-case-voltage-drop";
+const LOADS_LESSON = "/tracks/final-project/loads/own-project#load-table";
+const CARD_LESSON = "/tracks/final-project/circuit-card/hard-case-voltage-drop#circuit-card";
 
-const VERDICT_WORD = { ok: "עומד", "over-budget": "חורג מהמפל שהוקצה", "over-limit": "לא עומד בתקנה" } as const;
+const VERDICT_WORD = { ok: "בתוך המפל שהוקצה", "over-budget": "חורג מהמפל שהוקצה", "over-limit": "המסלול מעל 3%" } as const;
+const LOADING_WORD = { ok: "עומד", fail: "לא עומד", incomplete: "לא נבדק במלואו" } as const;
 
 export default async function MyProjectPage() {
   const user = await getSessionUser();
@@ -28,18 +29,16 @@ export default async function MyProjectPage() {
   const [{ data }, access] = await Promise.all([readProjectFile(user.id), getCurrentAccess()]);
   const hasCourse = can(access, "final_project");
 
-  const rowsOf = (panelId?: string) =>
-    data.loads
-      .filter((l) => panelId === undefined || l.panel === panelId)
-      .flatMap((l): LoadRowResult[] => {
-        try {
-          return [loadRow(l)];
-        } catch {
-          return [];
-        }
-      });
-  const total = summarizeLoads(rowsOf());
-  const main = summarizeLoads(rowsOf(), { simultaneity: data.simultaneity });
+  const valid = (loads: readonly ProjectLoad[]) =>
+    loads.flatMap((l): LoadRowResult[] => {
+      try {
+        return [loadRow(l)];
+      } catch {
+        return [];
+      }
+    });
+  const total = summarizeLoads(valid(data.loads));
+  const main = summarizeLoads(valid(data.loads), { simultaneity: data.simultaneity });
   const circuits = Object.values(data.circuits);
   const staleCount = circuits.filter((c) => isCircuitStale(data, c)).length;
 
@@ -76,7 +75,7 @@ export default async function MyProjectPage() {
               יחידה 1 · טבלת העומסים
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {data.loads.length === 0 ? "עוד לא מילאתם את הטבלה." : `${data.loads.length} שורות ב-${data.panels.length} לוחות`}
+              {data.loads.length === 0 ? "עוד לא מילאתם את הטבלה." : `${data.loads.length === 1 ? "שורה אחת" : `${data.loads.length} שורות`}, ${data.panels.length === 1 ? "לוח אחד" : `${data.panels.length} לוחות`}`}
             </p>
           </div>
           <Link href={LOADS_LESSON} className={buttonClass(data.loads.length === 0 ? "primary" : "secondary")}>
@@ -101,11 +100,16 @@ export default async function MyProjectPage() {
                 </thead>
                 <tbody>
                   {data.panels.map((p) => {
-                    const rows = rowsOf(p.id);
+                    // A panel's feeder carries its own rows and those of the panels fed from it.
+                    const rows = valid(panelLoads(data, p.id, p.id !== MAIN_BOARD_ID));
                     const s = summarizeLoads(rows);
+                    const subs = p.id === MAIN_BOARD_ID ? 0 : subPanelIds(data.panels, p.id).length;
                     return (
                       <tr key={p.id} className="border-t border-slate-200 dark:border-slate-800 [&>td]:px-3 [&>td]:py-2 [&>th]:px-3 [&>th]:py-2">
-                        <th scope="row" className="text-start font-bold">{p.name}</th>
+                        <th scope="row" className="text-start font-bold">
+                          {p.name}
+                          {subs > 0 && <span className="block text-xs font-normal text-slate-600 dark:text-slate-400">כולל לוחות המשנה שלו</span>}
+                        </th>
                         <td>{data.loads.filter((l) => l.panel === p.id).length}</td>
                         <td>{rows.length ? num(s.demandKw, 1) : "–"}</td>
                         <td>{rows.length ? num(s.demandKvar, 1) : "–"}</td>
@@ -127,8 +131,9 @@ export default async function MyProjectPage() {
                 <Figure label={<><Ltr>Q</Ltr> אחרי בו־זמניות</>} value={`${num(main.demandKvar, 1)} kvar`} />
                 <Figure label={<>הספק מדומה <Ltr>S</Ltr></>} value={`${num(main.apparentKva, 1)} kVA`} />
                 <Figure label={<Ltr>cos φ</Ltr>} value={main.apparentKva > 0 ? num(main.powerFactor, 2) : "–"} />
-                <Figure label="זרם כולל" value={`${num(main.current, 0)} A`} />
+                <Figure label="זרם בהזנה הראשית" value={`${num(main.current, 0)} A`} />
               </dl>
+              {data.simultaneityNote && <p className="text-sm">הנימוק למקדם הבו־זמניות: {data.simultaneityNote}</p>}
               <p className="text-xs text-slate-600 dark:text-slate-400">כל שורה מעוגלת ל-0.1, והסכום הוא סכום השורות המעוגלות.</p>
             </Card>
           </>
@@ -142,7 +147,7 @@ export default async function MyProjectPage() {
               יחידה 7 · כרטיסי מעגל
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {circuits.length === 0 ? "עוד לא שמרתם כרטיס מעגל." : `${circuits.length} כרטיסים שמורים. בכל כרטיס: העמסה ומפל מתח.`}
+              {circuits.length === 0 ? "עוד לא שמרתם כרטיס מעגל." : `${circuits.length === 1 ? "כרטיס אחד שמור" : `${circuits.length} כרטיסים שמורים`}. בכל כרטיס: העמסה ומפל מתח.`}
             </p>
           </div>
           {hasCourse ? (
@@ -156,7 +161,7 @@ export default async function MyProjectPage() {
         {circuits.length > 0 && (
           <ul className="grid gap-3 md:grid-cols-2">
             {circuits.map((c) => {
-              const e = tryEvaluateCircuit(c);
+              const e = evaluateSaved(data, c);
               const stale = isCircuitStale(data, c);
               return (
                 <li key={c.id}>
@@ -170,9 +175,9 @@ export default async function MyProjectPage() {
                     <p className="text-sm">
                       <Ltr>Ib = {plain(c.designCurrent)} A</Ltr> · <Ltr>In = {plain(c.ratedCurrent)} A</Ltr> · <Ltr>{plain(c.section)} mm²</Ltr> · <Ltr>{plain(c.lengthM)} m</Ltr>
                     </p>
-                    {e.ok ? (
+                    {e ? (
                       <p className="text-sm">
-                        העמסה: <strong>{e.result.loadingOk ? "עומד" : "לא עומד"}</strong> · מפל מתח <Ltr className="font-bold">{num(e.result.drop.percent, 2)}%</Ltr>: <strong>{VERDICT_WORD[e.result.verdict]}</strong>
+                        העמסה: <strong>{e.loadingState ? LOADING_WORD[e.loadingState] : "לא נבדק"}</strong> · מפל מתח בקטע <Ltr className="font-bold">{num(e.drop.percent, 2)}%</Ltr>, במסלול עד סופו <Ltr className="font-bold">{num(e.pathPercent, 2)}%</Ltr>: <strong>{VERDICT_WORD[e.verdict]}</strong>
                       </p>
                     ) : (
                       <p className="text-sm">אי אפשר לחשב את הכרטיס מהנתונים השמורים. פתחו אותו ובדקו.</p>

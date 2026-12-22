@@ -46,15 +46,15 @@ export function Predict({
           ))}
         </div>
         <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-400">
-          {picked === null ? "אפשר גם להמשיך בלי לנחש." : "הניחוש נרשם. התשובה מחכה אחרי הדוגמה הפתורה."}
+          {picked === null ? "ניחוש לוקח כמה שניות, ואין עליו ציון." : "הניחוש נרשם. התשובה מחכה אחרי הדוגמה הפתורה."}
         </p>
       </section>
       {children}
       {picked !== null && (
-        <aside role="status" className={cn("lesson-widget my-6 rounded-xl p-4 ring-1", picked === answer ? "bg-emerald-50 ring-emerald-300 dark:bg-emerald-950/40 dark:ring-emerald-800" : "bg-amber-50 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800")}>
+        <aside className={cn("lesson-widget my-6 rounded-xl p-4 ring-1", picked === answer ? "bg-emerald-50 ring-emerald-300 dark:bg-emerald-950/40 dark:ring-emerald-800" : "bg-amber-50 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800")}>
           <p>
             <strong>
-              ניחשתם: <Mixed text={choices[picked]!} />.
+              {picked === answer ? "נכון. " : "לא בדיוק. "}ניחשתם: <Mixed text={choices[picked]!} />.
             </strong>{" "}
             <Mixed text={feedback[picked] ?? ""} />
           </p>
@@ -73,6 +73,7 @@ export function FindMistake({
   lines,
   wrong,
   wrongWhy,
+  carried = [],
   question,
   choices,
   answer,
@@ -85,6 +86,8 @@ export function FindMistake({
   wrong: number;
   /** Shown once the line is found. */
   wrongWhy: string;
+  /** Lines whose number is wrong only because it follows from the mistake. */
+  carried?: number[];
   /** Step 2. */
   question: string;
   choices: string[];
@@ -123,7 +126,7 @@ export function FindMistake({
         ))}
       </ol>
       <p role="status" className="mt-3 text-sm">
-        {line === null ? "" : found ? <><strong>נכון, שורה {wrong + 1}.</strong> <Mixed text={wrongWhy} /></> : <><strong>לא בשורה הזאת.</strong> בדקו מה כל שורה טוענת, ומה היא צריכה לבדוק.</>}
+        {line === null ? "" : found ? <><strong>נכון, שורה {wrong + 1}.</strong> <Mixed text={wrongWhy} /></> : carried.includes(line) ? <><strong>המספר בשורה הזאת שגוי, אבל רק כי הוא נגרר.</strong> חפשו איפה הטעות נולדה.</> : <><strong>לא בשורה הזאת.</strong> חשבו אותה מחדש מהנתונים, והשוו.</>}
       </p>
       {found && (
         <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700">
@@ -275,7 +278,20 @@ export function Checklist({ id, title, items }: { id: string; title: string; ite
 }
 
 /** A single check question in the course's lessons; numbers and units in its texts stay left to right. */
-export function Quiz({ question, choices, answer, explanation }: { question: string; choices: string[]; answer: number; explanation: string }) {
+export function Quiz({
+  question,
+  choices,
+  answer,
+  explanation,
+  hints,
+}: {
+  question: string;
+  choices: string[];
+  answer: number;
+  explanation: string;
+  /** What to tell the learner for each wrong choice; the entry of the right choice is not used. */
+  hints?: string[];
+}) {
   const [picked, setPicked] = useState<number | null>(null);
   const right = picked === answer;
   return (
@@ -292,7 +308,7 @@ export function Quiz({ question, choices, answer, explanation }: { question: str
         ))}
       </div>
       <p role="status" className="mt-3 text-sm">
-        {picked !== null && (right ? <><strong>נכון.</strong> <Mixed text={explanation} /></> : <strong>לא בדיוק. נסו שוב.</strong>)}
+        {picked !== null && (right ? <><strong>נכון.</strong> <Mixed text={explanation} /></> : <><strong>לא בדיוק.</strong> <Mixed text={hints?.[picked] ?? "נסו שוב."} /></>)}
       </p>
     </section>
   );

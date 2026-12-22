@@ -6,9 +6,9 @@ import { buttonClass } from "@electricademy/ui";
 import { Ltr } from "@/components/final-project/fields";
 import { num, plain } from "@/components/final-project/format";
 import { PrintButton } from "@/components/final-project/PrintButton";
-import { tryEvaluateCircuit } from "@/lib/circuitCard";
+import { evaluateSaved } from "@/lib/circuitCard";
 import { formatDate } from "@/lib/labels";
-import { isCircuitStale, LOAD_KIND_LABELS, type ProjectLoad } from "@/lib/projectFile";
+import { isCircuitStale, LOAD_KIND_LABELS, MAIN_BOARD_ID, panelLoads, subPanelIds, type ProjectLoad } from "@/lib/projectFile";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getSessionUser } from "@/lib/session";
 
@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "תיק הפרויקט להדפסה" };
 
-const VERDICT_WORD = { ok: "עומד", "over-budget": "חורג מהמפל שהוקצה", "over-limit": "לא עומד בתקנה" } as const;
+const VERDICT_WORD = { ok: "בתוך המפל שהוקצה", "over-budget": "חורג מהמפל שהוקצה", "over-limit": "המסלול מעל 3%" } as const;
+const LOADING_WORD = { ok: "עומד", fail: "לא עומד", incomplete: "לא נבדק במלואו" } as const;
 const th = "border border-slate-400 px-1.5 py-1 text-start align-bottom font-semibold";
 const td = "border border-slate-400 px-1.5 py-1 align-top";
 
@@ -71,6 +72,7 @@ export default async function PrintProjectPage() {
           <li>
             כל שורה מעוגלת ל-<Ltr>0.1</Ltr>, והסכום הוא סכום השורות המעוגלות.
           </li>
+          <li>הזרמים מחושבים בהנחה שהעומסים החד־מופעיים מחולקים שווה בין שלושת המופעים.</li>
         </ul>
       </section>
 
@@ -80,6 +82,8 @@ export default async function PrintProjectPage() {
         const loads = data.loads.filter((l) => l.panel === panel.id);
         if (loads.length === 0) return null;
         const sum = summarizeLoads(valid(loads));
+        const subs = panel.id === MAIN_BOARD_ID ? [] : subPanelIds(data.panels, panel.id);
+        const feeder = summarizeLoads(valid(panelLoads(data, panel.id, true)));
         return (
           <section key={panel.id} className="space-y-2 break-inside-avoid">
             <h2 className="text-lg font-bold">טבלת עומסים: {panel.name}</h2>
@@ -134,8 +138,13 @@ export default async function PrintProjectPage() {
               </table>
             </div>
             <p>
-              <Ltr>S = √({num(sum.demandKw, 1)}² + {num(sum.demandKvar, 1)}²) = {num(sum.apparentKva, 1)} kVA</Ltr> · <Ltr>cos φ = {sum.apparentKva > 0 ? num(sum.powerFactor, 2) : "–"}</Ltr> · זרם בהזנה ללוח: <Ltr className="font-bold">{num(sum.current, 0)} A</Ltr>
+              <Ltr>S = √({num(sum.demandKw, 1)}² + {num(sum.demandKvar, 1)}²) = {num(sum.apparentKva, 1)} kVA</Ltr> · <Ltr>cos φ = {sum.apparentKva > 0 ? num(sum.powerFactor, 2) : "–"}</Ltr> · {subs.length > 0 ? "זרם הצרכנים של הלוח" : panel.id === MAIN_BOARD_ID ? "זרם המעגלים הישירים" : "זרם בהזנה ללוח"}: <Ltr className="font-bold">{num(sum.current, 0)} A</Ltr>
             </p>
+            {subs.length > 0 && (
+              <p>
+                ההזנה ללוח נושאת גם את לוחות המשנה שלו ({subs.map((id) => data.panels.find((p) => p.id === id)?.name).join(", ")}): <Ltr>{num(feeder.demandKw, 1)} kW</Ltr>, <Ltr>{num(feeder.demandKvar, 1)} kvar</Ltr>, <Ltr>{num(feeder.apparentKva, 1)} kVA</Ltr>, זרם בהזנה ללוח: <Ltr className="font-bold">{num(feeder.current, 0)} A</Ltr>
+              </p>
+            )}
           </section>
         );
       })}
@@ -146,7 +155,10 @@ export default async function PrintProjectPage() {
           <ul className="list-disc space-y-1 ps-6">
             <li>הספק מותקן: <Ltr>{num(total.installedKw, 1)} kW</Ltr></li>
             <li>סכום הביקוש של כל הלוחות: <Ltr>{num(total.demandKw, 1)} kW</Ltr>, <Ltr>{num(total.demandKvar, 1)} kvar</Ltr></li>
-            <li>מקדם בו־זמניות בין הלוחות: <Ltr>{plain(data.simultaneity)}</Ltr></li>
+            <li>
+              מקדם בו־זמניות בין הלוחות: <Ltr>{plain(data.simultaneity)}</Ltr>
+              {data.simultaneityNote ? `. הנימוק: ${data.simultaneityNote}` : ""}
+            </li>
             <li>
               אחרי מקדם הבו־זמניות: <Ltr>{num(main.demandKw, 1)} kW</Ltr>, <Ltr>{num(main.demandKvar, 1)} kvar</Ltr>, <Ltr>{num(main.apparentKva, 1)} kVA</Ltr>, <Ltr>cos φ = {main.apparentKva > 0 ? num(main.powerFactor, 2) : "–"}</Ltr>, <Ltr className="font-bold">{num(main.current, 0)} A</Ltr>
             </li>
@@ -161,8 +173,7 @@ export default async function PrintProjectPage() {
             מפל המתח מחושב בהתנגדות המוליך בטמפרטורה המרבית של הבידוד, ועם היגב של <Ltr>0.08 Ω/km</Ltr>: <Ltr>ΔU = k · I · L · (R·cos φ + X·sin φ)</Ltr>, כאשר <Ltr>k = √3</Ltr> במעגל תלת־מופעי ו-<Ltr>k = 2</Ltr> במעגל חד־מופעי.
           </p>
           {circuits.map((c) => {
-            const e = tryEvaluateCircuit(c);
-            const r = e.ok ? e.result : null;
+            const r = evaluateSaved(data, c);
             return (
               <div key={c.id} className="break-inside-avoid space-y-1 border border-slate-400 p-3">
                 <h3 className="font-bold">
@@ -189,11 +200,11 @@ export default async function PrintProjectPage() {
                             , <Ltr>I2 = {plain(roundTo(r.overload.trippingCurrent, 1))} A ≤ 1.45 · I&apos;z = {num(r.overload.trippingLimit, 1)} A</Ltr>
                           </>
                         )}
-                        . <strong>{r.loadingOk ? "עומד" : "לא עומד"}</strong>.
+                        . <strong>{r.loadingState ? LOADING_WORD[r.loadingState] : "לא נבדק"}</strong>.
                       </p>
                     )}
                     <p>
-                      מפל מתח: אורך <Ltr>{plain(c.lengthM)} m</Ltr>, <Ltr>cos φ = {plain(c.powerFactor)}</Ltr>, <Ltr>R = {num(r.resistancePerKm, 4)} Ω/km</Ltr>. <Ltr>ΔU = {num(r.drop.volts, 2)} V = {num(r.drop.percent, 2)}%</Ltr>, מול <Ltr>{plain(c.dropBudgetPercent)}%</Ltr> שהוקצו לקטע. <strong>{VERDICT_WORD[r.verdict]}</strong>.
+                      מפל מתח: אורך <Ltr>{plain(c.lengthM)} m</Ltr>, <Ltr>cos φ = {plain(c.powerFactor)}</Ltr>, <Ltr>R = {num(r.resistancePerKm, 4)} Ω/km</Ltr>. <Ltr>ΔU = {num(r.drop.volts, 2)} V = {num(r.drop.percent, 2)}%</Ltr>, מול <Ltr>{plain(c.dropBudgetPercent)}%</Ltr> שהוקצו לקטע. המסלול עד סוף הקטע: <Ltr>{num(r.upstreamPercent, 2)}% + {num(r.drop.percent, 2)}% = {num(r.pathPercent, 2)}%</Ltr>, מול <Ltr>3%</Ltr>. <strong>{VERDICT_WORD[r.verdict]}</strong>.
                     </p>
                   </>
                 ) : (

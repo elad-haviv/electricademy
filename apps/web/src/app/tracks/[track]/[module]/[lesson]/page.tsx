@@ -55,8 +55,8 @@ export default async function LessonPage({ params }: { params: Params }) {
   return (
     <article className="mx-auto max-w-3xl">
       {isCourse ? (
-        <nav aria-label="מיקום בקורס" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-slate-900 px-3 py-2 text-sm text-white dark:bg-slate-800">
-          <Link href={`/tracks/${track.slug}`} className="font-bold text-spark-300">
+        <nav aria-label="מיקום בקורס" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-slate-900 px-3 py-1 text-sm text-white dark:bg-slate-800">
+          <Link href={`/tracks/${track.slug}`} className="inline-flex min-h-11 items-center font-bold text-spark-300">
             {module.label ? `יחידה ${module.label}` : track.title}
           </Link>
           <span className="min-w-0 flex-1 truncate">{module.title}</span>
@@ -65,7 +65,7 @@ export default async function LessonPage({ params }: { params: Params }) {
               {idx + 1}/{module.lessons.length}
             </bdi>
           </span>
-          <Link href="/my-project" className="rounded-lg px-2 py-1 font-semibold ring-1 ring-white/40 hover:bg-white/10">
+          <Link href="/my-project" className="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold ring-1 ring-white/40 hover:bg-white/10">
             תיק הפרויקט
           </Link>
         </nav>
