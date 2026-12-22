@@ -128,3 +128,14 @@ export function overloadCheck(input: OverloadCheckInput): OverloadCheck {
     ok: designWithinRated && ratedWithinAmpacity && trippingWithinLimit,
   };
 }
+
+/**
+ * Largest protective-device rating (A) allowed for the small sections of 70°C insulation, regulation 6(ו):
+ * 1.5 mm² → 10 A, 2.5 mm² → 16 A. Null for every other conductor.
+ */
+export function smallSectionDeviceLimit(insulation: 70 | 90, section: number): number | null {
+  if (insulation !== 70) return null;
+  if (section === 1.5) return 10;
+  if (section === 2.5) return 16;
+  return null;
+}

@@ -10,6 +10,7 @@ import {
   overloadCheck,
   pathVoltageDrop,
   roundTo,
+  smallSectionDeviceLimit,
   summarizeLoads,
   voltageDropByConvention,
   voltageDropShort,
@@ -161,5 +162,14 @@ describe("example facility: the 180 m feeder to the pump house (W7)", () => {
     expect(pathVoltageDrop([feederPct(35), pump(10)])).toBe(3.3); // the student's mistake hides this
     expect(pathVoltageDrop([feederPct(35), pump(16)])).toBe(3.04); // enlarging the short cable is not enough
     expect(pathVoltageDrop([feederPct(50), pump(10)])).toBe(2.58); // the fix
+  });
+});
+
+describe("small sections of 70°C insulation, regulation 6(ו)", () => {
+  it("limits the device to 10 A for 1.5 mm² and 16 A for 2.5 mm²", () => {
+    expect(smallSectionDeviceLimit(70, 1.5)).toBe(10);
+    expect(smallSectionDeviceLimit(70, 2.5)).toBe(16);
+    expect(smallSectionDeviceLimit(70, 4)).toBeNull();
+    expect(smallSectionDeviceLimit(90, 1.5)).toBeNull();
   });
 });

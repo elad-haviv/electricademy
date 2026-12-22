@@ -3,6 +3,7 @@ import type { LoadKind, LoadRowInput } from "../loads";
 /**
  * The example facility of the final-project course: a food plant with cold storage, phase A.
  * Generated from the facility design script (v0.2 load table); do not edit numbers by hand.
+ * Starting methods follow decision ש4: K1 on a frequency converter, K2 and K3 on soft starters.
  * The course's unit tests check every published figure against this data.
  */
 export interface ExampleLoad extends LoadRowInput {
@@ -50,7 +51,7 @@ export const FOOD_PLANT_LOADS: readonly ExampleLoad[] = [
   { id: "0-02", panel: "MDB", name: "ארון תקשורת, במשרדים", quantity: 1, ratedPowerKw: 4, efficiency: 1.0, powerFactor: 0.95, demandFactor: 1.0, phases: 1, kind: "electric", start: null, running: 1, note: "חד-מופעי; פועל ברציפות; מוזן באל-פסק בשלב ב'" },
   { id: "1-01", panel: "1", name: "מדחס קירור K1", quantity: 1, ratedPowerKw: 90, efficiency: 0.92, powerFactor: 0.95, demandFactor: 0.8, phases: 3, kind: "vfd", start: "משנה תדר", running: 0, note: "הנצילות כוללת את משנה התדר; cos φ הוא גורם ההיסט" },
   { id: "1-02", panel: "1", name: "מדחס קירור K2", quantity: 1, ratedPowerKw: 90, efficiency: 0.95, powerFactor: 0.86, demandFactor: 0.8, phases: 3, kind: "motor", start: "מתנע רך", running: 1, note: "שלושת המדחסים עובדים יחד בעומס ממוצע של 80%" },
-  { id: "1-03", panel: "1", name: "מדחס קירור K3", quantity: 1, ratedPowerKw: 90, efficiency: 0.95, powerFactor: 0.86, demandFactor: 0.8, phases: 3, kind: "motor", start: "כוכב-משולש", running: 1, note: "ננעל בעבודת גנרטור (שלב ב')" },
+  { id: "1-03", panel: "1", name: "מדחס קירור K3", quantity: 1, ratedPowerKw: 90, efficiency: 0.95, powerFactor: 0.86, demandFactor: 0.8, phases: 3, kind: "motor", start: "מתנע רך", running: 1, note: "ננעל בעבודת גנרטור (שלב ב')" },
   { id: "1-04", panel: "1", name: "מפוחי מעבים", quantity: 6, ratedPowerKw: 5.5, efficiency: 0.895, powerFactor: 0.8, demandFactor: 0.8, phases: 3, kind: "motor", start: "ישירה", running: 6, note: "חלקם מודממים בלילה ובחורף" },
   { id: "1-05", panel: "1", name: "מפוחי מאיידים", quantity: 12, ratedPowerKw: 1.1, efficiency: 0.84, powerFactor: 0.78, demandFactor: 1.0, phases: 3, kind: "motor", start: "ישירה", running: 12, note: "פועלים ברציפות" },
   { id: "1-06", panel: "1", name: "גופי הפשרה", quantity: 4, ratedPowerKw: 12, efficiency: 1.0, powerFactor: 1.0, demandFactor: 0.25, phases: 3, kind: "electric", start: null, running: 4, note: "הפשרה בתורות, חדר אחד בכל פעם" },
