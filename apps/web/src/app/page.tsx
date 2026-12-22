@@ -7,6 +7,8 @@ import { BlueGridWidget } from "@/components/home/BlueGridWidget";
 import { LabShowcase } from "@/components/home/LabShowcase";
 import { TrackGrid, type TrackCardData } from "@/components/home/TrackGrid";
 import { showcaseSamples } from "@/lib/licenseExam";
+import { CourseCard } from "@/components/courses/CourseCard";
+import { COURSES } from "@/lib/courses";
 
 const TRACK_CARDS: TrackCardData[] = TRACKS.map((t) => ({
   slug: t.slug,
@@ -79,6 +81,13 @@ export default function HomePage() {
 
       <section id="tracks" className="scroll-mt-20">
         <TrackGrid tracks={TRACK_CARDS} />
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-2xl font-black sm:text-3xl">קורסים שלמים</h2>
+        {COURSES.map((c) => (
+          <CourseCard key={c.slug} course={c} />
+        ))}
       </section>
 
       <LabShowcase licensing={showcaseSamples()} />

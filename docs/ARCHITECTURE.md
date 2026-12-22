@@ -57,6 +57,12 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 - **Simulator side (to do per lab repo):** see [SIMULATOR_INTEGRATION.md](SIMULATOR_INTEGRATION.md).
 - New simulators live in the monorepo under `apps/` and reuse `ui`, `db` and `auth`.
 
+## Courses (`/courses`)
+- **Building maintenance** (`/courses/building-maintenance`, free): 20 chapters. The course is a static app with its own repo (`elad-haviv/mnt-course`, also live at mnt.haviv.pro). A copy is served from `apps/web/public/course-app/building-maintenance/`; the landing page, the cards on `/tracks` and on the home page are native.
+- **Updating it:** change and build the course in its repo, then run `node scripts/sync-maintenance-course.mjs <path to mnt-course>` in `apps/web`. Never edit the copy. The one exception is `js/host.js`, which belongs to this site: the bar that leads back here, and the consent checks. After editing it, run the script with `--stamp`.
+- **Consent:** progress (`mnt.v1`), settings (`mnt.v1.settings`) and Unsplash photos need the functional category. `host.js` repeats `POLICY_VERSION`; `src/lib/courses/course.test.ts` fails when they differ.
+- **Progress** is per browser, not per account.
+
 ## Licensing-exam simulator (`/license-exam`)
 - **Data:** the ministry's question bank PDF is converted by `packages/content/scripts/license-exam/extract.py` (see its README) into `content/license-exam/bank.json` and figure crops in `content/license-exam/figures/` (served only through a signed-URL route; see "Content protection"). Each question keeps its bank number, serial and licence scope (`all`, `practical-engineer`, `engineer`, from the tables at the end of the PDF).
 - **Answers:** the official bank has none. `content/license-exam/answers.json` is our key, keyed by question number and checked against the serial; unkeyed questions are shown for self-review and left out of the score.

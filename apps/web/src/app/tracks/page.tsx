@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { Badge, Card } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
 import { TRACKS } from "@electricademy/content";
+import { CourseCard } from "@/components/courses/CourseCard";
+import { COURSES } from "@/lib/courses";
 
 export const metadata: Metadata = { title: "מסלולי לימוד" };
 
@@ -35,6 +37,15 @@ export default function TracksPage() {
           </li>
         ))}
       </ol>
+      <section className="mt-10 space-y-4">
+        <div>
+          <h2 className="text-2xl font-black">קורסים</h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">קורסים שלמים ועצמאיים, מהפרק הראשון ועד מבחן גמר.</p>
+        </div>
+        {COURSES.map((c) => (
+          <CourseCard key={c.slug} course={c} />
+        ))}
+      </section>
     </>
   );
 }

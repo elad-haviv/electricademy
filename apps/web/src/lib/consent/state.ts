@@ -10,7 +10,7 @@ export const CONSENT_STORAGE_KEY = "electricademy.consent";
  * Bump when the cookie policy changes in a way users should see (a new category, a new third party,
  * a new purpose). Every stored decision with another version is discarded and the banner shows again.
  */
-export const POLICY_VERSION = "2026-11-08";
+export const POLICY_VERSION = "2026-12-22";
 
 /** A decision is valid for 6 months, then we ask again (CNIL / EDPB practice: 6-13 months). */
 export const CONSENT_MAX_AGE_DAYS = 182;

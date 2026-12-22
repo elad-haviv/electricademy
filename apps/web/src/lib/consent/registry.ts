@@ -23,7 +23,7 @@ export const CATEGORY_INFO: Record<ConsentCategory, { title: string; description
   functional: {
     title: "פונקציונליות",
     description:
-      "זוכרות העדפות ונתוני לימוד בדפדפן הזה: היסטוריית המבחנים ורמת הרישיון שבחרתם בסימולטור הבחינות, והתקדמות בתוך מעבדות מוטמעות. בלעדיהן הכל עובד, אבל נשכח כשסוגרים את הדף.",
+      "זוכרות העדפות ונתוני לימוד בדפדפן הזה: היסטוריית המבחנים ורמת הרישיון שבחרתם בסימולטור הבחינות, והתקדמות בתוך מעבדות מוטמעות ובקורס אחזקת המבנים. מאפשרות גם לטעון את תמונות הקורס מ־Unsplash. בלעדיהן הכל עובד, אבל נשכח כשסוגרים את הדף.",
   },
   analytics: {
     title: "מדידה וניתוח",
@@ -111,6 +111,31 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     party: "first",
     purpose: "היסטוריית המבחנים שעשיתם בדפדפן הזה ורמת הרישיון שבחרתם בפעם האחרונה.",
     duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
+  },
+  {
+    name: "mnt.v1",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "ההתקדמות שלכם בקורס ניהול אחזקת מבנים: מקטעים שהושלמו, ציוני מבחנים, כרטיסיות והשם שהקלדתם לרשומת הסיום.",
+    duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
+  },
+  {
+    name: "mnt.v1.settings",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "גודל הטקסט ומצב התצוגה (בהיר או כהה) שבחרתם בקורס ניהול אחזקת מבנים.",
+    duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
+  },
+  {
+    name: "images.unsplash.com",
+    kind: "network",
+    category: "functional",
+    party: "third",
+    origin: "https://images.unsplash.com",
+    purpose: "תמונות הפתיחה של הפרקים בקורס ניהול אחזקת מבנים. השרת של Unsplash מקבל את כתובת ה-IP שלכם. התמונות לא שומרות עוגיות באתר.",
+    duration: "לא נשמר על ידי האתר",
   },
 ];
 
