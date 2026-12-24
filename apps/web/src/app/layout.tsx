@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   description:
     "קהילת הלמידה של עולם החשמל: יסודות, בגרות, הנדסאים, תואר ובחינות רישוי. כולל סימולטורים, מחשבונים, מאמרים וקהילה.",
   applicationName: "Electricademy",
+  // A preview site must not compete with the real one in search results.
+  ...(process.env.PREVIEW_LOGIN_CODE ? { robots: { index: false, follow: false } } : {}),
 };
 
 export const viewport: Viewport = {

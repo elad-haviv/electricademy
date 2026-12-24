@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:a11y": "node scripts/a11y.mjs"
+    "test:a11y": "node scripts/a11y.mjs",
+    "test:phone": "node scripts/phone.mjs"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.0",

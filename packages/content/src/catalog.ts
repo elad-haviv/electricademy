@@ -15,7 +15,16 @@ export interface Module {
   title: string;
   description: string;
   lessons: LessonRef[];
+  /** Shown instead of the running number, e.g. "0" for an opening unit or "א" for an extension unit. */
+  label?: string;
+  /** In a paid track: open to every signed-in user. */
+  preview?: boolean;
+  /** What the learner adds to their own work in this module (the final-project course: a chapter of the book). */
+  deliverable?: string;
 }
+
+/** Gated features a lesson can require; the rules live in @electricademy/auth (FEATURE_RULES). */
+export type LessonFeature = "lessons.basic" | "lessons.advanced" | "final_project" | "final_project.preview";
 
 export interface Track {
   slug: string;
@@ -26,8 +35,72 @@ export interface Track {
   /** 3D cover render under apps/web/public. */
   image: string;
   tier: Tier;
+  /** Feature that unlocks the track's lessons when it is not simply the tier's (a course sold on its own). */
+  feature?: LessonFeature;
   modules: Module[];
 }
+
+/** The four fixed lessons of a unit in the final-project course. */
+const UNIT_LESSONS: LessonRef[] = [
+  { slug: "product", title: "התוצר והדוגמה" },
+  { slug: "hard-case", title: "המקרה הקשה" },
+  { slug: "own-project", title: "הפרויקט שלך" },
+  { slug: "review", title: "ביקורת לפני הגשה" },
+];
+
+function unit(label: string, slug: string, title: string, deliverable: string, extra: Partial<Module> = {}): Module {
+  return { slug, title, description: deliverable, deliverable, label, lessons: UNIT_LESSONS, ...extra };
+}
+
+/** Units of the final-project course, in design order: 15 core units and 4 extension units. */
+const FINAL_PROJECT_UNITS: Module[] = [
+  unit("0", "opening", "פתיחה: הפרויקט שלך", "הצעת פרויקט, נתוני פתיחה, רשימת תוצרים ולוח זמנים עד ההגשה.", { preview: true }),
+  unit("1", "loads", "טבלת עומסים ומקדמי ביקוש", "טבלת עומסים אחת לכל המתקן.", {
+    preview: true,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: טבלת העומסים של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: שלושה מדחסים זהים שאינם שורה אחת" },
+      { slug: "own-project", title: "הפרויקט שלך: טבלת העומסים" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("2", "lighting", "תכנון תאורה ותאורת חירום", "חישוב תאורה ופריסת גופים לכל חלל."),
+  unit("3", "motors", "מנועים ומתנעים", "שיטת התנעה וזרם התנעה לכל מנוע."),
+  unit("4", "transformer", "גודל החיבור, בחירת השנאי והערכת גורם ההספק", "הספק השנאי, מתח הקצר שלו והערכה ראשונית של הקבלים."),
+  unit("5", "single-line", "חד־קווי עקרוני, חלוקת לוחות ושיטת הארקה", "חד־קווי עקרוני, עם פסי צבירה חיוניים ולא חיוניים.", {
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: התרשים החד־קווי של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: מה מוזן מהפסים החיוניים" },
+      { slug: "own-project", title: "הפרויקט שלך: חלוקת הלוחות" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("6", "short-circuit", "זרמי קצר: השיטה והלוח הראשי", "עכבת השנאי, תרומת המנועים וזרם הקצר בלוח הראשי."),
+  unit("7", "circuit-card", "כרטיס מעגל: הגנה, כבל וארבע בדיקות", "טבלת כבלים והגנות לכל מעגל במתקן, עם ארבע בדיקות לכל שורה.", {
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: כרטיס מעגל אחד מההתחלה ועד הסוף" },
+      { slug: "hard-case-loading", title: "המקרה הקשה: העמסה בתעלה חשופה לשמש על הגג" },
+      { slug: "hard-case-voltage-drop", title: "המקרה הקשה: הזנה של 180 מטר" },
+      { slug: "hard-case-short-circuit", title: "המקרה הקשה: קצר בקצה הקו ועמידה תרמית" },
+      { slug: "hard-case-fault-loop", title: "המקרה הקשה: לולאת תקלה וזמן ניתוק" },
+      { slug: "own-project", title: "הפרויקט שלך: שאר המעגלים" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("8", "switchgear", "ציוד מיתוג, כושר ניתוק ופסי צבירה", "כושר ניתוק לכל מפסק, טבלת לוח ופסי צבירה."),
+  unit("9", "earthing", "הגנה מפני חשמול והארקות", "שיטת ההגנה, הארקת יסוד, מפסקי מגן, והגנה מפני ברקים ומתחי יתר."),
+  unit("10", "selectivity", "סלקטיביות", "טבלת סלקטיביות לפי נתוני יצרן."),
+  unit("11", "power-factor", "שיפור גורם הספק: תכנון מפורט", "סוללת קבלים, דרגות, נגדי פריקה והגנות."),
+  unit("12", "substation", "תחנת הטרנספורמציה", "חדר התחנה, ציוד המתח הגבוה, הארקת התחנה והתיאום עם חברת החשמל."),
+  unit("13", "control", "בקרה", "טבלת כניסות ויציאות ותוכנית סולם."),
+  unit("14", "finish", "סיום: ביקורת עקביות, שרטוטים והכנה להגנה", "ספר מוכן להגשה: חד־קווי, מבטי לוחות, תוכניות מאור וכוח וכתב כמויות."),
+  unit("א", "ext-generator", "הרחבה: גיבוי בגנרטור", "העומסים החיוניים, הספק הגנרטור לפי התנעת מנועים, מחלף וזרם הקצר הנמוך של גנרטור."),
+  unit("ב", "ext-hv-switchgear", "הרחבה: מסדר מתח גבוה", "תאי המסדר, מנתק־נתיכים מול מפסק עם ממסרי הגנה, חיגורים ותיאום ההגנות."),
+  unit("ג", "ext-parallel-transformers", "הרחבה: שנאים במקביל", "תנאי החיבור, חלוקת העומס, מצמד פסים, וזרם קצר שכמעט מוכפל."),
+  unit("ד", "ext-ups-dc", "הרחבה: אל־פסק וזרם ישר", "זמן גיבוי, קיבולת מצברים, מפסקים לזרם ישר ו־110 וולט לפיקוד המסדר."),
+];
+
+export const FINAL_PROJECT_TRACK = "final-project";
 
 export const TRACKS: Track[] = [
   {
@@ -103,6 +176,17 @@ export const TRACKS: Track[] = [
     ],
   },
   {
+    slug: FINAL_PROJECT_TRACK,
+    title: "פרויקט גמר להנדסאי חשמל",
+    audience: "סטודנטים להנדסאי חשמל שעובדים על פרויקט הגמר",
+    description: "מתכננים מפעל שלם שלב אחרי שלב, ובכל יחידה ממלאים פרק אחד בספר הפרויקט שלך. הקורס בבנייה: יחידה 1 מלאה, ויש שיעורים ראשונים ביחידות 5 ו-7.",
+    icon: "🏭",
+    image: "/images/tracks/technician.webp",
+    tier: "pro",
+    feature: "final_project",
+    modules: FINAL_PROJECT_UNITS,
+  },
+  {
     slug: "academic",
     title: "הנדסת חשמל (תואר)",
     audience: "סטודנטים לתואר ראשון",
@@ -172,6 +256,12 @@ export function getModule(trackSlug: string, moduleSlug: string): { track: Track
   const track = getTrack(trackSlug);
   const module = track?.modules.find((m) => m.slug === moduleSlug);
   return track && module ? { track, module } : undefined;
+}
+
+/** The feature a user needs for the lessons of a module: by the track's own feature or tier, with open preview modules. */
+export function requiredFeature(track: Track, module?: Module): LessonFeature {
+  if (track.feature === "final_project") return module?.preview ? "final_project.preview" : "final_project";
+  return track.tier === "pro" ? "lessons.advanced" : "lessons.basic";
 }
 
 export function lessonPath(track: string, module: string, lesson: string): string {

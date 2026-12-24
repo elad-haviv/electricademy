@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { getLessonMinutes, getTrack, hasLesson, lessonPath, type Track } from "@electricademy/content";
+import { getLessonMinutes, getTrack, hasLesson, lessonPath, requiredFeature, type Module, type Track } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
@@ -37,11 +37,18 @@ interface ModuleView {
   lessons: LessonView[];
   done: number;
   minutes: number;
+  /** "3" for the third module, or the module's own label ("0", "א"). */
+  label: string;
+  /** The user may not open this module's lessons. */
+  locked: boolean;
+  /** Open to every signed-in user inside a paid track. */
+  preview: boolean;
 }
 
 /** Joins the catalog with what's written on disk and what this user has finished. */
-function buildView(track: Track, done: Set<string>) {
+function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => boolean) {
   let next: LessonView | undefined;
+  let nextLocked = false;
   const modules: ModuleView[] = track.modules.map((m, mi) => {
     const lessons = m.lessons.map((l, li): LessonView => {
       const path = lessonPath(track.slug, m.slug, l.slug);
@@ -50,13 +57,14 @@ function buildView(track: Track, done: Set<string>) {
         slug: l.slug,
         title: l.title,
         href: `/tracks/${path}`,
-        number: `${mi + 1}.${li + 1}`,
+        number: `${m.label ?? mi + 1}.${li + 1}`,
         minutes: ready ? getLessonMinutes(track.slug, m.slug, l.slug) : null,
         state: done.has(path) ? "done" : ready ? "open" : "soon",
       };
       if (view.state === "open" && !next) {
         view.state = "next";
         next = view;
+        nextLocked = !canOpen(m);
       }
       return view;
     });
@@ -67,6 +75,9 @@ function buildView(track: Track, done: Set<string>) {
       lessons,
       done: lessons.filter((l) => l.state === "done").length,
       minutes: lessons.reduce((sum, l) => sum + (l.minutes ?? 0), 0),
+      label: m.label ?? String(mi + 1),
+      locked: !canOpen(m),
+      preview: Boolean(m.preview),
     };
   });
   const total = modules.reduce((n, m) => n + m.lessons.length, 0);
@@ -74,6 +85,7 @@ function buildView(track: Track, done: Set<string>) {
   return {
     modules,
     next,
+    nextLocked,
     total,
     completed,
     minutes: modules.reduce((n, m) => n + m.minutes, 0),
@@ -94,8 +106,10 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
       .where(eq(lessonProgress.userId, user.id));
     for (const r of rows) if (r.path.startsWith(`${track.slug}/`)) done.add(r.path);
   }
-  const locked = !can(access, track.tier === "pro" ? "lessons.advanced" : "lessons.basic");
-  const view = buildView(track, done);
+  const view = buildView(track, done, (m) => can(access, requiredFeature(track, m)));
+  // The call to action is locked when the lesson it would open is; with nothing to open, by the track's own rule.
+  const locked = view.next ? view.nextLocked : !can(access, requiredFeature(track));
+  const course = track.feature === "final_project";
   // The module holding the next lesson opens by default; otherwise the first one.
   const openModule = view.modules.find((m) => m.lessons.some((l) => l.state === "next"))?.slug ?? view.modules[0]?.slug;
 
@@ -122,12 +136,14 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
         eyebrow={
           <span className="flex items-center gap-2 text-sm text-brand-200">
             {track.audience}
-            {track.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
+            {course ? <Badge tone="pro">קורס בתשלום</Badge> : track.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
           </span>
         }
       >
         <ul className="mt-2 flex flex-wrap gap-2 text-sm text-brand-100">
-          <MetaChip>{view.modules.length} מודולים</MetaChip>
+          <MetaChip>
+            {view.modules.length} {course ? "יחידות" : "מודולים"}
+          </MetaChip>
           <MetaChip>{view.total} שיעורים</MetaChip>
           {view.minutes > 0 && <MetaChip>{formatDuration(view.minutes)}</MetaChip>}
         </ul>
@@ -138,10 +154,10 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section aria-labelledby="modules-heading" className="space-y-3">
           <h2 id="modules-heading" className="text-xl font-bold">
-            מודולים ושיעורים
+            {course ? "היחידות" : "מודולים ושיעורים"}
           </h2>
-          {view.modules.map((m, mi) => (
-            <ModuleCard key={m.slug} module={m} index={mi} defaultOpen={m.slug === openModule} locked={locked} />
+          {view.modules.map((m) => (
+            <ModuleCard key={m.slug} module={m} unit={course} defaultOpen={m.slug === openModule} />
           ))}
         </section>
 
@@ -158,6 +174,18 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
             </div>
             <ContinueCta track={track} next={view.next} started={view.completed > 0} locked={locked} loggedIn={Boolean(user)} />
           </Card>
+
+          {course && (
+            <Card className="space-y-2">
+              <p className="font-bold">תיק הפרויקט שלי</p>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                הנתונים והתוצאות של הפרויקט שלך במקום אחד. כל יחידה קוראת ממנו וכותבת אליו.
+              </p>
+              <Link href="/my-project" className={buttonClass("secondary", "w-full")}>
+                פתיחת התיק
+              </Link>
+            </Card>
+          )}
 
           <Card className="hidden lg:block">
             <p className="mb-3 text-sm font-semibold text-slate-500 dark:text-slate-400">מפת המסלול</p>
@@ -213,9 +241,16 @@ function ContinueCta({
   loggedIn: boolean;
 }) {
   if (locked) {
+    if (track.feature === "final_project" && !loggedIn) {
+      return (
+        <Link href={`/login?callbackUrl=/tracks/${track.slug}`} className={buttonClass("primary", "w-full")}>
+          התחברות, ויחידה 1 נפתחת
+        </Link>
+      );
+    }
     return (
       <Link href="/pricing" className={buttonClass("primary", "w-full")}>
-        🔒 פתיחת המסלול עם Pro
+        {track.feature === "final_project" ? "🔒 פתיחת הקורס עם Pro" : "🔒 פתיחת המסלול עם Pro"}
       </Link>
     );
   }
@@ -253,15 +288,15 @@ function ContinueCta({
 
 function ModuleCard({
   module: m,
-  index,
+  unit,
   defaultOpen,
-  locked,
 }: {
   module: ModuleView;
-  index: number;
+  /** A course unit ("יחידה 7") rather than a module of a track. */
+  unit: boolean;
   defaultOpen: boolean;
-  locked: boolean;
 }) {
+  const locked = m.locked;
   const complete = m.lessons.length > 0 && m.done === m.lessons.length;
   const inProgress = !complete && m.done > 0;
   const comingSoon = m.lessons.every((l) => l.state === "soon");
@@ -284,11 +319,11 @@ function ModuleCard({
               : "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300",
           )}
         >
-          {complete ? <CheckIcon className="size-5" /> : index + 1}
+          {complete ? <CheckIcon className="size-5" /> : m.label}
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="font-bold">
-            מודול {index + 1}: {m.title}
+            {unit ? "יחידה" : "מודול"} {m.label}: {m.title}
           </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {m.lessons.length} שיעורים{m.minutes > 0 && ` · ${formatDuration(m.minutes)}`}
@@ -302,12 +337,17 @@ function ModuleCard({
           </Badge>
         ) : comingSoon ? (
           <Badge>בקרוב</Badge>
+        ) : unit && m.preview ? (
+          <Badge tone="success">פתוח לנרשמים</Badge>
         ) : null}
         <ChevronIcon className="size-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
       </summary>
 
       <div className="px-5 pb-5">
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">{m.description}</p>
+        <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+          {unit && <span className="font-semibold text-slate-700 dark:text-slate-300">התוצר לספר הפרויקט: </span>}
+          {m.description}
+        </p>
         <ol className="relative space-y-2 before:absolute before:inset-y-4 before:start-[15px] before:w-0.5 before:rounded-full before:bg-slate-100 dark:before:bg-slate-800">
           {m.lessons.map((l) => (
             <LessonRow key={l.slug} lesson={l} locked={locked} />

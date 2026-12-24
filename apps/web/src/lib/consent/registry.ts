@@ -138,6 +138,22 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     purpose: "תמונות הפתיחה של הפרקים בקורס ניהול אחזקת מבנים. השרת של Unsplash מקבל את כתובת ה-IP שלכם. התמונות לא שומרות עוגיות באתר.",
     duration: "לא נשמר על ידי האתר",
   },
+  {
+    name: "fp-checklist-loads, fp-tasks-loads, fp-tasks-single-line, fp-tasks-circuit-card, fp-examiner-loads",
+    kind: "localStorage",
+    category: "necessary",
+    party: "first",
+    purpose: "הסימונים שלכם ברשימות התיוג ובשאלות הבוחן של קורס הפרויקט. נשמר רק כשאתם מסמנים.",
+    duration: "עד שתסירו את הסימון או תמחקו את נתוני האתר בדפדפן",
+  },
+  {
+    name: "electricademy.project-panel.v1",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "זוכרת אם השארתם את חלונית תיק הפרויקט פתוחה או ממוזערת בשיעורי הקורס.",
+    duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
+  },
 ];
 
 /** What an embedded simulator (iframe on another origin) stores or loads, as observed in the browser. */

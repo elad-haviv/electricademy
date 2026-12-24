@@ -9,12 +9,14 @@ export async function SiteHeader() {
   const session = await auth().catch(() => null);
   return (
     <header data-site-chrome className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 lg:gap-6">
         <Logo />
         <nav className="hidden flex-1 items-center gap-0.5 md:flex" aria-label="ניווט ראשי">
           {NAV_ITEMS.map((item) => (
-            <Link key={item.href} href={item.href} className={buttonClass("ghost", "px-3 whitespace-nowrap")}>
-              {item.label}
+            <Link key={item.href} href={item.href} className={buttonClass("ghost", "px-3 whitespace-nowrap md:max-lg:px-1.5!")}>
+              {/* Between the phone's tab bar and lg there is no room for the long names. */}
+              <span className="lg:hidden">{item.short}</span>
+              <span className="max-lg:hidden">{item.label}</span>
             </Link>
           ))}
           <Link href="/law" className={buttonClass("ghost", "hidden px-3 whitespace-nowrap lg:inline-flex")}>
