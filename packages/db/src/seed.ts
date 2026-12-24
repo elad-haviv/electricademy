@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
 import * as schema from "./schema";
+import { parseGrantEmails, syncProGrants } from "./grants";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
@@ -171,6 +172,12 @@ if (author && existingThreads.length === 0) {
       body: "טיפ ראשון: התחילו מהמסלול \"יסודות החשמל\" – הוא בנוי בדיוק בשביל מי שמתחיל מאפס.",
     });
   }
+}
+
+// Pro without a payment for the addresses in PRO_GRANT_EMAILS (see grants.ts). Counts only: no addresses in the log.
+const grants = await syncProGrants(db, parseGrantEmails(process.env.PRO_GRANT_EMAILS));
+if (grants.active || grants.revoked || grants.waiting) {
+  console.log(`Pro grants: ${grants.active} active, ${grants.revoked} revoked, ${grants.waiting} listed without an account yet`);
 }
 
 await client.end();
