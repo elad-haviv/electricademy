@@ -160,7 +160,7 @@ const FINAL_PROJECT_UNITS: Module[] = [
   unit("10", "selectivity", "סלקטיביות", "טבלת סלקטיביות לפי נתוני יצרן.", {
     public: false,
     lessons: [
-      { slug: "product", title: "התוצר והדוגמה: תקלה אחת, ארבעה מפסקים" },
+      { slug: "product", title: "התוצר והדוגמה: תקלה אחת, ארבעה מבטחים" },
       { slug: "hard-case", title: "המקרה הקשה: הנתיך במתח הגבוה מול המפסק הראשי" },
       { slug: "own-project", title: "הפרויקט שלך: טבלת הסלקטיביות" },
       { slug: "review", title: "ביקורת לפני הגשה" },
@@ -188,7 +188,7 @@ const FINAL_PROJECT_UNITS: Module[] = [
     public: false,
     lessons: [
       { slug: "product", title: "התוצר והדוגמה: הבקרה של בית המשאבות" },
-      { slug: "hard-case", title: "המקרה הקשה: הסף שחושב בלי ההיסט" },
+      { slug: "hard-case", title: "המקרה הקשה: מלחץ למספר בבקר" },
       { slug: "own-project", title: "הפרויקט שלך: הבקרה" },
       { slug: "review", title: "ביקורת לפני הגשה" },
     ],
@@ -206,7 +206,7 @@ const FINAL_PROJECT_UNITS: Module[] = [
     public: false,
     lessons: [
       { slug: "product", title: "התוצר והדוגמה: הגנרטור של המפעל" },
-      { slug: "hard-case", title: "המקרה הקשה: הקצר שהמפסק לא מרגיש" },
+      { slug: "hard-case", title: "המקרה הקשה: קצר בעבודת גנרטור" },
       { slug: "own-project", title: "הפרויקט שלך: הגנרטור" },
       { slug: "review", title: "ביקורת לפני הגשה" },
     ],
@@ -215,7 +215,7 @@ const FINAL_PROJECT_UNITS: Module[] = [
     public: false,
     lessons: [
       { slug: "product", title: "התוצר והדוגמה: תאי המסדר והממסרים" },
-      { slug: "hard-case", title: "המקרה הקשה: הממסר שמפיל את השנאי" },
+      { slug: "hard-case", title: "המקרה הקשה: הכיול המיידי של הממסר" },
       { slug: "own-project", title: "הפרויקט שלך: המסדר" },
       { slug: "review", title: "ביקורת לפני הגשה" },
     ],

@@ -159,7 +159,7 @@ const RUNGS: Rung[] = [
 export function LadderDiagram() {
   const H = 92;
   return (
-    <Drawing title="תוכנית הסולם של בית המשאבות" width={600} height={RUNGS.length * H + 16} minWidth={500} label={RUNGS.map((r, i) => `שלב ${i + 1}: ${r.text}.`).join(" ")} note="לשם הקריאות הושמטו משוב המגענים, עומס היתר ומשאבת שמירת הלחץ. מגע עם קו אלכסוני הוא מגע סגור תמיד.">
+    <Drawing title="תוכנית הסולם של בית המשאבות" width={600} height={RUNGS.length * H + 16} minWidth={500} label={RUNGS.map((r, i) => `שלב ${i + 1}: ${r.text}.`).join(" ")} note="לשם הקריאות הושמטו משוב המגענים, עומס היתר, משאבת שמירת הלחץ וחילוף התפקידים בין המשאבות. מגע עם קו אלכסוני הוא מגע סגור תמיד.">
       <line x1="30" x2="30" y1="6" y2={RUNGS.length * H} className={line} strokeWidth="3" />
       <line x1="570" x2="570" y1="6" y2={RUNGS.length * H} className={line} strokeWidth="3" />
       {RUNGS.map((r, k) => {
