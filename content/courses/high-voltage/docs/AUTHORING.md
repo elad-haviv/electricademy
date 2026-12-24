@@ -3,15 +3,18 @@
 Each chapter is ONE file: `content/chNN.js` (NN = 01, 02, …). It must pass `node tools/validate.js content/chNN.js`.
 Whoever writes a chapter reads this whole file first, then `content/course.js` (config), `content/case.js` (the companion case), the chapter's row in `docs/SYLLABUS.md` and its notes in `docs/BRIEFS.md`.
 
-## 0. This course  ← FILL IN before any writer starts; delete these instructions
+## 0. This course
 
-- **Course and learners:** <name>. <Who the learners are, what they already know, what they do at work, how they study: phone, short sessions.>
-- **The learner's chair:** <The role the course trains, and the line it does not cross. Example from a maintenance-management course: "Teach what a manager must decide, plan, demand and verify, not how a technician performs the work. Licensed work is done by licensed people; never give instructions for live or unlicensed work.">
-- **Sources nobody here has read:** <Paywalled standards, internal procedures, books. State exactly what may be said about them (what public sources say) and what may not (their clauses, tables, definitions). No quiz item or flashcard may test content nobody verified.>
-- **Authoritative public sources for this field:** <The official sites and bodies a writer should check first.>
-- **Terminology decisions:** <The one word used for each key concept, and words to avoid. Mirror them in `lint` in content/course.js so the validator enforces them.>
-- **Requirement tags:** <The tags defined in content/course.js and what each means in this field.>
-- **Chapter frame for parallel chapters:** <If several chapters cover parallel subjects (systems, product lines, phases), the fixed segment order they all follow.>
+- **Course and learners:** "מערכות מתח גבוה: תפעול, מיתוג ובטיחות". Licensed electricians and plant maintenance staff who work next to a consumer's HV switchgear, or prepare for a supervised HV operation course. They know LV work, currents and basic protection. They do not know HV equipment, switching discipline or relay curves. They study on a phone, in short sessions.
+- **The learner's chair:** the operator who reads the diagram, carries out an approved written instruction, stops when something does not fit, and reports. Teach what to check, decide, demand and when to stop. The real switching program, protection settings and live work belong to authorised people.
+- **Red lines, in every chapter:** no switching sequence offered for use on a real plant; no way around an interlock; no live HV work; never "no voltage" from a lamp or a silent untested tester; no protection settings for field use (the companion plant's settings are marked as fictional); no re-closing after a trip without an investigation; no work on the utility's equipment; no approaching a casualty before disconnection is confirmed; no promise of a licence, exam eligibility or ministry recognition.
+- **Sources nobody here has read:** IEC 62271, IEC 60076, IEC 60255, IEC 60422, EN 50110-1, manufacturers' manuals, the ministry's HV course syllabus and exam. They may be named as the relevant standard with what a public page says about them. Do not state their clauses, tables or limits as fact, and do not test them.
+- **Authoritative sources:** `../../legislation/*.txt` in this repository (relative to the course folder) hold the official electricity regulations: `licenses.txt`, `live-work.txt`, `hv-cables.txt` and others; quote them only word for word. `/mnt/project-files/hv-course/NOTES.md` lists facts with a VERIFIED / SECONDARY / UNVERIFIED status: obey the status. `/mnt/project-files/hv-course/mahat-hv-extract.txt` and `restricted-procedure.txt` are official ministry documents. Public URLs for `sources`: https://he.wikisource.org (regulations), https://www.gov.il, and pages you opened yourself.
+- **Regulation 8, תקנות הבטיחות בעבודה (חשמל), תש״ן-1990** is known through Wikisource and a quotation, not the official gazette. It may carry the `law` tag with the Wikisource source; quote at most a short exact phrase.
+- **Terminology:** מתח גבוה (מ״ג after first mention) · מתח נמוך · מפסק · מנתק · מנתק עומס · מקצר הארקה · מסדר · שדה (a switchgear panel) · פס צבירה · ניתוק (isolation with a visible gap) · החזרה לשירות · היתר עבודה · אחזקה (never תחזוקה) · חיגור (interlock) · בוחן מתח · הוכחת היעדר מתח · חברת החשמל. A licence is חשמלאי־מסוייג, חשמלאי־מהנדס as in the regulations.
+- **Voltages and device names** are always in backticks: `` `22 kV` ``, `` `Q1` ``, `` `J03` ``, `` `T1` ``.
+- **Requirement tags:** `law` חובה בדין (needs a source) · `std` תקן (needs a source) · `maker` הוראות יצרן · `practice` נוהג מקובל. Unverified intervals and limits (SF6 pressure, HV maintenance intervals, oil limits) are never numbers: write "לפי הוראות היצרן".
+- **Chapter frame for equipment chapters (6–11):** what it does in the MV-1 switchgear → how it is built and how to recognise it → what can go wrong and what it looks like → what the operator checks → a decision from the companion plant.
 
 ## 1. Rules for every course
 
@@ -123,6 +126,19 @@ Every practice: `type`, `title`, `intro` (2–3 sentences: the job task), `takea
 - **`matrix`** (rate items on a 5×5 grid and compare with an expert): `{ type: "matrix", …, assets: [{ name, p, c, why }] }` (6–10 items; `p` and `c` are the expert's 1–5 ratings). Axis names default to סבירות × חומרה (risk); change with `pLabel`, `cLabel`, `itemLabel` for any two-factor prioritisation (effort × impact, urgency × importance).
 - **`faded`** (worked example that fades): `{ type: "faded", …, steps: [{ text, given?: "הפתרון מוצג", input?: { answer: 1080, tol: 0.02, unit: "שעות" }, hints: ["רמז", "שלב", "פתרון"] }] }`. First steps are `given`, later steps ask for a number (5–8 steps, at least 3 inputs).
 - **`board`** (fit tasks into periods under a capacity line): `{ type: "board", …, weeks: 8, capacity: 40, unit: "שעות", tasks: [{ name, hours, from: 1, to: 4 }] }` (8–12 tasks; each may be placed in periods `from`..`to`; a solution with no period above capacity must exist: the validator proves it). Optional `periodLabel` ("שבוע" by default, "חודש" with `weeks: 12` for a yearly calendar).
+
+- **`switching`** (operate a single-line diagram; the engine enforces interlocks, dangers and proof of no voltage). `content/ch14.js` holds the reference example; copy its shape.
+  ```js
+  { type: "switching", title, intro, minutes, takeaway, height: 505,      // drawing is 360 units wide, `height` tall
+    nodes: [ { id: "HV", label: "…", x, y, lx, ly, source?: true, w?: 190 /* busbar */, quiet?: true /* no label */ } ],
+    devices: [ { id: "Q1", kind: "cb"|"ds"|"lbs"|"es"|"tx", label, from: "BB", to: "HV" /* es: from only */, x, y, closed?: true, horizontal?: true } ],   // at most 9
+    actions: [ { id, label, short, op: "open"|"close"|"rack"|"lock"|"verify"|"test"|"note", target?, ok? } ],   // include plausible wrong actions
+    interlocks: [ { action, when: "Q0", text, soft?: true /* "not yet", not counted as a stop */ } ],
+    hazards: [ { action, when: "!proved('HV')", text, ask?: "a question shown at the first stop", why } ],
+    goal: [ { expr: "earthed('HV') && locked('Q1')", text } ],
+    expert: [ { do: actionId, why } ] }
+  ```
+  Expressions know `live(node) earthed(node) proved(node) locked(dev) racked(dev) done(actionId)` and every device id as true when closed (`Q-AB` is `Q_AB`). Rules are checked in order. The validator plays the expert path through the same rules. After writing, also play three wrong orders with `require("./js/switching.js").make(practice).act(id)` and confirm each unsafe one is stopped.
 
 ## 6. Quiz (field `quiz`, exactly 20 items; the learner gets 10 per attempt)
 
