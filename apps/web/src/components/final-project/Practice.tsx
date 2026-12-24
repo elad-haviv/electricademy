@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "@electricademy/ui";
 import { Mixed } from "./Mixed";
@@ -80,6 +81,74 @@ export function Predict({
         </aside>
       )}
     </>
+  );
+}
+
+export interface RecallQuestion {
+  q: string;
+  choices: string[];
+  answer: number;
+  /** Shown after any choice, right or wrong. */
+  why: string;
+}
+
+/**
+ * Opens a unit with one to three short questions from memory: what the learner knows from before, or
+ * remembers from earlier units. One try each, no score, and a link back to where it was taught.
+ */
+export function Recall({ title = "מה זוכרים מהיחידות הקודמות?", intro, questions, link }: { title?: string; intro?: string; questions: RecallQuestion[]; link?: { text: string; href: string } }) {
+  const [picked, setPicked] = useState<Record<number, number>>({});
+  const id = useId();
+  const missed = questions.some((question, i) => picked[i] !== undefined && picked[i] !== question.answer);
+  return (
+    <section className={box} aria-labelledby={id}>
+      <p className={eyebrow}>לפני שמתחילים</p>
+      <h2 id={id} className="!mt-0 !mb-1 !text-lg font-bold">
+        {title}
+      </h2>
+      <p className="text-sm text-slate-600 dark:text-slate-400">{intro ?? "ענו מהזיכרון. אין ציון, וזה לוקח פחות מדקה."}</p>
+      <ol className="mt-4 !list-none space-y-6 !ps-0">
+        {questions.map((question, i) => {
+          const mine = picked[i];
+          return (
+            <li key={i}>
+              <p id={`${id}-${i}`} className="mb-3 font-semibold">
+                <Mixed text={question.q} />
+              </p>
+              <div role="group" aria-labelledby={`${id}-${i}`} className="grid gap-2 sm:grid-cols-3">
+                {question.choices.map((c, k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    disabled={mine !== undefined}
+                    aria-pressed={mine === k}
+                    onClick={() => setPicked((now) => ({ ...now, [i]: k }))}
+                    className={cn(choiceBase, mine === undefined ? choiceIdle : k === question.answer ? choiceRight : k === mine ? choiceWrong : choiceDim)}
+                  >
+                    <Mixed text={c} />
+                  </button>
+                ))}
+              </div>
+              <p role="status" className="mt-2 text-sm">
+                {mine !== undefined && (
+                  <>
+                    <strong>{mine === question.answer ? "נכון." : <>התשובה: <Mixed text={question.choices[question.answer]!} />.</>}</strong> <Mixed text={question.why} />
+                  </>
+                )}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+      {missed && link && (
+        <p className="mt-3 text-sm">
+          לחזרה:{" "}
+          <Link href={link.href} className="font-semibold text-brand-700 underline dark:text-brand-300">
+            {link.text}
+          </Link>
+        </p>
+      )}
+    </section>
   );
 }
 

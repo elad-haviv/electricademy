@@ -121,7 +121,8 @@ const FINAL_PROJECT_UNITS: Module[] = [
   unit("6", "short-circuit", "זרמי קצר: השיטה והלוח הראשי", "עכבת השנאי, תרומת המנועים וזרם הקצר בלוח הראשי.", {
     public: false,
     lessons: [
-      { slug: "product", title: "התוצר והדוגמה: זרם הקצר בלוח הראשי" },
+      { slug: "product", title: "התוצר והדוגמה: הקצר שמגיע מהשנאי" },
+      { slug: "product-peak", title: "התוצר והדוגמה: המנועים, הסכום וזרם השיא" },
       { slug: "hard-case", title: "המקרה הקשה: חישוב מהיר מול חישוב מלא" },
       { slug: "own-project", title: "הפרויקט שלך: זרם הקצר" },
       { slug: "review", title: "ביקורת לפני הגשה" },
@@ -129,8 +130,10 @@ const FINAL_PROJECT_UNITS: Module[] = [
   }),
   unit("7", "circuit-card", "כרטיס מעגל: הגנה, כבל וארבע בדיקות", "טבלת כבלים והגנות לכל מעגל במתקן, עם ארבע בדיקות לכל שורה.", {
     lessons: [
-      { slug: "product", title: "התוצר והדוגמה: כרטיס מעגל אחד מההתחלה ועד הסוף", public: false },
+      { slug: "product", title: "התוצר והדוגמה: כרטיס מעגל, מהזרם ועד החתך", public: false },
+      { slug: "product-faults", title: "התוצר והדוגמה: אותו כבל, בקצר ובתקלה", public: false },
       { slug: "hard-case-loading", title: "המקרה הקשה: העמסה בתעלה חשופה לשמש על הגג", public: false },
+      { slug: "voltage-drop-rule", title: "מפל מתח: מה קובעת התקנה, ומה מחליט המתכנן" },
       { slug: "hard-case-voltage-drop", title: "המקרה הקשה: הזנה של 180 מטר" },
       { slug: "hard-case-short-circuit", title: "המקרה הקשה: קצר ליד הלוח ועמידה תרמית", public: false },
       { slug: "hard-case-fault-loop", title: "המקרה הקשה: לולאת תקלה וזמן ניתוק", public: false },
