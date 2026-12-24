@@ -4,13 +4,18 @@
  * A lesson listed here without an MDX file is shown as "coming soon".
  * A track is shown to everyone only with `public: true`; a new one starts without it.
  */
-import type { Publishable } from "./visibility";
+import { isPublic, type Publishable } from "./visibility";
 
 export type Tier = "free" | "pro";
 
 export interface LessonRef {
   slug: string;
   title: string;
+  /**
+   * false = written, but only admins see it; visitors see "coming soon", as for a lesson with no file.
+   * Left out = public whenever the track is.
+   */
+  public?: false;
 }
 
 export interface Module {
@@ -18,6 +23,8 @@ export interface Module {
   title: string;
   description: string;
   lessons: LessonRef[];
+  /** false = the whole unit is held back, like `public` of a lesson. */
+  public?: false;
   /** Shown instead of the running number, e.g. "0" for an opening unit or "א" for an extension unit. */
   label?: string;
   /** In a paid track: open to every signed-in user. */
@@ -266,6 +273,11 @@ export function getModule(trackSlug: string, moduleSlug: string): { track: Track
   const track = getTrack(trackSlug);
   const module = track?.modules.find((m) => m.slug === moduleSlug);
   return track && module ? { track, module } : undefined;
+}
+
+/** Is the lesson open to visitors? Its track must be public, and neither the module nor the lesson held back. */
+export function isLessonPublic(track: Track, module: Module, lesson: LessonRef): boolean {
+  return isPublic(track) && module.public !== false && lesson.public !== false;
 }
 
 /** The feature a user needs for the lessons of a module: by the track's own feature or tier, with open preview modules. */

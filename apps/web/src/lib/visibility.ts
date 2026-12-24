@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { eq } from "drizzle-orm";
-import { allLessonPaths, getTrack, isPublic, type Publishable } from "@electricademy/content";
+import { getModule, isLessonPublic, isPublic, type Publishable } from "@electricademy/content";
 import { getDb, users } from "@electricademy/db";
 import { getSessionUser } from "./session";
 
@@ -36,6 +36,9 @@ export async function visibleTo<T extends Publishable>(items: readonly T[]): Pro
 
 /** Is this the path of a lesson that the person behind this request may see? */
 export async function canViewLesson(path: string): Promise<boolean> {
-  const track = getTrack(path.split("/")[0]!);
-  return track !== undefined && allLessonPaths().includes(path) && (await canView(track));
+  const [track = "", module = "", lesson = "", ...rest] = path.split("/");
+  const found = getModule(track, module);
+  const ref = found?.module.lessons.find((l) => l.slug === lesson);
+  if (!found || !ref || rest.length > 0) return false;
+  return isLessonPublic(found.track, found.module, ref) || (await isAdmin());
 }

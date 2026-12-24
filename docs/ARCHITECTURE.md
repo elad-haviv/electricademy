@@ -31,12 +31,14 @@ Every track, course and article carries a flag. **Only an explicit `public: true
 | --- | --- |
 | Track | `public` in `packages/content/src/catalog.ts` |
 | Course under `/courses` | `public` in `apps/web/src/lib/courses/index.ts` |
+| New unit or lesson inside a public track | `public: false` on the module or on the lesson in `catalog.ts` |
 | Article | `public` in the frontmatter of `content/articles/<slug>.mdx` |
 
+- **Units and lessons** work the other way round: they are public with their track unless marked `public: false`. To visitors a held-back lesson looks like one that is not written yet ("בקרוב", and no content at its address), so its title in the catalog is visible; admins read it, marked. Remove the line to publish.
 - **The check:** `lib/visibility.ts` (`visibleTo` for lists, `canView` for one item, `canViewLesson` for a lesson path). A new page that shows a track, a course or an article must go through it, in `generateMetadata` too: the title gives a hidden course away. `getCourseAccess(course)` already includes it.
 - **The mark:** `<HiddenBadge item={…} />`, which renders nothing for public content.
 - **Admins** are accounts with `role = 'admin'` in the user table: `node db/access.mjs admin <email>`, back with `member <email>` (see "Payments" for how to run it). The role is about seeing; what needs Pro still needs Pro.
-- **Limits:** the flag covers the whole track, not single units. Cover images in `public/` can be opened by anyone who guesses their name. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
+- **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
 
 ## Data (Postgres + Drizzle)
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).

@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { getLessonMinutes, getTrack, hasLesson, lessonPath, requiredFeature, type Module, type Track } from "@electricademy/content";
+import { getLessonMinutes, getTrack, hasLesson, isLessonPublic, lessonPath, requiredFeature, type Module, type Track } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
-import { canView } from "@/lib/visibility";
+import { canView, isAdmin } from "@/lib/visibility";
 
 // Per-user progress is read on every request.
 export const dynamic = "force-dynamic";
@@ -31,6 +31,8 @@ interface LessonView {
   number: string;
   minutes: number | null;
   state: LessonState;
+  /** Written, but held back from visitors: only admins get here with it. */
+  heldBack: boolean;
 }
 
 interface ModuleView {
@@ -49,13 +51,14 @@ interface ModuleView {
 }
 
 /** Joins the catalog with what's written on disk and what this user has finished. */
-function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => boolean) {
+function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => boolean, admin: boolean) {
   let next: LessonView | undefined;
   let nextLocked = false;
   const modules: ModuleView[] = track.modules.map((m, mi) => {
     const lessons = m.lessons.map((l, li): LessonView => {
       const path = lessonPath(track.slug, m.slug, l.slug);
-      const ready = hasLesson(track.slug, m.slug, l.slug);
+      const open = isLessonPublic(track, m, l);
+      const ready = (open || admin) && hasLesson(track.slug, m.slug, l.slug);
       const view: LessonView = {
         slug: l.slug,
         title: l.title,
@@ -63,6 +66,8 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
         number: `${m.label ?? mi + 1}.${li + 1}`,
         minutes: ready ? getLessonMinutes(track.slug, m.slug, l.slug) : null,
         state: done.has(path) ? "done" : ready ? "open" : "soon",
+        // on a hidden track the mark at the top of the page says it for all of its lessons
+        heldBack: ready && !open && track.public === true,
       };
       if (view.state === "open" && !next) {
         view.state = "next";
@@ -100,7 +105,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
   const track = getTrack((await params).track);
   if (!track || !(await canView(track))) notFound();
 
-  const [user, access] = await Promise.all([getSessionUser(), getCurrentAccess()]);
+  const [user, access, admin] = await Promise.all([getSessionUser(), getCurrentAccess(), isAdmin()]);
   const done = new Set<string>();
   if (user) {
     const rows = await getDb()
@@ -109,7 +114,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
       .where(eq(lessonProgress.userId, user.id));
     for (const r of rows) if (r.path.startsWith(`${track.slug}/`)) done.add(r.path);
   }
-  const view = buildView(track, done, (m) => can(access, requiredFeature(track, m)));
+  const view = buildView(track, done, (m) => can(access, requiredFeature(track, m)), admin);
   // The call to action is locked when the lesson it would open is; with nothing to open, by the track's own rule.
   const locked = view.next ? view.nextLocked : !can(access, requiredFeature(track));
   const course = track.feature === "final_project";
@@ -372,6 +377,11 @@ function LessonRow({ lesson: l, locked }: { lesson: LessonView; locked: boolean 
         <span className={cn("font-medium", l.state === "soon" && "text-slate-500 dark:text-slate-400", l.state === "done" && "text-slate-600 dark:text-slate-400")}>
           {l.title}
         </span>
+        {l.heldBack && (
+          <span className="ms-2 inline-block">
+            <HiddenBadge item={{ public: false }} />
+          </span>
+        )}
         {l.state === "done" && <span className="sr-only"> (הושלם)</span>}
         {isNext && (
           <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-spark-400 px-2 py-0.5 text-[11px] font-bold text-slate-900">הבא בתור</span>
