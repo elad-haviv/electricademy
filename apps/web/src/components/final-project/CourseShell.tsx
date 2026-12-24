@@ -12,7 +12,8 @@ import { useTicks } from "./useStored";
 
 /**
  * The frame of a course lesson: a bar that says where the learner is, the lesson, and the project file beside it.
- * From lg up the file is a column that pushes the lesson aside and can be minimised; below that it is a sheet.
+ * From lg up the file is a column that pushes the lesson aside and can be minimised; below that it is a sheet,
+ * opened from the bar. The bar then stays at the top in place of the site header (globals.css), so nothing floats over the lesson.
  */
 
 const PANEL_KEY = "electricademy.project-panel.v1";
@@ -74,6 +75,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
   const open = saved ?? !place.editor?.onPage;
   const [sheet, setSheet] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const sheetButton = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const { live, started, incomplete, reasons } = useProject();
   const tasks = unitTasks(place.unit, live, { started, incomplete, reasons });
@@ -106,12 +108,16 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
 
   return (
     <PanelContext value={{ open, show }}>
-      <nav aria-label="מיקום בקורס" className="z-20 mb-5 flex flex-wrap items-center gap-x-3 rounded-xl bg-slate-900 px-3 py-1 text-sm text-white lg:sticky lg:top-[4.5rem] dark:bg-slate-800">
-        <Link href={place.trackHref} className="inline-flex min-h-11 items-center font-bold text-spark-300">
+      <nav
+        aria-label="מיקום בקורס"
+        data-course-bar
+        className="sticky top-0 z-20 -mx-4 mb-5 flex items-center gap-x-3 bg-slate-900 px-4 py-1 text-sm text-white lg:top-[4.5rem] lg:mx-0 lg:rounded-xl lg:px-3 dark:bg-slate-800"
+      >
+        <Link href={place.trackHref} className="inline-flex min-h-11 items-center font-bold whitespace-nowrap text-spark-300">
           {place.unitLabel}
         </Link>
         <span className="hidden min-w-0 flex-1 truncate sm:block">{place.unitTitle}</span>
-        <span className="flex-1 sm:flex-none">
+        <span className="flex-1 whitespace-nowrap sm:flex-none">
           שיעור {place.lesson} מתוך {place.lessons}
         </span>
         <button
@@ -125,10 +131,23 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
           <span aria-hidden>{open ? "⇤" : "⇥"}</span>
           {open ? "מזעור התיק" : "תיק הפרויקט"} {badge}
         </button>
+        <button
+          ref={sheetButton}
+          type="button"
+          onClick={(e) => {
+            // Safari leaves the focus in the field being typed in; closing the file would then open the keyboard again.
+            e.currentTarget.focus();
+            setSheet(true);
+          }}
+          aria-haspopup="dialog"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold whitespace-nowrap ring-1 ring-white/40 ring-inset lg:hidden"
+        >
+          תיק הפרויקט {badge}
+        </button>
       </nav>
 
       <div className={cn(open && "lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-8")}>
-        <article data-panel={open ? "open" : "closed"} className={cn("group/lesson mx-auto w-full max-w-3xl pb-14 lg:pb-0", open && "lg:max-w-none")}>
+        <article data-panel={open ? "open" : "closed"} className={cn("group/lesson mx-auto w-full max-w-3xl", open && "lg:max-w-none")}>
           {children}
         </article>
         <aside
@@ -150,16 +169,8 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
         </aside>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setSheet(true)}
-        aria-haspopup="dialog"
-        className="fixed end-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white shadow-lg ring-1 ring-white/40 md:bottom-4 lg:hidden dark:bg-slate-100 dark:text-slate-900 [body:has(input[type=text]:focus,textarea:focus,select:focus)_&]:hidden"
-      >
-        תיק הפרויקט {badge}
-      </button>
       {sheet && (
-        <Modal title="תיק הפרויקט שלי" variant="sheet" onClose={() => setSheet(false)}>
+        <Modal title="תיק הפרויקט שלי" variant="sheet" returnFocus={sheetButton} onClose={() => setSheet(false)}>
           <div className="max-h-[75dvh] overflow-y-auto overscroll-contain">{contents}</div>
         </Modal>
       )}

@@ -96,8 +96,6 @@ const FLOWS = [
     await audit("course-load-menu");
     await page.keyboard.press("Escape");
     if (mobile) {
-      // On a phone the undecided cookie banner covers the button.
-      await page.getByRole("button", { name: "דחיית הכל" }).click();
       await page.getByRole("button", { name: /^תיק הפרויקט/ }).click();
       await page.getByRole("dialog", { name: "תיק הפרויקט שלי" }).waitFor();
     } else await page.getByRole("navigation", { name: "מיקום בקורס" }).getByRole("button").click();

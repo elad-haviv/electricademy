@@ -84,6 +84,20 @@
   padding-block: 0.25rem;
 }
 
+/* Course lessons on phones and tablets: the course bar stays at the top and the site header scrolls away, and a field
+   that gets the focus stops clear of the bar and of what is fixed at the bottom. */
+@media (width < 64rem) {
+  body:has([data-course-bar]) > header[data-site-chrome] {
+    position: static;
+  }
+  html:has([data-course-bar]) {
+    scroll-padding-block: 4rem 5rem;
+  }
+  html:has([data-verdict-strip]) {
+    scroll-padding-bottom: 9rem;
+  }
+}
+
 /* Long-form lesson/article typography. Interactive widgets inside a lesson (class "lesson-widget")
    are skipped, so their own spacing, lists and links are not restyled as prose. */
 .prose-content {

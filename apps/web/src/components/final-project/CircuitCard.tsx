@@ -340,7 +340,7 @@ export function ProjectCircuitCard() {
   const dropShown = revealed && drop !== null && path !== null;
 
   return (
-    <section id="circuit-card" className="lesson-widget my-8 scroll-mt-20 lg:scroll-mt-36 space-y-4" aria-label="כרטיס מעגל">
+    <section id="circuit-card" className="lesson-widget my-8 scroll-mt-4 lg:scroll-mt-36 space-y-4" aria-label="כרטיס מעגל">
       <div role="group" aria-label="איזה מעגל מוצג" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {(["mine", "example"] as const).map((m) => (
           <button
@@ -422,8 +422,8 @@ export function ProjectCircuitCard() {
       <Card className="space-y-3">
         <Heading n={2}>הכבל</Heading>
         <div className="grid grid-cols-2 gap-3">
-          <SelectField label="חומר המוליך" value={f.material} options={[{ value: "copper", label: "נחושת" }, { value: "aluminium", label: "אלומיניום" }]} onChange={(v) => setCable({ material: v })} error={err("material")} />
-          <SelectField label="בידוד" value={f.insulation} options={[{ value: 90, label: "90°C, כמו XLPE" }, { value: 70, label: "70°C, כמו PVC" }]} onChange={(v) => setCable({ insulation: v })} error={err("insulation")} />
+          <SelectField label="חומר המוליך" value={f.material} options={[{ value: "copper", label: "נחושת" }, { value: "aluminium", label: "אלומיניום" }]} onChange={(v) => setCable({ material: v })} error={err("material")} className="max-sm:col-span-2" />
+          <SelectField label="בידוד" value={f.insulation} options={[{ value: 90, label: "90°C, כמו XLPE" }, { value: 70, label: "70°C, כמו PVC" }]} onChange={(v) => setCable({ insulation: v })} error={err("insulation")} className="max-sm:col-span-2" />
           <SelectField
             label="שיטת ההתקנה"
             value={f.method}
@@ -703,6 +703,10 @@ export function ProjectCircuitCard() {
               </p>
             )}
           </div>
+          {/* Above the buttons: under them it could be behind the verdicts below. */}
+          <p role="status" aria-atomic="true" className="min-h-5 text-sm font-semibold text-slate-700 dark:text-slate-300">
+            {status}
+          </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <button type="button" disabled={pending} onClick={save} className={buttonClass("primary", "min-h-12")}>
               {pending ? "שומר…" : "שמירה לתיק"}
@@ -714,13 +718,9 @@ export function ProjectCircuitCard() {
         </Card>
       )}
 
-      <p role="status" aria-atomic="true" className="min-h-5 text-sm font-semibold text-slate-700 dark:text-slate-300">
-        {status}
-      </p>
-
       {/* The verdicts stay in sight while the learner changes the cable, two screens above the checks. */}
       {(loading || dropShown) && (
-        <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 rounded-xl bg-white p-2 shadow-lg ring-1 ring-slate-300 md:bottom-4 dark:bg-slate-900 dark:ring-slate-700">
+        <div data-verdict-strip className="sticky bottom-[calc(3.7rem+env(safe-area-inset-bottom))] z-10 rounded-t-xl bg-white p-2 shadow-lg ring-1 ring-slate-300 md:bottom-4 md:rounded-xl dark:bg-slate-900 dark:ring-slate-700">
           <p aria-live="polite" className="flex flex-wrap items-center gap-2 text-xs font-bold">
             {loading && <Chip tone={LOADING[loading.state].tone}>העמסה: {LOADING[loading.state].word}</Chip>}
             {dropShown && (

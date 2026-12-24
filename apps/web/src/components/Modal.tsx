@@ -41,7 +41,8 @@ export function Modal({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Safari does not focus a tapped button: the active element is then <body>, and focus goes back to returnFocus.
+    const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     if (!dialog.open) dialog.showModal();
     // showModal focuses the first focusable element (the close button); prefer the one marked data-autofocus
     dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();

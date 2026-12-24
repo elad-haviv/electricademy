@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { roundTo, summarizeLoads, type LoadRowResult, type LoadSummary } from "@electricademy/calc";
@@ -52,7 +52,8 @@ const COLUMN_ORDER = "צרכן, סוג, כמות, הספק, נצילות, cos φ
 /** Widths with the file open beside the table, or on a small laptop screen; the reason then takes a line of its own under the row. */
 const COMPACT_WIDTHS = ["7.25rem", "6.25rem", "2.5rem", "3.75rem", "3.75rem", "3.25rem", "3.5rem", "3.25rem"];
 
-const cellClass = "h-10 w-full bg-transparent px-2 text-sm outline-hidden focus:ring-2 focus:ring-brand-600 focus:ring-inset dark:focus:ring-brand-300";
+// 16px on phones: Safari zooms the page into a field with smaller text.
+const cellClass = "h-10 w-full bg-transparent px-2 text-base lg:text-sm outline-hidden focus:ring-2 focus:ring-brand-600 focus:ring-inset dark:focus:ring-brand-300";
 const badCell = "bg-rose-50 ring-2 ring-rose-700 ring-inset dark:bg-rose-950/40 dark:ring-rose-400";
 const computedCell = "bg-brand-50 px-1.5 font-mono tabular-nums dark:bg-brand-950/50";
 const linkButton = "min-h-11 rounded-lg px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-950";
@@ -122,6 +123,8 @@ interface Verdict {
 interface Toast {
   text: string;
   undo: boolean;
+  /** On phones, what it is shown above: a row's key, a panel's id or "end". Unset: the top of the table. */
+  at?: string;
 }
 
 export function ProjectLoadTable() {
@@ -137,7 +140,10 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
   const roomy = useMedia(ROOMY);
   const compact = usePanelOpen() || roomy === false;
   const root = useRef<HTMLElement>(null);
-  const [toast, setToast] = useState<Toast | null>(null);
+  const [said, setSaid] = useState<(Toast & { edits: number; id: number }) | null>(null);
+  const setToast = (t: Toast) => setSaid((before) => ({ ...t, edits: store.getSnapshot().edits, id: (before?.id ?? 0) + 1 }));
+  // Over at the next change to the table, so that its undo cannot take back something else.
+  const toast = said?.edits === snap.edits ? said : null;
   const [menu, setMenu] = useState<{ key: string; button: HTMLElement } | null>(null);
   const [explained, setExplained] = useState<ReadonlySet<string>>(new Set());
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(snap.table.rows.some((r) => r.panel === MAIN_BOARD_ID) ? [] : [MAIN_BOARD_ID]));
@@ -145,10 +151,11 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
   const groups = useMemo(() => groupsOf(snap), [snap]);
 
   useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), 10_000);
+    // On a phone it is part of the table and covers nothing, so it can stay.
+    if (!said || !wide) return;
+    const id = setTimeout(() => setSaid(null), 10_000);
     return () => clearTimeout(id);
-  }, [toast]);
+  }, [said, wide]);
 
   /** Focuses a control once React has rendered it. */
   const focusSoon = (selector: string) =>
@@ -158,6 +165,16 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
       target?.scrollIntoView({ block: "nearest" });
     });
 
+  /** Focuses the row or panel a message was about, without opening the keyboard of a phone. */
+  const focusAt = (at: string | undefined) => {
+    const key = at && CSS.escape(at);
+    focusSoon(at === "end" ? "[data-panel-group]:last-of-type button" : key ? `.load-grid [data-row="${key}"][data-col="name"], [data-open-row="${key}"], [data-row-of="${key}"] button, [data-panel-group="${key}"] button` : "[aria-pressed=true]");
+  };
+  const endMessage = (undo: boolean) => {
+    if (undo) store.undo();
+    setSaid(null);
+    focusAt(said?.at);
+  };
   const toggle = (id: string) =>
     setClosed((s) => {
       const next = new Set(s);
@@ -173,20 +190,24 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
     const group = groups.find((g) => g.rows.some((r) => r.key === key));
     const at = group?.rows.findIndex((r) => r.key === key) ?? 0;
     store.deleteRow(key);
-    focusSoon(nameOf((group?.rows[at + 1] ?? group?.blank)?.key));
-    setToast({ text: "השורה נמחקה.", undo: true });
+    const following = (group?.rows[at + 1] ?? group?.blank)?.key;
+    focusSoon(nameOf(following));
+    setToast({ text: "השורה נמחקה.", undo: true, at: following });
   }
   function removePanel(panel: ProjectPanel) {
     store.deletePanel(panel.id);
-    setToast({ text: `${panelName(panel)} נמחק, עם הצרכנים שלו.`, undo: true });
+    const following = groups[groups.findIndex((g) => g.panel.id === panel.id) + 1];
+    const at = following?.panel.id ?? "end";
+    focusAt(at);
+    setToast({ text: `${panelName(panel)} נמחק, עם הצרכנים שלו.`, undo: true, at });
   }
   function paste(e: ClipboardEvent, key: string, field: RowField) {
     const cells = parseRange(e.clipboardData.getData("text/plain"));
     if (!cells) return;
     e.preventDefault();
     const { rows, toFix, wrongOrder } = store.paste(key, field, cells);
-    if (wrongOrder) return setToast({ text: `לא הודבק: העמודות בסדר אחר. העתיקו גם את שורת הכותרות, או סדרו כך: ${COLUMN_ORDER}.`, undo: false });
-    setToast({ text: `${rows === 1 ? "הודבקה שורה אחת" : `הודבקו ${rows} שורות`}.${toFix > 0 ? ` ${toFix === 1 ? "תא אחד לתיקון" : `${toFix} תאים לתיקון`}, מסומנים באדום.` : ""}`, undo: true });
+    if (wrongOrder) return setToast({ text: `לא הודבק: העמודות בסדר אחר. העתיקו גם את שורת הכותרות, או סדרו כך: ${COLUMN_ORDER}.`, undo: false, at: key });
+    setToast({ text: `${rows === 1 ? "הודבקה שורה אחת" : `הודבקו ${rows} שורות`}.${toFix > 0 ? ` ${toFix === 1 ? "תא אחד לתיקון" : `${toFix} תאים לתיקון`}, מסומנים באדום.` : ""}`, undo: true, at: key });
   }
   function checkGuess(row: DraftRow, guess: number | null) {
     const { load, result } = checkRow(row);
@@ -218,6 +239,10 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
   }
 
   const shared: LayoutProps = { store, snap, groups, closed, toggle, explained, verdict, compact, paste, checkGuess, addPanel, removePanel, focusSoon, openMenu: (key, button) => setMenu({ key, button }) };
+  const notice = toast && <Notice key={toast.id} toast={toast} onUndo={() => endMessage(true)} onClose={() => endMessage(false)} />;
+  // A row in a closed panel is not on the page; its panel is.
+  const home = toast?.at && groups.find((g) => g.panel.id === toast.at || [...g.rows, g.blank].some((r) => r.key === toast.at));
+  const noticeAt = home ? (closed.has(home.panel.id) ? home.panel.id : toast.at) : toast?.at === "end" ? "end" : undefined;
   const menuRow = menu && snap.table.rows.find((r) => r.key === menu.key);
 
   return (
@@ -225,7 +250,7 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
       ref={root}
       id="load-table"
       // With the file panel minimised the table takes the page's whole width, not the reading column's.
-      className="lesson-widget my-8 scroll-mt-20 space-y-3 lg:scroll-mt-36 lg:group-data-[panel=closed]/lesson:ms-[calc(50%-min(35rem,50vw-1.5rem))] lg:group-data-[panel=closed]/lesson:w-[min(70rem,calc(100vw-3rem))]"
+      className="lesson-widget my-8 scroll-mt-4 space-y-3 lg:scroll-mt-36 lg:group-data-[panel=closed]/lesson:ms-[calc(50%-min(35rem,50vw-1.5rem))] lg:group-data-[panel=closed]/lesson:w-[min(70rem,calc(100vw-3rem))]"
       aria-label="טבלת העומסים"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -270,7 +295,8 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
       )}
 
       {wide !== false && <Grid {...shared} example={example} />}
-      {wide !== true && <Cards {...shared} />}
+      {!noticeAt && notice}
+      {wide !== true && <Cards {...shared} notice={notice} noticeAt={noticeAt} />}
 
       <div>
         <button type="button" onClick={addPanel} className={buttonClass("secondary", "min-h-11 w-full lg:w-auto")}>
@@ -303,31 +329,25 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
           onMove={(panel) => {
             store.moveRow(menu.key, panel);
             focusSoon(nameOf(menu.key));
-            setToast({ text: "השורה עברה ללוח אחר.", undo: true });
+            setToast({ text: "השורה עברה ללוח אחר.", undo: true, at: menu.key });
           }}
           onDelete={() => removeRow(menu.key)}
         />
       )}
 
-      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-32 z-30 mx-auto w-fit max-w-[calc(100vw-2rem)] md:bottom-6">
-        {toast && (
-          <p className="pointer-events-auto flex items-center gap-3 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-white/20 dark:bg-slate-100 dark:text-slate-900">
-            {toast.text}
-            {toast.undo && (
-              <button
-                type="button"
-                onClick={() => {
-                  store.undo();
-                  setToast(null);
-                }}
-                className="min-h-11 px-2 text-spark-300 underline dark:text-brand-800"
-              >
-                ביטול
-              </button>
-            )}
-          </p>
-        )}
-      </div>
+      <p role="status" className="sr-only">
+        {toast && <span key={toast.id}>{toast.text}</span>}
+      </p>
+      {toast && (
+        <div className="fixed inset-x-0 bottom-6 z-30 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-white/20 max-lg:hidden dark:bg-slate-100 dark:text-slate-900">
+          {toast.text}
+          {toast.undo && (
+            <button type="button" onClick={() => endMessage(true)} className="min-h-11 px-2 text-spark-300 underline dark:text-brand-800">
+              ביטול
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -415,8 +435,8 @@ function Cell({ store, row, field, ghost, errorId, onFocusCell, onBlurCell, past
   if (field === "phases") {
     return (
       <select {...common} value={row.phases} onChange={(e) => store.setCell(row.key, field, e.target.value)} className={cn(cellClass, "px-1", ghost && "text-slate-500 dark:text-slate-400", className)}>
-        <option value={3}>{id ? "תלת־מופעי" : "3"}</option>
-        <option value={1}>{id ? "חד־מופעי" : "1"}</option>
+        <option value={3}>{id ? "שלושה" : "3"}</option>
+        <option value={1}>{id ? "אחד" : "1"}</option>
       </select>
     );
   }
@@ -430,11 +450,12 @@ function Cell({ store, row, field, ghost, errorId, onFocusCell, onBlurCell, past
     value: ghost && field === "quantity" ? "" : row[field],
     placeholder: ghost && field === "name" ? "הוסיפו צרכן…" : askReason ? "למה המקדם הזה?" : undefined,
     onPaste: (e: ClipboardEvent) => paste(e, row.key, field),
-    className: cn(cellClass, numeric && "px-1.5 text-right font-mono tabular-nums", field === "name" && "font-bold", askReason ? "placeholder:font-semibold placeholder:text-amber-800 dark:placeholder:text-amber-200" : "placeholder:text-slate-500 dark:placeholder:text-slate-400", !numeric && "block h-auto min-h-10 resize-none overflow-hidden py-2.5 leading-5 field-sizing-content", errorId && badCell, className),
+    className: cn(cellClass, numeric && "px-1.5 text-right font-mono tabular-nums", field === "name" && "font-bold", askReason ? "placeholder:font-semibold placeholder:text-amber-800 dark:placeholder:text-amber-200" : "placeholder:text-slate-500 dark:placeholder:text-slate-400", !numeric && "block h-auto min-h-10 resize-none overflow-hidden py-2.5 leading-5 field-sizing-content not-supports-[field-sizing:content]:overflow-y-auto", errorId && badCell, className),
   } as const;
   if (numeric) return <input {...text} type="text" inputMode="decimal" dir="ltr" onChange={(e) => store.setCell(row.key, field, e.target.value)} />;
   // Names and reasons wrap, so that a long one can be read in the table; they stay a single line of text.
-  return <textarea {...text} rows={1} onChange={(e) => store.setCell(row.key, field, e.target.value.replace(/\s*\n\s*/g, " "))} />;
+  // Safari before 26.2 does not size the field to its text: there `rows` makes room on a phone, and the rest scrolls.
+  return <textarea {...text} rows={id ? Math.ceil((row[field].length || 1) / 34) : 1} onChange={(e) => store.setCell(row.key, field, e.target.value.replace(/\s*\n\s*/g, " "))} />;
 }
 
 let pointerDown = false;
@@ -861,13 +882,14 @@ function RowMenu({
   const ref = useRef<HTMLDivElement>(null);
   const [at] = useState(() => {
     const r = anchor.getBoundingClientRect();
-    const height = 260;
+    const height = 304;
     return { left: Math.max(8, Math.min(r.left, window.innerWidth - 264)), top: r.bottom + height > window.innerHeight ? Math.max(8, r.top - height) : r.bottom + 4 };
   });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.showPopover();
+    // Missing before Safari 17: the menu is then an ordinary fixed box.
+    el.showPopover?.();
     el.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
     const closed = (e: Event) => {
       if ((e as ToggleEvent).newState === "closed") onClose();
@@ -922,13 +944,17 @@ function RowMenu({
       <button type="button" onClick={run(onDelete)} className={cn(item, "text-rose-800 dark:text-rose-200")}>
         מחיקה
       </button>
+      {/* Safari on iOS before 18.3 does not close a popover on a tap outside it. */}
+      <button type="button" onClick={run(() => {})} className={cn(item, "border-t border-slate-200 lg:hidden dark:border-slate-700")}>
+        סגירה
+      </button>
     </div>
   );
 }
 
 /* ---------- Phones and tablets ---------- */
 
-function Cards(props: LayoutProps) {
+function Cards({ notice, noticeAt, ...props }: LayoutProps & { notice: ReactNode; noticeAt: string | undefined }) {
   const { store, snap, groups, closed, toggle, removePanel, focusSoon } = props;
   const [open, setOpen] = useState<string | null>(null);
   const show = (key: string | null, field: RowField = "name") => {
@@ -942,57 +968,97 @@ function Cards(props: LayoutProps) {
         const shown = !closed.has(g.panel.id);
         const rows = [...g.rows, g.blank];
         return (
-          <section key={g.panel.id} data-panel-group={g.panel.id} aria-label={main ? MAIN_GROUP : panelName(g.panel)} className="overflow-hidden rounded-(--radius-card) bg-white ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
-            <div className="space-y-1.5 bg-slate-100 p-2 dark:bg-slate-800">
-              <div className="flex items-center gap-1">
-                <Chevron open={shown} name={main ? MAIN_GROUP : panelName(g.panel)} onClick={() => toggle(g.panel.id)} />
-                {main ? <span className="min-w-0 flex-1 text-sm font-bold">{MAIN_GROUP}, רק אם יש</span> : <PanelName store={store} panel={g.panel} className="flex-1" />}
-              </div>
-              {(shown || g.feeder) && (
-                <div className="flex flex-wrap items-center justify-between gap-x-3 px-2">
-                  {shown && !main ? <FedFrom store={store} panel={g.panel} panels={snap.table.panels} /> : <span className="text-sm">{g.rows.length === 1 ? "שורה אחת" : `${g.rows.length} שורות`}</span>}
-                  {g.feeder && (
-                    <span className="text-sm">
-                      {main ? "זרם" : "בהזנה"} <Ltr className="font-mono text-base font-bold">{num(g.feeder.current, 0)} A</Ltr>
-                    </span>
-                  )}
+          <Fragment key={g.panel.id}>
+            {noticeAt === g.panel.id && notice}
+            <section data-panel-group={g.panel.id} aria-label={main ? MAIN_GROUP : panelName(g.panel)} className="overflow-hidden rounded-(--radius-card) bg-white ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
+              <div className="space-y-1.5 bg-slate-100 p-2 dark:bg-slate-800">
+                <div className="flex items-center gap-1">
+                  <Chevron open={shown} name={main ? MAIN_GROUP : panelName(g.panel)} onClick={() => toggle(g.panel.id)} />
+                  {main ? <span className="min-w-0 flex-1 text-sm font-bold">{MAIN_GROUP}, רק אם יש</span> : <PanelName store={store} panel={g.panel} className="flex-1" />}
                 </div>
+                {(shown || g.feeder) && (
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 px-2">
+                    {shown && !main ? <FedFrom store={store} panel={g.panel} panels={snap.table.panels} /> : <span className="text-sm">{g.rows.length === 1 ? "שורה אחת" : `${g.rows.length} שורות`}</span>}
+                    {g.feeder && (
+                      <span className="text-sm">
+                        {main ? "זרם" : "בהזנה"} <Ltr className="font-mono text-base font-bold">{num(g.feeder.current, 0)} A</Ltr>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+              {shown && (
+                <>
+                  <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+                    {rows.map((row, i) => (
+                      <Fragment key={row.key}>
+                        {noticeAt === row.key && <li className="p-2">{notice}</li>}
+                        <CardRow {...rowProps(props, g, row)} open={open === row.key} onOpen={show} next={rows[i + 1]?.key ?? null} />
+                      </Fragment>
+                    ))}
+                  </ul>
+                  {g.feeder && (
+                    <div className="space-y-0.5 border-t border-slate-400 bg-brand-50 px-3 py-2 text-sm dark:border-slate-500 dark:bg-brand-950/50">
+                      <p className="font-bold">
+                        סך הכול
+                        {g.subs.length > 0 && <span className="font-normal"> כולל {g.subs.join(", ")}</span>}
+                        {g.incomplete > 0 && <span className="font-normal"> (בלי {g.incomplete === 1 ? "שורה אחת שלא הושלמה" : `${g.incomplete} שורות שלא הושלמו`})</span>}
+                      </p>
+                      <p className="flex flex-wrap gap-x-3 font-mono">
+                        <Ltr>{num(g.feeder.demandKw, 1)} kW</Ltr>
+                        <Ltr>{num(g.feeder.demandKvar, 1)} kvar</Ltr>
+                        <Ltr>{num(g.feeder.apparentKva, 1)} kVA</Ltr>
+                        <Ltr>cos φ {num(g.feeder.powerFactor, 2)}</Ltr>
+                      </p>
+                    </div>
+                  )}
+                  {!main && (
+                    <div className="border-t border-slate-200 px-1 text-end dark:border-slate-700">
+                      <button type="button" onClick={() => removePanel(g.panel)} className="min-h-11 px-3 text-sm text-slate-600 dark:text-slate-300">
+                        מחיקת הלוח
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
-            </div>
-            {shown && (
-              <>
-                <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-                  {rows.map((row, i) => (
-                    <CardRow key={row.key} {...rowProps(props, g, row)} open={open === row.key} onOpen={show} next={rows[i + 1]?.key ?? null} />
-                  ))}
-                </ul>
-                {g.feeder && (
-                  <div className="space-y-0.5 border-t border-slate-400 bg-brand-50 px-3 py-2 text-sm dark:border-slate-500 dark:bg-brand-950/50">
-                    <p className="font-bold">
-                      סך הכול
-                      {g.subs.length > 0 && <span className="font-normal"> כולל {g.subs.join(", ")}</span>}
-                      {g.incomplete > 0 && <span className="font-normal"> (בלי {g.incomplete === 1 ? "שורה אחת שלא הושלמה" : `${g.incomplete} שורות שלא הושלמו`})</span>}
-                    </p>
-                    <p className="flex flex-wrap gap-x-3 font-mono">
-                      <Ltr>{num(g.feeder.demandKw, 1)} kW</Ltr>
-                      <Ltr>{num(g.feeder.demandKvar, 1)} kvar</Ltr>
-                      <Ltr>{num(g.feeder.apparentKva, 1)} kVA</Ltr>
-                      <Ltr>cos φ {num(g.feeder.powerFactor, 2)}</Ltr>
-                    </p>
-                  </div>
-                )}
-                {!main && (
-                  <div className="border-t border-slate-200 px-1 text-end dark:border-slate-700">
-                    <button type="button" onClick={() => removePanel(g.panel)} className="min-h-11 px-3 text-sm text-slate-600 dark:text-slate-300">
-                      מחיקת הלוח
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </section>
+            </section>
+          </Fragment>
         );
       })}
+      {noticeAt === "end" && notice}
+    </div>
+  );
+}
+
+/** A short message in the flow of the page, next to what it is about, so that it hides nothing. It stays until the next change. */
+function Notice({ toast, onUndo, onClose }: { toast: Toast; onUndo: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // After the focus has moved, which can scroll the page.
+    const id = setTimeout(() => ref.current?.scrollIntoView({ block: "nearest" }), 60);
+    return () => clearTimeout(id);
+  }, []);
+  useLayoutEffect(
+    () => () => {
+      // Typing ends the message above the field: keep the field where it is on the screen.
+      const field = document.activeElement;
+      if (!field || !isText(field)) return;
+      const top = field.getBoundingClientRect().top;
+      queueMicrotask(() => field.isConnected && window.scrollBy(0, field.getBoundingClientRect().top - top));
+    },
+    [],
+  );
+  return (
+    <div ref={ref} data-notice className="flex items-center gap-1 rounded-xl bg-slate-900 ps-4 pe-1 text-sm font-semibold text-white lg:hidden dark:bg-slate-100 dark:text-slate-900">
+      <p className="min-w-0 flex-1 py-3">{toast.text}</p>
+      {toast.undo && (
+        <button type="button" onClick={onUndo} className="min-h-11 px-3 text-spark-300 underline dark:text-brand-800">
+          ביטול
+        </button>
+      )}
+      <button type="button" onClick={onClose} aria-label="סגירת ההודעה" className="grid size-11 shrink-0 place-items-center">
+        <span aria-hidden>✕</span>
+      </button>
     </div>
   );
 }
@@ -1071,7 +1137,7 @@ function CardRow({ store, row, ghost, ask, explained, verdict, paste, checkGuess
               errorId={focus.shown.includes(f.field) ? errorId : undefined}
               onFocusCell={focus.setActive} onBlurCell={focus.leaveCell}
               paste={paste}
-              className={cn("min-h-11 rounded-lg text-base", f.field !== "name" && f.field !== "note" && "h-11", !focus.shown.includes(f.field) && "bg-white ring-1 ring-control focus:ring-2 dark:bg-slate-950 dark:ring-control-dark")}
+              className={cn("min-h-11 rounded-lg", f.field !== "name" && f.field !== "note" && "h-11", !focus.shown.includes(f.field) && "bg-white ring-1 ring-control focus:ring-2 dark:bg-slate-950 dark:ring-control-dark")}
             />
           </div>
         ))}

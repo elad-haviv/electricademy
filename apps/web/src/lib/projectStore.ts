@@ -43,6 +43,8 @@ export interface ProjectSnapshot {
   signedOut: boolean;
   canUndo: boolean;
   incomplete: number;
+  /** Counts the changes to the table, undoing included: a message about one of them is over at the next. */
+  edits: number;
   /** Rows started, complete or not. */
   started: number;
   /** Rows started that have a reason for their demand factor. */
@@ -56,6 +58,7 @@ export class ProjectStore {
   revision: number;
   private table: DraftTable;
   private history: DraftTable[] = [];
+  private edits = 0;
   private lastTag = "";
   private status: SaveStatus = "idle";
   private message = "";
@@ -109,6 +112,7 @@ export class ProjectStore {
       message: this.message,
       signedOut: this.signedOut,
       canUndo: this.history.length > 0,
+      edits: this.edits,
       incomplete: incompleteRows(this.table).length,
       started: this.table.rows.filter((r) => !isBlank(r)).length,
       reasons: this.table.rows.filter((r) => !isBlank(r) && r.note.trim() !== "").length,
@@ -131,6 +135,7 @@ export class ProjectStore {
     this.touched();
   }
   private touched() {
+    this.edits++;
     if (this.user !== null) {
       this.dirty = true;
       if (this.status !== "conflict") this.status = this.saving ? "saving" : "waiting";
@@ -263,6 +268,7 @@ export class ProjectStore {
       this.history = [...this.history.slice(1 - HISTORY), this.table];
       this.lastTag = "";
       this.table = toDraftTable(theirs.data);
+      this.edits++;
       this.dirty = false;
       this.emit();
     } else {
