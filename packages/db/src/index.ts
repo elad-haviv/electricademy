@@ -3,7 +3,7 @@ import postgres from "postgres";
 import * as schema from "./schema";
 
 export * from "./schema";
-export * from "./grants";
+export * from "./plans";
 export { schema };
 
 export type Database = PostgresJsDatabase<typeof schema>;

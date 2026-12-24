@@ -61,17 +61,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth((): NextAuthConfig =
       return session;
     },
   },
-  events: {
-    // Pro without a payment for the addresses in PRO_GRANT_EMAILS: someone listed before they ever signed in
-    // gets it here, at their first sign-in. Must never stand in the way of signing in.
-    async signIn({ user }) {
-      if (!user.id || !process.env.PRO_GRANT_EMAILS) return;
-      try {
-        const { parseGrantEmails, syncProGrants } = await import("@electricademy/db");
-        await syncProGrants(getDb(), parseGrantEmails(process.env.PRO_GRANT_EMAILS), user.id);
-      } catch (e) {
-        console.error("[pro-grants] could not apply at sign-in", e instanceof Error ? e.message : e);
-      }
-    },
-  },
 }));
