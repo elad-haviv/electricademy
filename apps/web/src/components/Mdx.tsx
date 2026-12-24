@@ -20,7 +20,7 @@ import { InterpretationQuote, RegQuote } from "./final-project/RegQuote";
 
 const components = {
   table: (props: ComponentProps<"table">) => (
-    <div role="region" aria-label="טבלה" tabIndex={0} className="my-6 overflow-x-auto">
+    <div role="group" aria-label="טבלה" tabIndex={0} className="my-6 overflow-x-auto">
       <table {...props} />
     </div>
   ),

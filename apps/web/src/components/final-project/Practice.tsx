@@ -36,9 +36,9 @@ export function Predict({
     <>
       <section className={box}>
         <p className={eyebrow}>נחשו לפני שמחשבים</p>
-        <p className="mb-4 font-semibold">
+        <h2 className="!mt-0 !mb-4 !text-base font-semibold">
           <Mixed text={question} />
-        </p>
+        </h2>
         <div role="group" aria-label="אפשרויות" className="grid gap-2 sm:grid-cols-2">
           {choices.map((c, i) => (
             <button key={i} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)} className={cn(choiceBase, picked === i ? "bg-brand-50 ring-2 ring-brand-600 dark:bg-brand-950/50" : choiceIdle)}>
