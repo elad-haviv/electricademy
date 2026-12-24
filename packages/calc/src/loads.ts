@@ -1,5 +1,5 @@
 import type { Phases } from "./basic";
-import { assertFinite, assertPositive } from "./validate";
+import { assertFinite, assertFraction, assertPositive } from "./validate";
 
 /**
  * Load table of an installation (טבלת עומסים): one row per consumer or group of identical consumers.
@@ -36,13 +36,6 @@ export interface LoadRowResult {
   demandKw: number;
   /** Demand reactive power of the row (kvar): demand P · tan φ. */
   demandKvar: number;
-}
-
-function assertFraction(value: number, name: string, allowZero: boolean): void {
-  assertFinite(value, name);
-  if (value > 1 || value < 0 || (!allowZero && value === 0)) {
-    throw new Error(`${name} must be ${allowZero ? "between 0 and 1" : "greater than 0 and at most 1"}`);
-  }
 }
 
 /** One row of the load table. Results are exact; rounding is applied when rows are summed. */

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FOOD_PLANT, FOOD_PLANT_LOADS, FOOD_PLANT_PANELS } from "@electricademy/calc";
+import { sheetSchema } from "./projectSheets";
 
 /**
  * The learner's project file (תיק הפרויקט) of the final-project course: what they enter and save while
@@ -118,6 +119,8 @@ export const projectFileSchema = z.object({
   /** Bumped when a saved change to the load table can change a circuit's current; see `electricalChange`. */
   loadsRevision: z.number().int().min(0),
   circuits: z.record(z.string(), circuitSchema),
+  /** The worksheets of the units after the load table, by sheet id; see `sheetDefs`. */
+  sheets: z.record(z.string(), sheetSchema).default({}),
 });
 export type ProjectFileData = z.infer<typeof projectFileSchema>;
 
@@ -133,6 +136,7 @@ export function emptyProjectFile(): ProjectFileData {
     simultaneityNote: "",
     loadsRevision: 0,
     circuits: {},
+    sheets: {},
   };
 }
 
@@ -253,5 +257,6 @@ export function exampleProjectFile(): ProjectFileData {
     simultaneityNote: "שיא הקירור בצהרי יום קיץ, השטיפה בסוף המשמרת, ומטעני המלגזות נטענים בעיקר בלילה.",
     loadsRevision: 0,
     circuits: {},
+    sheets: {},
   };
 }

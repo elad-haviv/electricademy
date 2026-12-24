@@ -2,6 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { can } from "@electricademy/auth";
+import { FINAL_PROJECT_TRACK, getLesson, getTrack, requiredFeature } from "@electricademy/content";
+import { SheetTable } from "@/components/final-project/SheetTable";
+import { sheetProgress, sheetRows } from "@/lib/projectSheets";
+import { unitSheets } from "@/lib/sheetDefs";
 import { loadRow, summarizeLoads, type LoadRowResult } from "@electricademy/calc";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
 import { Figure, Ltr } from "@/components/final-project/fields";
@@ -18,7 +22,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "תיק הפרויקט שלי" };
 
 const LOADS_LESSON = "/tracks/final-project/loads/own-project#load-table";
-const CARD_LESSON = "/tracks/final-project/circuit-card/hard-case-voltage-drop#circuit-card";
+const CARD_LESSON = "/tracks/final-project/circuit-card/own-project#circuit-card";
 
 const VERDICT_WORD = { ok: "בתוך המפל שהוקצה", "over-budget": "חורג מהמפל שהוקצה", "over-limit": "המסלול מעל 3%" } as const;
 const LOADING_WORD = { ok: "עומד", fail: "לא עומד", incomplete: "לא נבדק במלואו" } as const;
@@ -40,6 +44,13 @@ export default async function MyProjectPage() {
   const total = summarizeLoads(valid(data.loads));
   const main = summarizeLoads(valid(data.loads), { simultaneity: data.simultaneity });
   const circuits = Object.values(data.circuits);
+  const course = getTrack(FINAL_PROJECT_TRACK)!;
+  const sheetUnits = course.modules.flatMap((module) => {
+    const sheets = unitSheets(module.slug).map((def) => ({ def, progress: sheetProgress(def, data) }));
+    // A unit that is still being written has nowhere to fill its sheets in.
+    if (sheets.length === 0 || !getLesson(course.slug, module.slug, "own-project")) return [];
+    return [{ module, sheets, open: can(access, requiredFeature(course, module)) }];
+  });
   const staleCount = circuits.filter((c) => isCircuitStale(data, c)).length;
 
   return (
@@ -50,7 +61,7 @@ export default async function MyProjectPage() {
         subtitle="הנתונים והתוצאות של הפרויקט שלך. כל יחידה בקורס קוראת מכאן וכותבת לכאן."
         action={
           <div className="flex flex-wrap gap-2">
-            {(data.loads.length > 0 || circuits.length > 0) && (
+            {(data.loads.length > 0 || circuits.length > 0 || Object.keys(data.sheets).length > 0) && (
               <Link href="/my-project/print" className={buttonClass("secondary")}>
                 גרסה להדפסה
               </Link>
@@ -191,9 +202,38 @@ export default async function MyProjectPage() {
         )}
       </section>
 
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        בשלב הזה התיק מכיל את טבלת העומסים ואת כרטיסי המעגל. שאר היחידות יתווספו לתיק כשייבנו.
-      </p>
+      <section aria-labelledby="sheets-h" className="space-y-3">
+        <h2 id="sheets-h" className="text-xl font-bold">
+          הגיליונות של שאר היחידות
+        </h2>
+        <div className="space-y-3">
+          {sheetUnits.map(({ module, sheets, open }) => (
+            <details key={module.slug} className="rounded-(--radius-card) bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+              <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-3 px-4 py-2">
+                <span className="font-bold">
+                  יחידה {module.label} · {module.title}
+                </span>
+                <span className="text-sm text-slate-600 dark:text-slate-400">{sheets.map(({ def, progress: p }) => (def.single ? (p.complete ? "מלא" : p.started ? "חלקי" : "ריק") : p.started ? `${p.complete}/${p.started} שורות מלאות` : "ריק")).join(" · ")}</span>
+              </summary>
+              <div className="space-y-5 border-t border-slate-200 p-4 dark:border-slate-800">
+                {sheets.map(({ def, progress: p }) => (
+                  <div key={def.id} className="space-y-2">
+                    <h3 className="font-bold">{def.title}</h3>
+                    {p.started > 0 ? <SheetTable def={def} rows={sheetRows(data, def.id)} file={data} label={def.title} /> : <p className="text-sm">עוד לא מולא.</p>}
+                  </div>
+                ))}
+                {open ? (
+                  <Link href={`/tracks/final-project/${module.slug}/own-project`} className={buttonClass("secondary")}>
+                    למילוי ולעריכה
+                  </Link>
+                ) : (
+                  <Badge tone="pro">קורס בתשלום</Badge>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

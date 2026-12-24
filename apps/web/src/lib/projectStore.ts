@@ -18,7 +18,8 @@ import {
   type RowField,
 } from "./projectDraft";
 import type { ProjectCircuit, ProjectFileData, ProjectFileState, ProjectPanel } from "./projectFile";
-import { saveCircuitCard, saveLoadTable, type SaveResult } from "./projectFileActions";
+import type { SheetData } from "./projectSheets";
+import { saveCircuitCard, saveLoadTable, saveSheet, type SaveResult } from "./projectFileActions";
 
 /**
  * The learner's project file in the browser: one copy that the load table, the circuit card and the file
@@ -64,6 +65,8 @@ export class ProjectStore {
   private message = "";
   private signedOut = false;
   private dirty = false;
+  /** Worksheets changed here and not saved yet, by id. */
+  private sheets: Record<string, SheetData> = {};
   private saving: Promise<void> | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private theirs: ProjectFileState | null = null;
@@ -93,7 +96,10 @@ export class ProjectStore {
   getSnapshot = () => this.snapshot;
 
   get unsaved(): boolean {
-    return this.dirty || this.saving !== null || this.status === "conflict";
+    return this.waiting || this.saving !== null || this.status === "conflict";
+  }
+  private get waiting(): boolean {
+    return this.dirty || Object.keys(this.sheets).length > 0;
   }
   /** Closing the page now would lose something: a change that is not in the account yet. */
   get wouldLose(): boolean {
@@ -107,7 +113,7 @@ export class ProjectStore {
     }
     return {
       table: this.table,
-      live: toFileData(this.table, this.base, "live"),
+      live: { ...toFileData(this.table, this.base, "live"), sheets: { ...this.base.sheets, ...this.sheets } },
       status: this.status,
       message: this.message,
       signedOut: this.signedOut,
@@ -165,6 +171,15 @@ export class ProjectStore {
     this.change(table, "");
     return result;
   };
+  /** Replaces one worksheet; it is saved like the load table, a moment after the last change. */
+  setSheet = (id: string, sheet: SheetData) => {
+    this.sheets = { ...this.sheets, [id]: sheet };
+    if (this.user !== null) {
+      if (this.status !== "conflict") this.status = this.saving ? "saving" : "waiting";
+      this.schedule(SAVE_DELAY_MS);
+    }
+    this.emit();
+  };
   undo = () => {
     const previous = this.history.at(-1);
     if (!previous) return;
@@ -206,12 +221,12 @@ export class ProjectStore {
   flush = async (): Promise<void> => {
     clearTimeout(this.timer);
     while (this.saving) await this.saving;
-    if (this.user === null || !this.dirty || this.status === "conflict") return;
-    this.saving = this.saveTable().finally(() => {
+    if (this.user === null || !this.waiting || this.status === "conflict") return;
+    this.saving = (this.dirty ? this.saveTable() : this.saveNextSheet()).finally(() => {
       this.saving = null;
     });
     await this.saving;
-    if (this.dirty && this.status !== "error") return this.flush();
+    if (this.waiting && this.status !== "error") return this.flush();
   };
 
   private async saveTable(): Promise<void> {
@@ -219,7 +234,7 @@ export class ProjectStore {
     const part = (d: ProjectFileData) => JSON.stringify([d.panels, d.loads, d.drafts, d.simultaneity, d.simultaneityNote]);
     this.dirty = false;
     if (part(sent) === part(this.base)) {
-      this.status = "saved";
+      this.status = this.waiting ? "waiting" : "saved";
       return this.emit();
     }
     this.status = "saving";
@@ -232,7 +247,7 @@ export class ProjectStore {
     }
     if (result?.ok) {
       this.accept(result.state);
-      this.status = this.dirty ? "waiting" : "saved";
+      this.status = this.waiting ? "waiting" : "saved";
       this.message = "";
       this.signedOut = false;
     } else {
@@ -244,6 +259,44 @@ export class ProjectStore {
         this.message = result?.message ?? "אין חיבור לשרת. ננסה שוב בעוד כמה שניות.";
         if (!result) this.schedule(RETRY_DELAY_MS);
       }
+    }
+    this.emit();
+  }
+
+  private async saveNextSheet(): Promise<void> {
+    const [id, sheet] = Object.entries(this.sheets)[0]!;
+    this.status = "saving";
+    this.emit();
+    let result: SaveResult | null = null;
+    try {
+      result = await saveSheet({ baseRevision: this.revision, id, sheet });
+    } catch {
+      /* no connection, or the server did not answer */
+    }
+    if (result?.ok) {
+      this.accept(result.state);
+      // Typed on while it was being saved: that newer copy still has to go out.
+      if (this.sheets[id] === sheet) {
+        const { [id]: _saved, ...rest } = this.sheets;
+        void _saved;
+        this.sheets = rest;
+      }
+      this.status = this.waiting ? "waiting" : "saved";
+      this.message = "";
+      this.signedOut = false;
+    } else if (result?.error === "conflict" && result.state) {
+      const same = JSON.stringify(result.state.data.sheets[id]) === JSON.stringify(this.base.sheets[id]);
+      // Something else in the file changed elsewhere, not this sheet: take that change and save again.
+      if (same && !this.dirty) {
+        this.accept(result.state);
+        this.table = toDraftTable(result.state.data);
+        this.status = "waiting";
+      } else this.conflict(result.state);
+    } else {
+      this.status = "error";
+      this.signedOut = result?.error === "signed-out";
+      this.message = result?.message ?? "אין חיבור לשרת. ננסה שוב בעוד כמה שניות.";
+      if (!result) this.schedule(RETRY_DELAY_MS);
     }
     this.emit();
   }
@@ -270,9 +323,12 @@ export class ProjectStore {
       this.table = toDraftTable(theirs.data);
       this.edits++;
       this.dirty = false;
+      this.sheets = {};
       this.emit();
     } else {
-      this.dirty = true;
+      // Only a worksheet was changed here: the load table saved elsewhere stands.
+      if (!this.dirty && Object.keys(this.sheets).length > 0) this.table = toDraftTable(theirs.data);
+      else this.dirty = true;
       void this.flush();
     }
   };
@@ -295,7 +351,7 @@ export class ProjectStore {
     if (done.ok) this.accept(done.state);
     else if (done.state) {
       // The card's own form keeps what was typed; the file under it is brought up to date, so a second save works.
-      if (this.dirty) this.conflict(done.state);
+      if (this.waiting) this.conflict(done.state);
       else {
         this.accept(done.state);
         this.table = toDraftTable(done.state.data);

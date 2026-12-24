@@ -1,69 +1,14 @@
 import { summarizeLoads, loadRow, type LoadRowResult } from "@electricademy/calc";
 import { evaluateSaved } from "./circuitCard";
+import { sheetProgress } from "./projectSheets";
+import { unitSheets } from "./sheetDefs";
+import { UNIT_GUIDES } from "./unitGuides";
 import { isCircuitStale, MAIN_BOARD_ID, type ProjectFileData, type ProjectLoad } from "./projectFile";
 
 /**
- * What each written unit of the final-project course asks of the learner: the text of its introduction, the
- * line that opens each lesson, and the tasks shown in the project-file panel. Browser-safe.
+ * What each unit of the final-project course asks of the learner: the tasks shown in the project-file panel,
+ * read from the file where they can be. The texts are in `unitGuides`. Browser-safe.
  */
-
-export interface UnitGuide {
-  /** What the unit is for, in two or three sentences. */
-  what: string;
-  /** What the learner holds at the end. */
-  result: string;
-  /** Said about each lesson in the introduction, by lesson slug. */
-  steps: Record<string, string>;
-  prepare: string[];
-  /** Where the learner stands without the units before it. */
-  standalone: string;
-  /** Opens a lesson after the first: what was done (empty: read from the learner's table), and what this lesson adds. */
-  leads: Record<string, { before: string; now: string }>;
-}
-
-export const UNIT_GUIDES: Record<string, UnitGuide> = {
-  loads: {
-    what: "כל פרויקט חשמל מתחיל בשאלה אחת: כמה הספק המתקן צריך? ביחידה הזאת תרשמו את כל הצרכנים במתקן שלכם, ותחשבו את ההספק ואת הזרם של כל לוח. לפי המספרים האלה תבחרו בהמשך שנאי, כבלים ומפסקים.",
-    result: "טבלת עומסים מלאה של המתקן, עם נימוק לכל מקדם ביקוש. זה פרק החישובים הראשון בספר הפרויקט.",
-    steps: {
-      product: "רואים דוגמה: איך מחשבים שורה, ואיך מסכמים לוח.",
-      "hard-case": "פותרים מקרה קשה, ורושמים שורה ראשונה משלכם.",
-      "own-project": "ממלאים את הטבלה שלכם. אפשר לחלק לשתי ישיבות.",
-      review: "בודקים את הטבלה לפני ההגשה.",
-    },
-    prepare: ["רשימת הציוד במתקן שלכם, או תוכנית שלו.", "דפי נתונים או צילומי לוחיות של המנועים. לשיעור הראשון עוד לא צריך אותם.", "מחשבון."],
-    standalone: "אפשר להתחיל כאן, בלי יחידה קודמת. צריך רק לדעת על איזה מתקן הפרויקט. עוד לא בחרתם? קראו את שני השיעורים הראשונים עם מפעל הדוגמה: מפעל מזון עם חדרי קירור, שמלווה את כל הקורס.",
-    leads: {
-      "hard-case": { before: "ראיתם איך מחשבים שורה ואיך מסכמים לוח.", now: "שלושה מדחסים באותו הספק שדורשים שלוש שורות. בסוף תרשמו את השורה הראשונה שלכם." },
-      "own-project": { before: "", now: "ממלאים את שאר הצרכנים. בסוף כל לוח מסוכם, ולכל מקדם יש נימוק." },
-      review: { before: "", now: "בודקים אותה כמו בוחן, ומתקנים לפני שממשיכים." },
-    },
-  },
-  "single-line": {
-    what: "טבלת העומסים אומרת כמה הספק צריך כל לוח. עכשיו מחליטים מי מזין את מי, ומשרטטים את זה. התרשים הוא השלד שעליו נבנים זרמי הקצר, הכבלים וההגנות.",
-    result: "תרשים חד־קווי עקרוני של המתקן: מקור ההזנה, השנאי, הלוח הראשי ופסי הצבירה שלו, הלוחות המשניים, ושיטת ההגנה מפני חשמול. לצידו טבלת הלוחות.",
-    steps: { product: "רואים דוגמה: מה יש בתרשים, ואיך מחלקים מתקן ללוחות.", "hard-case": "מה מוזן מהפסים החיוניים.", "own-project": "מחלקים את הלוחות שלכם ומשרטטים.", review: "בודקים את התרשים לפני ההגשה." },
-    prepare: ["תוכנית של המבנה, או סקיצה עם המקום של כל לוח.", "רשימת הצרכנים שחייבים לעבוד גם בהפסקת חשמל."],
-    standalone: "יחידות 2–4 עוד בהכנה. מה שצריך מהן מוסבר כאן.",
-    leads: {},
-  },
-  "circuit-card": {
-    what: "לכל הזנה ולכל מעגל בוחרים מבטח וכבל, ובודקים אותם. את הבחירה והבדיקות רושמים בכרטיס אחד לכל מעגל.",
-    result: "כרטיס להזנה אחת שלכם, עם שתי בדיקות: העמסה ומפל מתח. כשהיחידה תהיה מלאה: טבלת כבלים והגנות לכל מעגל במתקן, גם עם בדיקות של זרם קצר ולולאת תקלה.",
-    steps: {
-      product: "כרטיס מעגל אחד, מההתחלה ועד הסוף.",
-      "hard-case-loading": "העמסה בתעלה חשופה לשמש.",
-      "hard-case-voltage-drop": "כבל שמספיק להעמסה ונכשל במפל המתח. בסוף ממלאים כרטיס להזנה שלכם.",
-      "hard-case-short-circuit": "קצר בקצה הקו ועמידה תרמית.",
-      "hard-case-fault-loop": "לולאת תקלה וזמן ניתוק.",
-      "own-project": "ממלאים כרטיסים לשאר המעגלים.",
-      review: "בודקים את הכרטיסים לפני ההגשה.",
-    },
-    prepare: ["אורך משוער של הקו לאחד הלוחות שלכם, ואיך הכבל מונח: בתעלה, בצינור או באדמה.", "מחשבון."],
-    standalone: "יחידות 2–6 עוד בהכנה. מה שצריך מהן מוסבר כאן.",
-    leads: {},
-  },
-};
 
 export interface UnitTask {
   id: string;
@@ -86,6 +31,19 @@ export const emptyPanels = (data: ProjectFileData) => data.panels.filter((p) => 
 /** What the unit expects, checked against the learner's file. Shared by the panel and the unit's closing checklist. */
 export function unitTasks(unit: string, data: ProjectFileData, progress: TableProgress): UnitTask[] {
   const { loads } = data;
+  /** Two tasks for every worksheet of the unit: it is filled in, and what it calculates is in order. */
+  const sheets = unitSheets(unit).flatMap((def): UnitTask[] => {
+    const p = sheetProgress(def, data);
+    const filled: UnitTask = {
+      id: `sheet-${def.id}`,
+      text: def.single ? `הגיליון "${def.title}" מלא` : `${def.title}: כל השורות שהתחלתם מלאות`,
+      done: p.started > 0 && p.complete === p.started,
+      detail: def.single ? undefined : p.started > 0 ? `${p.complete}/${p.started}` : "עוד אין שורות",
+    };
+    const sound: UnitTask = { id: `checks-${def.id}`, text: `${def.title}: כל הבדיקות עוברות`, done: p.complete > 0 && p.passing === p.complete, detail: !def.single && p.complete > 0 ? `${p.passing}/${p.complete}` : undefined };
+    return def.evaluate ? [filled, sound] : [filled];
+  });
+  const manual: UnitTask[] = UNIT_GUIDES[unit]?.manual ?? [];
   if (unit === "loads") {
     const empty = emptyPanels(data);
     return [
@@ -106,6 +64,7 @@ export function unitTasks(unit: string, data: ProjectFileData, progress: TablePr
     const empty = emptyPanels(data);
     return [
       { id: "loads", text: "טבלת העומסים מלאה, ובכל לוח יש צרכנים", done: loads.length > 0 && empty.length === 0 && progress.incomplete === 0, detail: loads.length === 0 ? "הטבלה עוד ריקה" : undefined },
+      ...sheets,
       { id: "feeds", text: "עברתם על כל לוח ובדקתם ממי הוא מוזן" },
       { id: "drawing", text: "התרשים משורטט בספר" },
     ];
@@ -123,10 +82,11 @@ export function unitTasks(unit: string, data: ProjectFileData, progress: TablePr
       { id: "feeders", text: "כרטיס להזנה של כל לוח", done: fed.length > 0 && withCard === fed.length, detail: fed.length > 0 ? `${withCard}/${fed.length}` : "אין עוד לוחות בטבלת העומסים" },
       { id: "checks", text: "בכל כרטיס ההעמסה תקינה, והמפל עד סוף הקטע בתוך 3%", done: cards.length > 0 && passing === cards.length, detail: cards.length > 0 ? `${passing}/${cards.length}` : undefined },
       { id: "stale", text: "אין כרטיסים לבדוק מחדש", done: cards.length > 0 && stale === 0, detail: stale > 0 ? `לבדוק מחדש: ${stale}` : undefined },
+      ...sheets,
       { id: "book", text: "הכרטיסים הועברו לספר" },
     ];
   }
-  return [];
+  return [...sheets, ...manual];
 }
 
 export function rowResults(loads: readonly ProjectLoad[]): LoadRowResult[] {

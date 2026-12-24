@@ -2,7 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { DEVICE_LABELS, loadRow, roundTo, summarizeLoads, type LoadRowResult } from "@electricademy/calc";
+import { FINAL_PROJECT_TRACK, getTrack } from "@electricademy/content";
 import { buttonClass } from "@electricademy/ui";
+import { SheetTable } from "@/components/final-project/SheetTable";
+import { sheetProgress, sheetRows } from "@/lib/projectSheets";
+import { unitSheets } from "@/lib/sheetDefs";
 import { Ltr } from "@/components/final-project/fields";
 import { num, plain } from "@/components/final-project/format";
 import { PrintButton } from "@/components/final-project/PrintButton";
@@ -53,7 +57,7 @@ export default async function PrintProjectPage() {
       </div>
 
       <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold">טבלת העומסים וכרטיסי המעגל</h1>
+        <h1 className="text-2xl font-extrabold">תיק הפרויקט</h1>
         <p className="text-slate-700 dark:text-slate-300 print:text-black">
           {user.name ? `${user.name} · ` : ""}הופק מתיק הפרויקט ב-{formatDate(new Date())}
         </p>
@@ -216,6 +220,24 @@ export default async function PrintProjectPage() {
           })}
         </section>
       )}
+
+      {getTrack(FINAL_PROJECT_TRACK)!.modules.map((module) => {
+        const sheets = unitSheets(module.slug).filter((def) => sheetProgress(def, data).started > 0);
+        if (sheets.length === 0) return null;
+        return (
+          <section key={module.slug} className="space-y-3">
+            <h2 className="text-lg font-bold">
+              יחידה {module.label}: {module.title}
+            </h2>
+            {sheets.map((def) => (
+              <div key={def.id} className="space-y-1">
+                <h3 className="font-bold">{def.title}</h3>
+                <SheetTable def={def} rows={sheetRows(data, def.id)} file={data} label={def.title} print />
+              </div>
+            ))}
+          </section>
+        );
+      })}
     </div>
   );
 }

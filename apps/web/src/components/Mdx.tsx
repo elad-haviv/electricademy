@@ -12,6 +12,10 @@ import { FindMistake, Predict, Quiz } from "./final-project/Practice";
 import { ProjectCircuitCard } from "./final-project/CircuitCard";
 import { ProjectLoadTable } from "./final-project/LoadTable";
 import { LoadsChecklist, LoadsExaminerQuestion } from "./final-project/Project";
+import { ProjectSheet } from "./final-project/ProjectSheet";
+import { SheetExample } from "./final-project/SheetExample";
+import { ConsistencyReport, ExaminerQuestions, UnitChecklist } from "./final-project/SheetUnit";
+import { FaultPath, LadderDiagram, LightingLayout, SelectivityCurves } from "./final-project/Diagrams";
 import { InterpretationQuote, RegQuote } from "./final-project/RegQuote";
 
 const components = {
@@ -43,6 +47,15 @@ const components = {
   ProjectCircuitCard,
   LoadsExaminerQuestion,
   LoadsChecklist,
+  ProjectSheet,
+  SheetExample,
+  UnitChecklist,
+  ExaminerQuestions,
+  ConsistencyReport,
+  LightingLayout,
+  FaultPath,
+  SelectivityCurves,
+  LadderDiagram,
 };
 
 /** Renders trusted MDX from the /content directory (not user input). */

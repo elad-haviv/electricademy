@@ -139,7 +139,7 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "לא נשמר על ידי האתר",
   },
   {
-    name: "fp-checklist-loads, fp-tasks-loads, fp-tasks-single-line, fp-tasks-circuit-card, fp-examiner-loads",
+    name: "fp-checklist-*, fp-tasks-*, fp-examiner-*",
     kind: "localStorage",
     category: "necessary",
     party: "first",

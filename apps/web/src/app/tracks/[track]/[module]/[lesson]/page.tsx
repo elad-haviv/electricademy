@@ -13,6 +13,7 @@ import { LessonCompleteButton } from "@/components/forms";
 import { CourseShell, type ShellPlace } from "@/components/final-project/CourseShell";
 import { ProjectProvider } from "@/components/final-project/ProjectContext";
 import { LessonLead, UnitIntro } from "@/components/final-project/UnitIntro";
+import { unitSheets } from "@/lib/sheetDefs";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 
@@ -22,8 +23,13 @@ export const dynamic = "force-dynamic";
 /** The editor of each course unit: its MDX component, its place on the page, and the lesson that leads to it. */
 const UNIT_EDITORS: Record<string, { component: string; anchor: string; lesson: string; label: string }> = {
   loads: { component: "<ProjectLoadTable", anchor: "#load-table", lesson: "own-project", label: "לעריכה בטבלה" },
-  "circuit-card": { component: "<ProjectCircuitCard", anchor: "#circuit-card", lesson: "hard-case-voltage-drop", label: "לכרטיס המעגל" },
+  "circuit-card": { component: "<ProjectCircuitCard", anchor: "#circuit-card", lesson: "own-project", label: "לכרטיס המעגל" },
 };
+/** Every other unit is filled in through its worksheets, in the lesson about the learner's own project. */
+function unitEditor(unit: string) {
+  const [sheet] = unitSheets(unit);
+  return UNIT_EDITORS[unit] ?? (sheet ? { component: "<ProjectSheet", anchor: `#sheet-${sheet.id}`, lesson: "own-project", label: "לגיליון" } : undefined);
+}
 
 type Params = Promise<{ track: string; module: string; lesson: string }>;
 
@@ -171,7 +177,7 @@ export default async function LessonPage({ params }: { params: Params }) {
   );
   if (!inCourse) return <article className="mx-auto max-w-3xl">{content}</article>;
 
-  const editor = UNIT_EDITORS[module.slug];
+  const editor = unitEditor(module.slug);
   const onPage = editor ? lesson.body.includes(editor.component) : false;
   const place: ShellPlace = {
     trackHref: `/tracks/${track.slug}`,
