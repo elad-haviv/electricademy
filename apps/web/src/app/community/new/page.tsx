@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { allLessonPaths } from "@electricademy/content";
 import { Card } from "@electricademy/ui";
 import { NewThreadForm } from "@/components/forms";
 import { getSessionUser } from "@/lib/session";
+import { canViewLesson } from "@/lib/visibility";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export default async function NewThreadPage({ searchParams }: { searchParams: Pr
   const { lesson } = await searchParams;
   const user = await getSessionUser();
   if (!user) redirect(`/login?callbackUrl=${encodeURIComponent(`/community/new${lesson ? `?lesson=${lesson}` : ""}`)}`);
-  const lessonPath = lesson && allLessonPaths().includes(lesson) ? lesson : undefined;
+  const lessonPath = lesson && (await canViewLesson(lesson)) ? lesson : undefined;
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="mb-6 text-3xl font-extrabold">דיון חדש</h1>

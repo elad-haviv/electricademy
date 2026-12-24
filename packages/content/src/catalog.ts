@@ -2,12 +2,20 @@
  * The learning catalog: tracks → modules → lessons.
  * Lesson bodies live in /content/lessons/<track>/<module>/<lesson>.mdx.
  * A lesson listed here without an MDX file is shown as "coming soon".
+ * A track is shown to everyone only with `public: true`; a new one starts without it.
  */
+import { isPublic, type Publishable } from "./visibility";
+
 export type Tier = "free" | "pro";
 
 export interface LessonRef {
   slug: string;
   title: string;
+  /**
+   * false = written, but only admins see it; visitors see "coming soon", as for a lesson with no file.
+   * Left out = public whenever the track is.
+   */
+  public?: false;
 }
 
 export interface Module {
@@ -15,6 +23,8 @@ export interface Module {
   title: string;
   description: string;
   lessons: LessonRef[];
+  /** false = the whole unit is held back, like `public` of a lesson. */
+  public?: false;
   /** Shown instead of the running number, e.g. "0" for an opening unit or "א" for an extension unit. */
   label?: string;
   /** In a paid track: open to every signed-in user. */
@@ -26,7 +36,7 @@ export interface Module {
 /** Gated features a lesson can require; the rules live in @electricademy/auth (FEATURE_RULES). */
 export type LessonFeature = "lessons.basic" | "lessons.advanced" | "final_project" | "final_project.preview";
 
-export interface Track {
+export interface Track extends Publishable {
   slug: string;
   title: string;
   audience: string;
@@ -105,6 +115,7 @@ export const FINAL_PROJECT_TRACK = "final-project";
 export const TRACKS: Track[] = [
   {
     slug: "basics",
+    public: true,
     title: "יסודות החשמל",
     audience: "מתחילים מאפס",
     description: "מתח, זרם, התנגדות והספק. כל מה שצריך כדי להתחיל, בלי ידע קודם.",
@@ -137,6 +148,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "bagrut",
+    public: true,
     title: "בגרות בחשמל",
     audience: "תלמידי מגמת חשמל",
     description: "הכנה לבחינות הבגרות של משרד החינוך במגמת הנדסת חשמל.",
@@ -157,6 +169,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "technician",
+    public: true,
     title: "טכנאי והנדסאי חשמל",
     audience: "סטודנטים במכללות (מה\"ט)",
     description: "מכונות חשמל, מערכות הספק, אלקטרוניקת הספק ומתקנים, לפי תכניות מה\"ט.",
@@ -177,6 +190,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: FINAL_PROJECT_TRACK,
+    public: true,
     title: "פרויקט גמר להנדסאי חשמל",
     audience: "סטודנטים להנדסאי חשמל שעובדים על פרויקט הגמר",
     description: "מתכננים מפעל שלם שלב אחרי שלב, ובכל יחידה ממלאים פרק אחד בספר הפרויקט שלך. הקורס בבנייה: יחידה 1 מלאה, ויש שיעורים ראשונים ביחידות 5 ו-7.",
@@ -188,6 +202,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "academic",
+    public: true,
     title: "הנדסת חשמל (תואר)",
     audience: "סטודנטים לתואר ראשון",
     description: "ניתוח מערכות הספק, יציבות, זרמי קצר ובקרה, ברמה האקדמית.",
@@ -208,6 +223,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "licensing",
+    public: true,
     title: "בחינות רישוי חשמלאים",
     audience: "חשמלאי מעשי, מוסמך, הנדסאי ומהנדס",
     description: "תקנות החשמל, הגנות, הארקות ומתקנים, לקראת בחינות הרישוי.",
@@ -228,6 +244,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "professionals",
+    public: true,
     title: "אנשי מקצוע",
     audience: "חשמלאים בשטח, מתכננים ומהנדסים",
     description: "חישובים, תקנות, חידושים ונישות: מתח גבוה, גנרטורים, אנרגיה מתחדשת ועוד.",
@@ -256,6 +273,11 @@ export function getModule(trackSlug: string, moduleSlug: string): { track: Track
   const track = getTrack(trackSlug);
   const module = track?.modules.find((m) => m.slug === moduleSlug);
   return track && module ? { track, module } : undefined;
+}
+
+/** Is the lesson open to visitors? Its track must be public, and neither the module nor the lesson held back. */
+export function isLessonPublic(track: Track, module: Module, lesson: LessonRef): boolean {
+  return isPublic(track) && module.public !== false && lesson.public !== false;
 }
 
 /** The feature a user needs for the lessons of a module: by the track's own feature or tier, with open preview modules. */

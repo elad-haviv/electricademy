@@ -11,6 +11,8 @@ import {
   legislationHasQuote,
   extractInterpretationQuotes,
   interpretationHasQuote,
+  isLessonPublic,
+  isPublic,
   legislationTitle,
   listArticles,
   requiredFeature,
@@ -25,6 +27,29 @@ describe("catalog", () => {
   it("uses url-safe slugs", () => {
     for (const p of allLessonPaths()) expect(p).toMatch(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/);
     expect(TRACKS.length).toBeGreaterThan(0);
+  });
+});
+
+describe("public or not", () => {
+  it("publishes only on an explicit true", () => {
+    expect(isPublic({ public: true })).toBe(true);
+    expect(isPublic({ public: false })).toBe(false);
+    expect(isPublic({})).toBe(false);
+    expect(isPublic({ public: "true" as unknown as boolean })).toBe(false);
+  });
+  it("holds back one lesson, one unit or a whole track", () => {
+    const track = getTrack("basics")!;
+    const unit = track.modules[0]!;
+    const lesson = unit.lessons[0]!;
+    expect(isLessonPublic(track, unit, lesson)).toBe(true);
+    expect(isLessonPublic(track, unit, { ...lesson, public: false })).toBe(false);
+    expect(isLessonPublic(track, { ...unit, public: false }, lesson)).toBe(false);
+    expect(isLessonPublic({ ...track, public: undefined }, unit, lesson)).toBe(false);
+  });
+  it("carries the flag from an article's frontmatter to the list and the article", () => {
+    const listed = listArticles().find((a) => a.slug === "why-power-factor-matters")!;
+    expect(isPublic(listed)).toBe(true);
+    expect(isPublic(getArticle(listed.slug)!.meta)).toBe(true);
   });
 });
 

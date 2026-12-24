@@ -19,10 +19,26 @@ Workspace packages ship TypeScript source. `apps/web` compiles them through `tra
 ## Content
 - The **catalog** (tracks, modules and lesson titles) is in `packages/content/src/catalog.ts`. It is versioned with the code, so slugs are type-checked and stable.
 - **Lesson bodies** are in `content/lessons/<track>/<module>/<lesson>.mdx`. A lesson listed in the catalog without a file is shown as "coming soon".
-- **Articles** are in `content/articles/<slug>.mdx`, with frontmatter `title`, `summary`, `date`, `author` and `category`.
+- **Articles** are in `content/articles/<slug>.mdx`, with frontmatter `title`, `summary`, `date`, `author`, `category` and `public`.
 - MDX is rendered with `next-mdx-remote/rsc`, plus `remark-math`, `rehype-katex` and `remark-gfm`. MDX components available in content: `<Callout type="tip|note|warning">`, `<MiniQuiz question choices answer explanation />` and `<VoltageDropDemo />`.
 - The content is trusted (it comes from the repo), so JSX expressions are allowed (`blockJS: false`). Dangerous JS is still blocked. **Never render user-generated content through MDX.**
 - Later, if non-developers need to author content, move the catalog and lessons to the DB or a headless CMS, keeping the same slugs.
+
+### Public or not
+Every track, course and article carries a flag. **Only an explicit `public: true` shows it to everyone**; without the flag (the state every new one starts in) only admins see it, marked "לא ציבורי". For anyone else it does not exist: it is left out of every list and of the RSS feed, and its address, its lessons, its course-app files and its progress API answer 404.
+
+| What | Where the flag is |
+| --- | --- |
+| Track | `public` in `packages/content/src/catalog.ts` |
+| Course under `/courses` | `public` in `apps/web/src/lib/courses/index.ts` |
+| New unit or lesson inside a public track | `public: false` on the module or on the lesson in `catalog.ts` |
+| Article | `public` in the frontmatter of `content/articles/<slug>.mdx` |
+
+- **Units and lessons** work the other way round: they are public with their track unless marked `public: false`. To visitors a held-back lesson looks like one that is not written yet ("בקרוב", and no content at its address), so its title in the catalog is visible; admins read it, marked. Remove the line to publish.
+- **The check:** `lib/visibility.ts` (`visibleTo` for lists, `canView` for one item, `canViewLesson` for a lesson path). A new page that shows a track, a course or an article must go through it, in `generateMetadata` too: the title gives a hidden course away. `getCourseAccess(course)` already includes it.
+- **The mark:** `<HiddenBadge item={…} />`, which renders nothing for public content.
+- **Admins** are accounts with `role = 'admin'` in the user table: `node db/access.mjs admin <email>`, back with `member <email>` (see "Payments" for how to run it). The role is about seeing; what needs Pro still needs Pro.
+- **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The short introductions of the final-project units (`lib/finalProjectUnits.ts`) are part of the page's JavaScript, held back or not. `/my-project` stays open if that track is hidden, so learners keep their own work. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
 
 ## Data (Postgres + Drizzle)
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).
@@ -50,7 +66,7 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 2. Add `/api/payments/webhook` to verify the signature and upsert `subscription` and `entitlement`.
 3. Swap the provider in `startCheckout`.
 
-**Pro without a payment** (the owner, testers, guests) is an ordinary `subscription` row with provider `manual`, written straight to the database by a small command line, `packages/db/src/access.ts`: `access list`, `access pro <email>`, `access revoke <email>`. In production it is bundled into the web image as `db/access.mjs`; run `node db/access.mjs pro <email>` inside the web container (a Coolify scheduled task executed once, or the container's terminal). Locally: `pnpm --filter @electricademy/db access pro <email>`. The account must exist, so the person signs in once first. Nothing about it lives in the code or in the environment, and paid rows are never touched.
+**Pro without a payment** (the owner, testers, guests) is an ordinary `subscription` row with provider `manual`, written straight to the database by a small command line, `packages/db/src/access.ts`: `access list`, `access pro <email>`, `access revoke <email>` (and `access admin|member <email>` for the site's admins). In production it is bundled into the web image as `db/access.mjs`; run `node db/access.mjs pro <email>` inside the web container (a Coolify scheduled task executed once, or the container's terminal). Locally: `pnpm --filter @electricademy/db access pro <email>`. The account must exist, so the person signs in once first. Nothing about it lives in the code or in the environment, and paid rows are never touched.
 
 ## Simulators
 - The existing simulators stay **standalone in their own repos** and are deployed separately (hv-edu: Vite + three.js; genset-edu: Next 14 + R3F; agl-edu and protect-edu: static HTML).

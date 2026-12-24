@@ -6,15 +6,21 @@ import { PageBanner } from "@/components/PageBanner";
 import { TRACKS } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { COURSES } from "@/lib/courses";
+import { HiddenBadge } from "@/components/HiddenBadge";
+import { visibleTo } from "@/lib/visibility";
+
+// Admins also see what is not public yet, so the page depends on who is asking.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "מסלולי לימוד" };
 
-export default function TracksPage() {
+export default async function TracksPage() {
+  const [tracks, courses] = await Promise.all([visibleTo(TRACKS), visibleTo(COURSES)]);
   return (
     <>
       <PageBanner title="מסלולי לימוד" subtitle="From Zero to Hero: מהיסודות ועד מערכות הספק ובחינות רישוי." image="/images/tracks/academic.webp" />
       <ol className="space-y-4">
-        {TRACKS.map((t, i) => (
+        {tracks.map((t, i) => (
           <li key={t.slug}>
             <Link href={`/tracks/${t.slug}`}>
               <Card className="flex items-start gap-4 transition hover:ring-brand-400">
@@ -26,6 +32,7 @@ export default function TracksPage() {
                     <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">שלב {i + 1}</span>
                     <h2 className="text-lg font-bold">{t.title}</h2>
                     {t.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
+                    <HiddenBadge item={t} />
                   </div>
                   <p className="text-sm text-slate-600 dark:text-slate-400">{t.description}</p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -42,7 +49,7 @@ export default function TracksPage() {
           <h2 className="text-2xl font-black">קורסים</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">קורסים שלמים ועצמאיים, מהפרק הראשון ועד מבחן גמר.</p>
         </div>
-        {COURSES.map((c) => (
+        {courses.map((c) => (
           <CourseCard key={c.slug} course={c} />
         ))}
       </section>

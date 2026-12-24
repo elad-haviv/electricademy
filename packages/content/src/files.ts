@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import type { Publishable } from "./visibility";
 
 /** Locates the /content directory: CONTENT_DIR, or the nearest ancestor containing it. */
 export function contentRoot(): string {
@@ -62,7 +63,8 @@ export const ARTICLE_CATEGORIES: Record<ArticleCategory, string> = {
   news: "חדשות",
 };
 
-export interface ArticleFrontmatter {
+/** An article is shown to everyone only with `public: true` in its frontmatter. */
+export interface ArticleFrontmatter extends Publishable {
   title: string;
   summary: string;
   date: string;

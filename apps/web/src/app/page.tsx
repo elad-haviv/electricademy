@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Users } from "lucide-react";
-import { listArticles, TRACKS } from "@electricademy/content";
+import { listArticles, TRACKS, type Track } from "@electricademy/content";
 import { formatDate } from "@/lib/labels";
+import { visibleTo } from "@/lib/visibility";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { BlueGridWidget } from "@/components/home/BlueGridWidget";
 import { LabShowcase } from "@/components/home/LabShowcase";
 import { TrackGrid, type TrackCardData } from "@/components/home/TrackGrid";
@@ -10,8 +12,12 @@ import { showcaseSamples } from "@/lib/licenseExam";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { COURSES } from "@/lib/courses";
 
-const TRACK_CARDS: TrackCardData[] = TRACKS.map((t) => ({
+// Admins also see what is not public yet, so the page depends on who is asking.
+export const dynamic = "force-dynamic";
+
+const trackCard = (t: Track): TrackCardData => ({
   slug: t.slug,
+  public: t.public,
   title: t.title,
   audience: t.audience,
   description: t.description,
@@ -20,10 +26,11 @@ const TRACK_CARDS: TrackCardData[] = TRACKS.map((t) => ({
   topics: t.modules.flatMap((m) => m.lessons.map((l) => l.title)).slice(0, 3),
   moduleCount: t.modules.length,
   lessonCount: t.modules.reduce((n, m) => n + m.lessons.length, 0),
-}));
+});
 
-export default function HomePage() {
-  const articles = listArticles().slice(0, 2);
+export default async function HomePage() {
+  const [tracks, courses, allArticles] = await Promise.all([visibleTo(TRACKS), visibleTo(COURSES), visibleTo(listArticles())]);
+  const articles = allArticles.slice(0, 2);
   return (
     <div className="space-y-16 lg:space-y-20">
       <section className="on-dark relative isolate overflow-hidden rounded-3xl bg-brand-950 px-5 py-10 text-white sm:px-10 sm:py-14 lg:py-16">
@@ -68,7 +75,7 @@ export default function HomePage() {
               </Link>
             </div>
             <div className="grid grid-cols-3 gap-3 border-t border-white/15 pt-5">
-              <Metric value={`${TRACKS.length} מסלולים`} label="ממתחילים ועד מהנדסים" />
+              <Metric value={`${tracks.length} מסלולים`} label="ממתחילים ועד מהנדסים" />
               <Metric value="22/0.4kV" label="סימולציות חיות" tone="text-sky-300" ltr />
               <Metric value="תשי״ד-1954" label="לפי חוק החשמל ותקנותיו" tone="text-spark-300" />
             </div>
@@ -80,15 +87,17 @@ export default function HomePage() {
       </section>
 
       <section id="tracks" className="scroll-mt-20">
-        <TrackGrid tracks={TRACK_CARDS} />
+        <TrackGrid tracks={tracks.map(trackCard)} />
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-2xl font-black sm:text-3xl">קורסים שלמים</h2>
-        {COURSES.map((c) => (
-          <CourseCard key={c.slug} course={c} />
-        ))}
-      </section>
+      {courses.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-2xl font-black sm:text-3xl">קורסים שלמים</h2>
+          {courses.map((c) => (
+            <CourseCard key={c.slug} course={c} />
+          ))}
+        </section>
+      )}
 
       <LabShowcase licensing={showcaseSamples()} />
 
@@ -116,6 +125,7 @@ export default function HomePage() {
                 <time dateTime={a.date}>{formatDate(a.date)}</time>
                 <span aria-hidden>·</span>
                 <span>{a.author}</span>
+                <HiddenBadge item={a} />
               </p>
               <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300">{a.title}</h3>
               <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{a.summary}</p>

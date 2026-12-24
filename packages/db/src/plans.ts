@@ -54,6 +54,18 @@ export async function revokePro(db: Db, email: string): Promise<number | null> {
   });
 }
 
+/** Makes the account an admin of the site, or an ordinary member again. false: there is no such account. */
+export async function setRole(db: Db, email: string, role: "admin" | "member"): Promise<boolean> {
+  const user = await findUser(db, email);
+  if (!user) return false;
+  await db.update(users).set({ role }).where(eq(users.id, user.id));
+  return true;
+}
+
+export async function listAdmins(db: Db) {
+  return db.select({ email: users.email }).from(users).where(eq(users.role, "admin"));
+}
+
 /** Every subscription that gives its account a plan right now, paid or by hand. */
 export async function listActivePlans(db: Db) {
   return db
