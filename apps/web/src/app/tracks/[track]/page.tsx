@@ -48,6 +48,8 @@ interface ModuleView {
   locked: boolean;
   /** Open to every signed-in user inside a paid track. */
   preview: boolean;
+  /** The whole unit is held back from visitors. */
+  heldBack: boolean;
 }
 
 /** Joins the catalog with what's written on disk and what this user has finished. */
@@ -86,6 +88,7 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
       label: m.label ?? String(mi + 1),
       locked: !canOpen(m),
       preview: Boolean(m.preview),
+      heldBack: admin && m.public === false,
     };
   });
   const total = modules.reduce((n, m) => n + m.lessons.length, 0);
@@ -332,7 +335,7 @@ function ModuleCard({
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="font-bold">
-            {unit ? "יחידה" : "מודול"} {m.label}: {m.title}
+            {unit ? "יחידה" : "מודול"} {m.label}: {m.title} {m.heldBack && <HiddenBadge item={{ public: false }} />}
           </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {m.lessons.length} שיעורים{m.minutes > 0 && ` · ${formatDuration(m.minutes)}`}

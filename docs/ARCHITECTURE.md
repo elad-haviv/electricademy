@@ -38,7 +38,7 @@ Every track, course and article carries a flag. **Only an explicit `public: true
 - **The check:** `lib/visibility.ts` (`visibleTo` for lists, `canView` for one item, `canViewLesson` for a lesson path). A new page that shows a track, a course or an article must go through it, in `generateMetadata` too: the title gives a hidden course away. `getCourseAccess(course)` already includes it.
 - **The mark:** `<HiddenBadge item={…} />`, which renders nothing for public content.
 - **Admins** are accounts with `role = 'admin'` in the user table: `node db/access.mjs admin <email>`, back with `member <email>` (see "Payments" for how to run it). The role is about seeing; what needs Pro still needs Pro.
-- **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
+- **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The short introductions of the final-project units (`lib/finalProjectUnits.ts`) are part of the page's JavaScript, held back or not. `/my-project` stays open if that track is hidden, so learners keep their own work. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
 
 ## Data (Postgres + Drizzle)
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).

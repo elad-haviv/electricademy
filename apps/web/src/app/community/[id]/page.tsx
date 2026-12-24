@@ -7,6 +7,7 @@ import { getDb, posts, threads, users } from "@electricademy/db";
 import { ReplyForm } from "@/components/forms";
 import { COMMUNITY_TAGS, formatDate } from "@/lib/labels";
 import { getSessionUser } from "@/lib/session";
+import { canViewLesson } from "@/lib/visibility";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
@@ -47,6 +48,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   ]);
 
   const t = thread.thread;
+  const lessonPath = t.lessonPath && (await canViewLesson(t.lessonPath)) ? t.lessonPath : null;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <Link href="/community" className="text-sm text-brand-700 dark:text-brand-300">
@@ -56,8 +58,8 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <Badge>{COMMUNITY_TAGS[t.tag] ?? t.tag}</Badge>
           {thread.author ?? "משתמש"} · {formatDate(t.createdAt)}
-          {t.lessonPath && (
-            <Link href={`/tracks/${t.lessonPath}`} className="text-brand-700 dark:text-brand-300">
+          {lessonPath && (
+            <Link href={`/tracks/${lessonPath}`} className="text-brand-700 dark:text-brand-300">
               📚 לשיעור
             </Link>
           )}

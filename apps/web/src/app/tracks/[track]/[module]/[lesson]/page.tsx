@@ -109,7 +109,7 @@ export default async function LessonPage({ params }: { params: Params }) {
           / {module.title}
         </nav>
       )}
-      {lesson && !isLessonPublic(track, module, ref) && (
+      {admin && !isLessonPublic(track, module, ref) && (
         <div className="mt-3">
           <HiddenBadge item={{ public: false }} />
         </div>

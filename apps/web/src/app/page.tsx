@@ -90,12 +90,14 @@ export default async function HomePage() {
         <TrackGrid tracks={tracks.map(trackCard)} />
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-2xl font-black sm:text-3xl">קורסים שלמים</h2>
-        {courses.map((c) => (
-          <CourseCard key={c.slug} course={c} />
-        ))}
-      </section>
+      {courses.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-2xl font-black sm:text-3xl">קורסים שלמים</h2>
+          {courses.map((c) => (
+            <CourseCard key={c.slug} course={c} />
+          ))}
+        </section>
+      )}
 
       <LabShowcase licensing={showcaseSamples()} />
 
