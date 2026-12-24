@@ -7,18 +7,18 @@ import { headers } from "next/headers";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { can, stubPaymentProvider } from "@electricademy/auth";
-import { allLessonPaths } from "@electricademy/content";
 import { getDb, lessonProgress, posts, threads, users, waitlist } from "@electricademy/db";
 import { signIn, signOut } from "@/auth";
 import { COMMUNITY_TAGS } from "./labels";
 import { getCurrentAccess, getSessionUser } from "./session";
+import { canViewLesson } from "./visibility";
 
 const LESSON_XP = 10;
 
 export async function toggleLessonComplete(lessonPath: string, completed: boolean) {
   const user = await getSessionUser();
   if (!user) redirect(`/login?callbackUrl=/tracks/${lessonPath}`);
-  if (!allLessonPaths().includes(lessonPath)) throw new Error("Unknown lesson");
+  if (!(await canViewLesson(lessonPath))) throw new Error("Unknown lesson");
   const db = getDb();
   if (completed) {
     const inserted = await db
@@ -63,7 +63,7 @@ export async function createThread(_: FormState, formData: FormData): Promise<Fo
     lessonPath: formData.get("lessonPath") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "קלט לא תקין" };
-  const lessonPath = parsed.data.lessonPath && allLessonPaths().includes(parsed.data.lessonPath) ? parsed.data.lessonPath : null;
+  const lessonPath = parsed.data.lessonPath && (await canViewLesson(parsed.data.lessonPath)) ? parsed.data.lessonPath : null;
 
   const [thread] = await getDb()
     .insert(threads)

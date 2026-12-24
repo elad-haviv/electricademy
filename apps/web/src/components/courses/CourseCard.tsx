@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Badge, Card } from "@electricademy/ui";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import type { MAINTENANCE_COURSE } from "@/lib/courses";
 
 export function CourseCard({ course }: { course: typeof MAINTENANCE_COURSE }) {
@@ -14,6 +15,7 @@ export function CourseCard({ course }: { course: typeof MAINTENANCE_COURSE }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-bold">{course.title}</h3>
             <Badge tone="pro">Pro</Badge>
+            <HiddenBadge item={course} />
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-400">{course.description}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">

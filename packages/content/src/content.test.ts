@@ -11,6 +11,7 @@ import {
   legislationHasQuote,
   extractInterpretationQuotes,
   interpretationHasQuote,
+  isPublic,
   legislationTitle,
   listArticles,
   requiredFeature,
@@ -25,6 +26,20 @@ describe("catalog", () => {
   it("uses url-safe slugs", () => {
     for (const p of allLessonPaths()) expect(p).toMatch(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/);
     expect(TRACKS.length).toBeGreaterThan(0);
+  });
+});
+
+describe("public or not", () => {
+  it("publishes only on an explicit true", () => {
+    expect(isPublic({ public: true })).toBe(true);
+    expect(isPublic({ public: false })).toBe(false);
+    expect(isPublic({})).toBe(false);
+    expect(isPublic({ public: "true" as unknown as boolean })).toBe(false);
+  });
+  it("carries the flag from an article's frontmatter to the list and the article", () => {
+    const listed = listArticles().find((a) => a.slug === "why-power-factor-matters")!;
+    expect(isPublic(listed)).toBe(true);
+    expect(isPublic(getArticle(listed.slug)!.meta)).toBe(true);
   });
 });
 

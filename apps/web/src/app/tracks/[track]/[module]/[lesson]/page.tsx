@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, eq, inArray } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { FINAL_PROJECT_TRACK, getLesson, getModule, lessonPath, requiredFeature } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK, getLesson, getModule, getTrack, isPublic, lessonPath, requiredFeature } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx } from "@/components/Mdx";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
@@ -15,6 +16,7 @@ import { ProjectProvider } from "@/components/final-project/ProjectContext";
 import { LessonLead, UnitIntro } from "@/components/final-project/UnitIntro";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
+import { canView } from "@/lib/visibility";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
@@ -29,6 +31,8 @@ type Params = Promise<{ track: string; module: string; lesson: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const p = await params;
+  const track = getTrack(p.track);
+  if (!track || !(await canView(track))) return {};
   const lesson = getLesson(p.track, p.module, p.lesson);
   return { title: lesson?.frontmatter.title, description: lesson?.frontmatter.summary };
 }
@@ -37,7 +41,7 @@ export default async function LessonPage({ params }: { params: Params }) {
   const p = await params;
   const found = getModule(p.track, p.module);
   const ref = found?.module.lessons.find((l) => l.slug === p.lesson);
-  if (!found || !ref) notFound();
+  if (!found || !ref || !(await canView(found.track))) notFound();
   const { track, module } = found;
 
   const [user, access] = await Promise.all([getSessionUser(), getCurrentAccess()]);
@@ -101,6 +105,11 @@ export default async function LessonPage({ params }: { params: Params }) {
           </Link>{" "}
           / {module.title}
         </nav>
+      )}
+      {!isPublic(track) && (
+        <div className="mt-3">
+          <HiddenBadge item={track} />
+        </div>
       )}
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{lesson?.frontmatter.title ?? ref.title}</h1>
       {lesson && (

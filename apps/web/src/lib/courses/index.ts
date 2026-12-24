@@ -10,6 +10,8 @@ export const COURSE_FEATURE: Feature = "lessons.advanced";
  */
 export const MAINTENANCE_COURSE = {
   slug: "building-maintenance",
+  /** true = shown to everyone; false = only admins see it (lib/visibility.ts). A new course starts with false. */
+  public: true as boolean,
   title: "ניהול אחזקת מבנים",
   audience: "מנהלי אחזקה ואחראי מבנים",
   description:

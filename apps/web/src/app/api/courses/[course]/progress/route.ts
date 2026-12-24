@@ -20,7 +20,8 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
 async function learner(slug: string) {
   const course = findCourse(slug);
   if (!course) return { error: fail(404, "אין קורס כזה.") };
-  const access = await getCourseAccess();
+  const access = await getCourseAccess(course);
+  if (access.status === "hidden") return { error: fail(404, "אין קורס כזה.") };
   if (access.status === "anonymous") return { error: fail(401, "צריך להתחבר כדי לשמור התקדמות.") };
   if (access.status === "locked") return { error: fail(403, "הקורס פתוח למנויי Pro.") };
   return { course, user: access.user };

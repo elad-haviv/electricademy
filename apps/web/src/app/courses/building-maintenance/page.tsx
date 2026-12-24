@@ -1,17 +1,22 @@
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { CourseProgressConsent } from "@/components/courses/CourseProgressConsent";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { PageBanner } from "@/components/PageBanner";
 import { Paywall } from "@/components/Paywall";
 import { MAINTENANCE_COURSE as course } from "@/lib/courses";
 import { getCourseAccess } from "@/lib/courses/access";
 import { summarize } from "@/lib/courses/progress";
 import { loadProgress } from "@/lib/courses/progressStore";
+import { canView } from "@/lib/visibility";
 
 // Depends on who is signed in: subscribers get the links into the course and their own progress.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: course.title, description: course.description };
+export async function generateMetadata(): Promise<Metadata> {
+  return (await canView(course)) ? { title: course.title, description: course.description } : {};
+}
 
 const FACTS = [
   [String(course.chapters.length), "פרקים"],
@@ -21,7 +26,8 @@ const FACTS = [
 ] as const;
 
 export default async function MaintenanceCoursePage() {
-  const access = await getCourseAccess();
+  const access = await getCourseAccess(course);
+  if (access.status === "hidden") notFound();
   // null = the course is closed to this visitor
   const progress = access.status === "ok" ? summarize(await loadProgress(access.user.id, course.slug), course) : null;
   const status = new Map(progress?.chapters.map((c) => [c.id, c]));
@@ -33,8 +39,9 @@ export default async function MaintenanceCoursePage() {
         subtitle={course.description}
         image={course.image}
         eyebrow={
-          <div>
+          <div className="flex gap-2">
             <Badge tone="pro">Pro</Badge>
+            <HiddenBadge item={course} />
           </div>
         }
       >

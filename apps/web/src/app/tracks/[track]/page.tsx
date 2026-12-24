@@ -9,14 +9,17 @@ import { getDb, lessonProgress } from "@electricademy/db";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
+import { canView } from "@/lib/visibility";
 
 // Per-user progress is read on every request.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ track: string }> }): Promise<Metadata> {
   const track = getTrack((await params).track);
-  return { title: track?.title, description: track?.description };
+  if (!track || !(await canView(track))) return {};
+  return { title: track.title, description: track.description };
 }
 
 type LessonState = "done" | "next" | "open" | "soon";
@@ -95,7 +98,7 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
 
 export default async function TrackPage({ params }: { params: Promise<{ track: string }> }) {
   const track = getTrack((await params).track);
-  if (!track) notFound();
+  if (!track || !(await canView(track))) notFound();
 
   const [user, access] = await Promise.all([getSessionUser(), getCurrentAccess()]);
   const done = new Set<string>();
@@ -137,6 +140,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
           <span className="flex items-center gap-2 text-sm text-brand-200">
             {track.audience}
             {course ? <Badge tone="pro">קורס בתשלום</Badge> : track.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
+            <HiddenBadge item={track} />
           </span>
         }
       >
