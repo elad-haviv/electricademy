@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@electricademy/ui";
 import { createPost, createThread, joinWaitlist, toggleLessonComplete, type FormState } from "@/lib/actions";
 import { COMMUNITY_TAGS } from "@/lib/labels";
@@ -91,6 +92,26 @@ export function LessonCompleteButton({ lessonPath, completed }: { lessonPath: st
       onClick={() => startTransition(() => toggleLessonComplete(lessonPath, !completed))}
     >
       {completed ? "✓ השיעור הושלם (לביטול)" : "סימון השיעור כהושלם"}
+    </Button>
+  );
+}
+
+/** Marks the lesson as finished and opens the next one, in one press. */
+export function CompleteAndNextButton({ lessonPath, href, label }: { lessonPath: string; href: string; label: string }) {
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  return (
+    <Button
+      disabled={pending}
+      className="min-h-12 text-base"
+      onClick={() =>
+        startTransition(async () => {
+          await toggleLessonComplete(lessonPath, true);
+          router.push(href);
+        })
+      }
+    >
+      {label} ←
     </Button>
   );
 }

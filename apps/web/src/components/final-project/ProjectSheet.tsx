@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { buttonClass, cn } from "@electricademy/ui";
 import type { ProjectFileData } from "@/lib/projectFile";
-import { evaluateRow, fieldError, isEmptyRow, MAX_SHEET_ROWS, missingFields, newRow, sheetRows, type SheetDef, type SheetField, type SheetRow } from "@/lib/projectSheets";
+import { evaluateRow, sheetNumber, fieldError, isEmptyRow, MAX_SHEET_ROWS, missingFields, missingForResult, newRow, sheetRows, wrongFields, type SheetDef, type SheetField, type SheetResult, type SheetRow } from "@/lib/projectSheets";
 import { sheetDef } from "@/lib/sheetDefs";
 import { Figure, isolate, Ltr, SelectField, TextField } from "./fields";
 import { Mixed } from "./Mixed";
 import { useProject, useProjectStore } from "./ProjectContext";
 import { shownValue, Verdict } from "./SheetTable";
+import { useStored } from "./useStored";
 
 /** A worksheet of the learner's project file, filled in inside the lesson. It saves itself while they type. */
 export function ProjectSheet({ id }: { id: string }) {
@@ -22,7 +23,9 @@ export function ProjectSheet({ id }: { id: string }) {
   // A single form always has its one row on the page, stored or not.
   const rows = def.single && stored.length === 0 ? [newRow(def, [])] : stored;
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const [removed, setRemoved] = useState<{ row: SheetRow; at: number } | null>(null);
+  /** The rows as they were before a deletion or a clearing, for the undo button. */
+  const [undo, setUndo] = useState<{ rows: SheetRow[]; said: string } | null>(null);
+  const [solved, setSolved] = useStored<"" | "done">(`fp-ask-${id}`, "");
   const [note, setNote] = useState("");
   const root = useRef<HTMLElement>(null);
   const headingId = useId();
@@ -31,7 +34,12 @@ export function ProjectSheet({ id }: { id: string }) {
     setNote("");
     store.setSheet(id, { rows: next });
   };
-  const setValue = (row: SheetRow, key: string, value: string) => save(rows.map((r) => (r.id === row.id ? { ...r, values: { ...r.values, [key]: value } } : r)));
+  // The first row that can be calculated asks the learner for one result before it shows them all.
+  const asking = def.ask && !solved ? rows.find((r) => evaluateRow(def, r, rows, file)?.outputs.some((o) => o.label === def.ask!.output)) : undefined;
+  const setValue = (row: SheetRow, key: string, value: string) => {
+    setUndo(null); // undoing now would throw away what was typed since
+    save(rows.map((r) => (r.id === row.id ? { ...r, values: { ...r.values, [key]: value } } : r)));
+  };
   const toggle = (rowId: string) =>
     setOpen((s) => {
       const next = new Set(s);
@@ -39,17 +47,24 @@ export function ProjectSheet({ id }: { id: string }) {
       return next;
     });
   const focusRow = (rowId: string) => setTimeout(() => root.current?.querySelector<HTMLElement>(`[data-sheet-row="${CSS.escape(rowId)}"] :is(input, select, textarea)`)?.focus(), 50);
+  // The button that was pressed is gone; without this the focus falls back to the top of the page.
+  const focusUndo = () => setTimeout(() => root.current?.querySelector<HTMLElement>("[data-undo]")?.focus(), 50);
   const add = (from?: SheetRow) => {
     const row = newRow(def, rows, from ? { ...from.values, ...("name" in from.values ? { name: `${from.values.name} (עותק)` } : {}) } : {});
-    setRemoved(null);
+    setUndo(null);
     save([...rows, row]);
     setOpen((s) => new Set(s).add(row.id));
     focusRow(row.id);
   };
   const remove = (row: SheetRow) => {
-    const at = rows.indexOf(row);
+    setUndo({ rows, said: `השורה "${row.values.name?.trim() || def.item}" נמחקה.` });
     save(rows.filter((r) => r !== row));
-    setRemoved({ row, at });
+    focusUndo();
+  };
+  const clear = () => {
+    setUndo({ rows, said: "הגיליון נוקה." });
+    save([]);
+    focusUndo();
   };
   const bring = () => {
     const found = def.suggest?.(file) ?? [];
@@ -117,10 +132,10 @@ export function ProjectSheet({ id }: { id: string }) {
       {def.single ? (
         <div data-sheet-row={rows[0]!.id} className="rounded-xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
           <Fields def={def} row={rows[0]!} rows={rows} onChange={setValue} />
-          <Results def={def} row={rows[0]!} rows={rows} file={file} />
+          <Results def={def} row={rows[0]!} rows={rows} file={file} asking={asking !== undefined} onSolved={() => setSolved("done")} />
         </div>
       ) : (
-        <ul className="!my-0 !list-none space-y-2 !ps-0">
+        <ul className="!my-0 grid !list-none gap-2 !ps-0">
           {rows.map((row, i) => {
             const isOpen = open.has(row.id);
             const missing = missingFields(def, row);
@@ -140,9 +155,11 @@ export function ProjectSheet({ id }: { id: string }) {
                       <span className="block text-sm text-slate-700 dark:text-slate-300">
                         {missing.length > 0 ? (
                           <>
-                            חסר: <Mixed text={missing.slice(0, 3).join(", ")} />
+                            {wrongFields(def, row).length > 0 ? "חסר או לתיקון" : "חסר"}: <Mixed text={missing.slice(0, 3).join(", ")} />
                             {missing.length > 3 && ` ועוד ${missing.length - 3}`}
                           </>
+                        ) : asking === row ? (
+                          "מלאה. פתחו וחשבו תוצאה אחת בעצמכם."
                         ) : (
                           <>
                             {result?.outputs.slice(0, 3).map((o) => (
@@ -161,7 +178,7 @@ export function ProjectSheet({ id }: { id: string }) {
                 {isOpen && (
                   <div className="border-t border-slate-200 p-4 dark:border-slate-800">
                     <Fields def={def} row={row} rows={rows} onChange={setValue} />
-                    <Results def={def} row={row} rows={rows} file={file} />
+                    <Results def={def} row={row} rows={rows} file={file} asking={asking === row} onSolved={() => setSolved("done")} />
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" disabled={rows.length >= MAX_SHEET_ROWS} onClick={() => add(row)} className={small}>
                         שכפול
@@ -178,24 +195,31 @@ export function ProjectSheet({ id }: { id: string }) {
         </ul>
       )}
 
-      {removed && (
+      {undo && (
         <p role="status" className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-          השורה &quot;{removed.row.values.name || def.item}&quot; נמחקה.
+          {undo.said}
           <button
             type="button"
+            data-undo
             onClick={() => {
-              save([...rows.slice(0, removed.at), removed.row, ...rows.slice(removed.at)]);
-              setRemoved(null);
+              save(undo.rows);
+              setUndo(null);
+              setTimeout(() => root.current?.querySelector<HTMLElement>("[data-sheet-row] :is(button, input, select)")?.focus(), 50);
             }}
             className="min-h-11 px-2 text-brand-700 underline dark:text-brand-300"
           >
-            ביטול המחיקה
+            ביטול
           </button>
         </p>
       )}
       {!def.single && (
-        <button type="button" disabled={rows.length >= MAX_SHEET_ROWS} onClick={() => add()} className={buttonClass(rows.length === 0 ? "primary" : "secondary", "min-h-11 w-full sm:w-auto")}>
+        <button type="button" disabled={rows.length >= MAX_SHEET_ROWS} onClick={() => add()} className={buttonClass(rows.length === 0 ? "primary" : "secondary", "mt-3 min-h-11 w-full sm:w-auto")}>
           + הוספת {def.item}
+        </button>
+      )}
+      {def.single && !isEmptyRow(def, rows[0]!) && (
+        <button type="button" onClick={clear} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-rose-800 dark:text-rose-200">
+          ניקוי הגיליון
         </button>
       )}
       {totals.length > 0 && (
@@ -264,7 +288,7 @@ function SheetInput({ field, value, others, onChange }: { field: SheetField; val
   const hint = field.hint && <Mixed text={field.hint} />;
   if (field.kind === "select" || field.kind === "row") {
     const options = field.kind === "row" ? [{ value: "", label: "הלוח הראשי" }, ...others.map((o) => ({ value: o, label: o }))] : (field.options ?? []).map((o) => ({ value: o.value, label: /^[\d.]/.test(o.label) ? isolate(o.label) : o.label }));
-    return <SelectField label={label} value={field.kind === "row" ? value : value || null} options={options} onChange={onChange} hint={hint} />;
+    return <SelectField label={label} value={field.kind === "row" ? value : value || null} options={options} onChange={onChange} onClear={field.kind === "row" ? undefined : () => onChange("")} hint={hint} />;
   }
   if (field.kind === "long") {
     return (
@@ -278,20 +302,58 @@ function SheetInput({ field, value, others, onChange }: { field: SheetField; val
   }
   // While a number is being typed it may be unfinished, such as "-" or "4."; it is judged when the learner leaves it.
   const error = left ? (fieldError(field, value) ?? undefined) : undefined;
-  return <TextField label={label} value={value} onChange={(v) => onChange(v.slice(0, 200))} onBlur={() => setLeft(true)} numeric={field.kind === "number"} hint={hint} error={error} />;
+  return <TextField label={label} value={value} onChange={(v) => onChange(v.slice(0, 200))} onBlur={() => setLeft(true)} numeric={field.kind === "number"} signed={(field.min ?? 0) < 0} hint={hint} error={error} />;
 }
 
-function Results({ def, row, rows, file }: { def: SheetDef; row: SheetRow; rows: readonly SheetRow[]; file: ProjectFileData }) {
+/** "Work this one out yourself": one result of the sheet, asked for once, before the sheet shows its results. */
+function Ask({ def, result, onSolved }: { def: SheetDef; result: SheetResult; onSolved: () => void }) {
+  const [value, setValue] = useState("");
+  const [tries, setTries] = useState(0);
+  const [close, setClose] = useState(false);
+  const ask = def.ask!;
+  const answer = result.outputs.find((o) => o.label === ask.output)!;
+  const check = () => {
+    const mine = sheetNumber(value);
+    if (mine === null) return;
+    setTries(tries + 1);
+    setClose(Math.abs(mine - Number(answer.value)) <= ask.tolerance * Math.abs(Number(answer.value)));
+  };
+  return (
+    <div className="mt-4 rounded-xl bg-brand-50 p-4 ring-1 ring-brand-300 dark:bg-brand-950/50 dark:ring-brand-800">
+      <p className="mb-1 text-xs font-semibold text-brand-800 dark:text-brand-200">קודם אתם, אחר כך הגיליון</p>
+      <TextField label={<Mixed text={ask.question} />} value={value} onChange={(v) => { setValue(v); setClose(false); }} onEnter={check} hint={answer.unit && <>ב-<Ltr>{answer.unit}</Ltr></>} className="max-w-md" />
+      <p role="status" className="mt-2 text-sm font-semibold empty:hidden">
+        {close ? <>נכון. בגיליון: <Ltr>{answer.value} {answer.unit}</Ltr>.</> : tries > 0 ? <>עוד לא. <Mixed text={ask.hint} /></> : null}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {!close && (
+          <button type="button" onClick={check} className={buttonClass("primary", "min-h-11")}>
+            בדיקה
+          </button>
+        )}
+        <button type="button" onClick={onSolved} className={buttonClass(close ? "primary" : "secondary", "min-h-11")}>
+          {close ? "לכל התוצאות" : "להציג בלי לחשב"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Results({ def, row, rows, file, asking, onSolved }: { def: SheetDef; row: SheetRow; rows: readonly SheetRow[]; file: ProjectFileData; asking: boolean; onSolved: () => void }) {
   if (!def.evaluate) return null;
-  const missing = missingFields(def, row);
+  const missing = missingForResult(def, row);
+  const wrong = wrongFields(def, row);
+  const still = missingFields(def, row);
   const result = evaluateRow(def, row, rows, file);
+  if (asking && result) return <Ask def={def} result={result} onSolved={onSolved} />;
   return (
     <div aria-live="polite" className="mt-4 space-y-3">
       {!result ? (
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {missing.length > 0 ? (
             <>
-              התוצאות יופיעו כשתשלימו: <Mixed text={missing.join(", ")} />.
+              {wrong.length > 0 && <>לתקן: <Mixed text={wrong.join(", ")} />. </>}
+              {missing.length > wrong.length && <>התוצאות יופיעו כשתשלימו: <Mixed text={missing.filter((m) => !wrong.includes(m)).join(", ")} />.</>}
             </>
           ) : (
             "אי אפשר לחשב מהערכים האלה. בדקו שהם אפשריים יחד."
@@ -313,7 +375,7 @@ function Results({ def, row, rows, file }: { def: SheetDef; row: SheetRow; rows:
               )}
             </dl>
           )}
-          <ul className="!my-0 !list-none space-y-1 !ps-0 text-sm">
+          <ul className="!my-0 grid !list-none gap-1 !ps-0 text-sm">
             {result.checks.map((c) => (
               <li key={c.text} className={cn("!my-0 rounded-lg px-3 py-2 font-semibold", c.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200" : "bg-rose-50 text-rose-900 dark:bg-rose-950/50 dark:text-rose-200")}>
                 <span aria-hidden>{c.ok ? "✓" : "✕"}</span> <span className="sr-only">{c.ok ? "תקין: " : "לא תקין: "}</span>
@@ -321,6 +383,11 @@ function Results({ def, row, rows, file }: { def: SheetDef; row: SheetRow; rows:
               </li>
             ))}
           </ul>
+          {still.length > 0 && (
+            <p className="text-sm text-slate-700 dark:text-slate-300">
+              החישוב מוכן. להשלמת {def.single ? "הגיליון" : "השורה"} חסר: <Mixed text={still.join(", ")} />.
+            </p>
+          )}
         </>
       )}
     </div>

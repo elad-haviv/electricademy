@@ -10,7 +10,7 @@ import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx } from "@/components/Mdx";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
-import { LessonCompleteButton } from "@/components/forms";
+import { CompleteAndNextButton, LessonCompleteButton } from "@/components/forms";
 import { CourseShell, type ShellPlace } from "@/components/final-project/CourseShell";
 import { ProjectProvider } from "@/components/final-project/ProjectContext";
 import { LessonLead, UnitIntro } from "@/components/final-project/UnitIntro";
@@ -93,6 +93,12 @@ export default async function LessonPage({ params }: { params: Params }) {
   // While a unit is being written its introduction opens the first lesson that exists.
   const opensUnit = lessons.find((l) => l.minutes !== null)?.here;
 
+  const onward = next
+    ? { href: `/tracks/${track.slug}/${module.slug}/${next.slug}`, title: next.title, unit: false }
+    : nextModule?.lessons[0]
+      ? { href: `/tracks/${track.slug}/${nextModule.slug}/${nextModule.lessons[0].slug}`, title: nextModule.label ? `יחידה ${nextModule.label}, ${nextModule.title}` : nextModule.title, unit: true }
+      : null;
+
   const content = (
     <>
       {inCourse ? null : isCourse ? (
@@ -159,7 +165,10 @@ export default async function LessonPage({ params }: { params: Params }) {
         )}
       </div>
 
-      {allowed && lesson && (
+      {inCourse && (
+        <CourseFooter path={path} completed={completed} next={onward} />
+      )}
+      {allowed && lesson && !inCourse && (
         <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6 dark:border-slate-800">
           {user ? (
             <LessonCompleteButton lessonPath={path} completed={completed} />
@@ -204,5 +213,37 @@ export default async function LessonPage({ params }: { params: Params }) {
     <ProjectProvider user={user.id} initial={await readProjectFile(user.id)}>
       <CourseShell place={place}>{content}</CourseShell>
     </ProjectProvider>
+  );
+}
+
+/** The end of a course lesson: one main button that finishes it and goes on, and the quieter ways out. */
+function CourseFooter({ path, completed, next }: { path: string; completed: boolean; next: { href: string; title: string; unit: boolean } | null }) {
+  const quiet = "inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline dark:text-brand-300";
+  return (
+    <footer className="mt-12 space-y-3 border-t border-slate-200 pt-6 dark:border-slate-800">
+      {next && (
+        <p>
+          <strong>{next.unit ? "היחידה הבאה:" : "השיעור הבא:"}</strong> {next.title}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {next && !completed ? (
+          <CompleteAndNextButton lessonPath={path} href={next.href} label={next.unit ? "סיימתי, ליחידה הבאה" : "סיימתי, לשיעור הבא"} />
+        ) : next ? (
+          <Link href={next.href} className={buttonClass("primary", "min-h-12 text-base")}>
+            {next.unit ? "ליחידה הבאה" : "לשיעור הבא"} ←
+          </Link>
+        ) : null}
+        {(completed || !next) && <LessonCompleteButton lessonPath={path} completed={completed} />}
+        {next && !completed && (
+          <Link href={next.href} className={quiet}>
+            הבא, בלי לסמן שסיימתי
+          </Link>
+        )}
+        <Link href={`/community/new?lesson=${encodeURIComponent(path)}`} className={quiet}>
+          שאלה על השיעור
+        </Link>
+      </div>
+    </footer>
   );
 }

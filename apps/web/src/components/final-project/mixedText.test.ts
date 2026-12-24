@@ -21,6 +21,13 @@ describe("splitMixed", () => {
     expect(runs("מהרשת נצרך 12.2 kW. 11 kW הוא ההספק על הציר")).toEqual(["12.2 kW", "11 kW"]);
   });
 
+  it("keeps thousands, ratios and ranges in one run", () => {
+    expect(runs("הזרם הוא 11,059 A בתחילת הקו")).toEqual(["11,059 A"]);
+    expect(runs("משנה זרם 1:20, קנה מידה 1:100")).toEqual(["1:20", "1:100"]);
+    expect(runs("משדר 4–20 mA, 0–10 bar")).toEqual(["4–20 mA", "0–10 bar"]);
+    expect(runs("דרגות 10, 20")).toEqual(["10", "20"]);
+  });
+
   it("returns the text unchanged when joined", () => {
     const text = "ב-2% שהוקצו, K1 צורך 97.8 kW (בערך).";
     expect(splitMixed(text).map((p) => p.text).join("")).toBe(text);

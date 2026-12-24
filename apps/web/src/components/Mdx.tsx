@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { Children, type ComponentProps, type ReactNode } from "react";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -16,9 +16,18 @@ import { ProjectSheet } from "./final-project/ProjectSheet";
 import { SheetExample } from "./final-project/SheetExample";
 import { ConsistencyReport, ExaminerQuestions, UnitChecklist } from "./final-project/SheetUnit";
 import { FaultPath, LadderDiagram, LightingLayout, SelectivityCurves } from "./final-project/Diagrams";
+import { Mixed } from "./final-project/Mixed";
+import { ExaminerReview } from "./final-project/ExaminerReview";
+import { EarthingSection, FaultChain, GeneratorDecay, RoomAirflow, StarDeltaCurrent, SurgeLeads, TouchVoltage } from "./final-project/MoreDiagrams";
 import { InterpretationQuote, RegQuote } from "./final-project/RegQuote";
 
+/** Plain text of a table cell or a bold run, with its numbers and units kept left to right. */
+const mixed = (children: ReactNode) => Children.map(children, (c) => (typeof c === "string" ? <Mixed text={c} /> : c));
+
 const components = {
+  th: ({ children, ...props }: ComponentProps<"th">) => <th {...props}>{mixed(children)}</th>,
+  td: ({ children, ...props }: ComponentProps<"td">) => <td {...props}>{mixed(children)}</td>,
+  strong: ({ children }: ComponentProps<"strong">) => <strong>{mixed(children)}</strong>,
   table: (props: ComponentProps<"table">) => (
     <div role="group" aria-label="טבלה" tabIndex={0} className="my-6 overflow-x-auto">
       <table {...props} />
@@ -56,6 +65,14 @@ const components = {
   FaultPath,
   SelectivityCurves,
   LadderDiagram,
+  ExaminerReview,
+  EarthingSection,
+  FaultChain,
+  GeneratorDecay,
+  RoomAirflow,
+  StarDeltaCurrent,
+  SurgeLeads,
+  TouchVoltage,
 };
 
 /** Renders trusted MDX from the /content directory (not user input). */

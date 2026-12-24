@@ -13,7 +13,6 @@ export function SheetExample({ id, title, rows, fields, outputs }: { id: string;
   return (
     <figure className="lesson-widget my-6">
       <figcaption className="mb-2 text-sm font-bold">{heading}</figcaption>
-      {!def.single && <p className="mb-2 text-xs text-slate-600 md:hidden dark:text-slate-400">הטבלה רחבה מהמסך. גללו אותה הצידה.</p>}
       <SheetTable def={def} rows={file.sheets[id]!.rows} file={file} only={{ rows, fields, outputs }} label={heading} />
     </figure>
   );

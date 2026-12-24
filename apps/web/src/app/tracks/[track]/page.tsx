@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
@@ -21,6 +21,15 @@ export async function generateMetadata({ params }: { params: Promise<{ track: st
   if (!track || !(await canView(track))) return {};
   return { title: track.title, description: track.description };
 }
+
+/** The parts of the project course, each at the unit that opens it. */
+const COURSE_PARTS: Record<string, string> = {
+  opening: "מה המתקן צריך",
+  "single-line": "הרשת, הקצר והכבלים",
+  earthing: "הגנה, איכות ובקרה",
+  finish: "סיום",
+  "ext-generator": "הרחבות, רשות",
+};
 
 type LessonState = "done" | "next" | "open" | "soon";
 
@@ -91,8 +100,10 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
       heldBack: admin && m.public === false,
     };
   });
-  const total = modules.reduce((n, m) => n + m.lessons.length, 0);
-  const completed = modules.reduce((n, m) => n + m.done, 0);
+  // The extensions of the project course are the learner's choice, so they do not hold back the progress.
+  const counted = modules.filter((m) => !m.slug.startsWith("ext-"));
+  const total = counted.reduce((n, m) => n + m.lessons.length, 0);
+  const completed = counted.reduce((n, m) => n + m.done, 0);
   return {
     modules,
     next,
@@ -156,7 +167,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
           <MetaChip>
             {view.modules.length} {course ? "יחידות" : "מודולים"}
           </MetaChip>
-          <MetaChip>{view.total} שיעורים</MetaChip>
+          <MetaChip>{view.modules.reduce((n, m) => n + m.lessons.length, 0)} שיעורים</MetaChip>
           {view.minutes > 0 && <MetaChip>{formatDuration(view.minutes)}</MetaChip>}
         </ul>
       </PageBanner>
@@ -169,7 +180,12 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
             {course ? "היחידות" : "מודולים ושיעורים"}
           </h2>
           {view.modules.map((m) => (
-            <ModuleCard key={m.slug} module={m} unit={course} defaultOpen={m.slug === openModule} />
+            <Fragment key={m.slug}>
+              {course && COURSE_PARTS[m.slug] && (
+                <h3 className="pt-4 text-base font-bold text-slate-700 dark:text-slate-300">{COURSE_PARTS[m.slug]}</h3>
+              )}
+              <ModuleCard module={m} unit={course} defaultOpen={m.slug === openModule} />
+            </Fragment>
           ))}
         </section>
 

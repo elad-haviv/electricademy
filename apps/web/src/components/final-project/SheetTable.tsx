@@ -63,7 +63,44 @@ export function SheetTable({ def, rows: all, file, only, print, label }: { def: 
   const totals = def.total?.(evaluated.filter((e) => e.result).map((e) => e.row), file) ?? [];
   return (
     <div className="space-y-2">
-      <div role="region" aria-label={label} tabIndex={0} className={cn("overflow-x-auto", print ? "print:overflow-visible" : "rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800")}>
+      {!print && (
+        <ul className="!my-0 grid !list-none gap-3 !ps-0 md:hidden">
+          {evaluated.map(({ row, result }) => {
+            const [first, ...rest] = fields;
+            const outputs = (result?.outputs ?? []).filter((o) => labels.includes(o.label));
+            return (
+              <li key={row.id} className="!my-0 rounded-xl bg-white p-3 text-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+                <p className="!my-0 text-base font-bold">{first && <Mixed text={shownValue(first, row.values[first.key])} />}</p>
+                {def.evaluate && <p className="!my-0">{result ? <Verdict result={result} /> : "שורה חלקית"}</p>}
+                {outputs.length > 0 && (
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+                    {outputs.map((o, i) => (
+                      <div key={i}>
+                        <dt className="text-xs text-slate-600 dark:text-slate-400"><Mixed text={o.label} /></dt>
+                        <dd className="font-bold">{/[֐-׿]/.test(o.value) ? o.value : <Ltr>{o.value} {o.unit}</Ltr>}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {rest.length > 0 && (
+                  <details open={outputs.length === 0} className="mt-1">
+                    <summary className="min-h-11 cursor-pointer content-center font-semibold text-brand-700 dark:text-brand-300">הנתונים שהוזנו</summary>
+                    <dl className="space-y-1">
+                      {rest.filter((f) => row.values[f.key]?.trim()).map((f) => (
+                        <div key={f.key} className={f.kind === "long" || f.kind === "text" ? "" : "flex justify-between gap-3"}>
+                          <dt className="text-slate-600 dark:text-slate-400"><Mixed text={f.label} /></dt>
+                          <dd className="font-semibold">{f.kind === "number" ? <Ltr>{row.values[f.key]} {f.unit}</Ltr> : <Mixed text={shownValue(f, row.values[f.key])} />}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div role="region" aria-label={label} tabIndex={0} className={cn("overflow-x-auto", !print && "max-md:hidden", print ? "print:overflow-visible" : "rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800")}>
         <table className={cn("w-full text-sm tabular-nums", print && "border-collapse print:text-[8.5pt]")} style={print ? undefined : { minWidth: `${Math.max(24, (fields.length + labels.length) * 5.5)}rem` }}>
           <thead className="text-xs">
             <tr>
@@ -87,7 +124,7 @@ export function SheetTable({ def, rows: all, file, only, print, label }: { def: 
           </tbody>
         </table>
       </div>
-      {totals.length > 0 && <p className="text-sm">{totals.map((o, i) => <span key={i}>{i > 0 && " · "}{o.label}: <Ltr className="font-bold">{o.value} {o.unit}</Ltr></span>)}</p>}
+      {totals.length > 0 && <p className="text-sm">{totals.map((o, i) => <span key={i}>{i > 0 && " · "}<bdi><Mixed text={o.label} />: <Ltr className="font-bold">{o.value} {o.unit}</Ltr></bdi></span>)}</p>}
     </div>
   );
 }

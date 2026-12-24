@@ -47,12 +47,14 @@ export function RegQuote({
       <blockquote className="!my-0 !border-s-4 !border-spark-500 !ps-3 font-medium text-slate-900 dark:text-slate-100">{quote}</blockquote>
       <figcaption className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
         {title}. <Link href={href}>לנוסח המלא</Link>
-        <br />
-        הנוסח הושווה למאגר החקיקה של האתר ב-{verified}. המאגר מבוסס על ויקיטקסט; הנוסח המחייב הוא זה שפורסם ברשומות, ב
-        <a href={OFFICIAL_REPOSITORY_URL} rel="noopener noreferrer" target="_blank">
-          מאגר התקנות הרשמי
-        </a>
-        .
+        <details>
+          <summary className="min-h-8 cursor-pointer content-center">על מקור הנוסח</summary>
+          הנוסח הושווה למאגר החקיקה של האתר ב-{verified}. המאגר מבוסס על ויקיטקסט; הנוסח המחייב הוא זה שפורסם ברשומות, ב
+          <a href={OFFICIAL_REPOSITORY_URL} rel="noopener noreferrer" target="_blank">
+            מאגר התקנות הרשמי
+          </a>
+          .
+        </details>
       </figcaption>
     </figure>
   );

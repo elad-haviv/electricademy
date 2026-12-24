@@ -29,6 +29,8 @@ export interface SheetField {
   optional?: boolean;
   min?: number;
   max?: number;
+  /** Where the number comes from or why it was chosen: needed for a complete row, not for the calculation. */
+  note?: boolean;
   /** Filled in when a row is added; for a value most learners keep. */
   initial?: string;
 }
@@ -58,6 +60,15 @@ export interface SheetContext {
   file: ProjectFileData;
 }
 
+export interface SheetAsk {
+  /** Label of the output that is asked for. */
+  output: string;
+  question: string;
+  hint: string;
+  /** How far the answer may be, as a part of the result. */
+  tolerance: number;
+}
+
 export interface SheetDef {
   id: string;
   /** Slug of the unit it belongs to. */
@@ -76,6 +87,8 @@ export interface SheetDef {
   suggest?: (file: ProjectFileData) => Record<string, string>[];
   /** Said on the button that brings them in. */
   suggestLabel?: string;
+  /** One result the learner works out alone, the first time, before the sheet shows its results. */
+  ask?: SheetAsk;
   /** The example facility's rows. */
   example: readonly Record<string, string>[];
 }
@@ -95,20 +108,27 @@ export function fieldError(field: SheetField, value: string | undefined): string
   if (n === null) return "צריך להיות מספר";
   const min = field.min ?? 0;
   if (field.min === undefined ? n <= 0 : n < min) return field.min === undefined ? "צריך להיות גדול מאפס" : `לא פחות מ-${min}`;
+  if (field.max === 1 && n > 1) return `כותבים כשבר, עד 1. למשל ${n > 10 && n <= 100 ? Number((n / 100).toFixed(4)) : "0.92"}`;
   if (field.max !== undefined && n > field.max) return `לא יותר מ-${field.max}`;
   return null;
 }
 
-/** Labels of the fields that still keep a row from being calculated. */
-export function missingFields(def: SheetDef, row: SheetRow): string[] {
-  return def.fields.filter((f) => (!f.optional && !row.values[f.key]?.trim()) || fieldError(f, row.values[f.key])).map((f) => f.label);
-}
+const isMissing = (f: SheetField, row: SheetRow) => (!f.optional && !row.values[f.key]?.trim()) || fieldError(f, row.values[f.key]) !== null;
+/** A reason or a source: the row is not complete without it, but it can be calculated. */
+const isNote = (f: SheetField) => f.kind === "long" || f.note === true;
+
+/** Labels of the fields that still keep a row from being complete. */
+export const missingFields = (def: SheetDef, row: SheetRow): string[] => def.fields.filter((f) => isMissing(f, row)).map((f) => f.label);
+/** Labels of the fields without which the row cannot be calculated. */
+export const missingForResult = (def: SheetDef, row: SheetRow): string[] => def.fields.filter((f) => !isNote(f) && isMissing(f, row)).map((f) => f.label);
+/** Labels of the fields that hold something that cannot be right. */
+export const wrongFields = (def: SheetDef, row: SheetRow): string[] => def.fields.filter((f) => fieldError(f, row.values[f.key]) !== null).map((f) => f.label);
 
 export const isEmptyRow = (def: SheetDef, row: SheetRow): boolean => def.fields.every((f) => !row.values[f.key]?.trim() || row.values[f.key] === f.initial);
 
 /** The row's calculation; null while fields are missing or the values contradict one another. */
 export function evaluateRow(def: SheetDef, row: SheetRow, rows: readonly SheetRow[], file: ProjectFileData): SheetResult | null {
-  if (missingFields(def, row).length > 0) return null;
+  if (missingForResult(def, row).length > 0) return null;
   if (!def.evaluate) return { outputs: [], checks: [] };
   const opt = (key: string) => sheetNumber(row.values[key]);
   try {
@@ -150,7 +170,7 @@ export interface SheetProgress {
 }
 export function sheetProgress(def: SheetDef, file: ProjectFileData): SheetProgress {
   const rows = sheetRows(file, def.id).filter((r) => !isEmptyRow(def, r));
-  const results = rows.map((r) => evaluateRow(def, r, rows, file));
+  const results = rows.map((r) => (missingFields(def, r).length > 0 ? null : evaluateRow(def, r, rows, file)));
   return {
     started: rows.length,
     complete: results.filter((r) => r !== null).length,

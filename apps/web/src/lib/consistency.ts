@@ -13,34 +13,51 @@ export interface ConsistencyItem {
   detail: string;
   /** Path of the lesson where it is put right, under the course. */
   href: string;
+  /** The two chapters that are compared, each with its own value and place. */
+  sides?: { label: string; value: string | null; href: string }[];
 }
+
+interface Side {
+  label: string;
+  value: number | null;
+  /** The worksheet, as `unit#sheet`; the load table when it is left out. */
+  at?: string;
+}
+const place = (at?: string) => {
+  if (!at) return "loads/own-project#load-table";
+  const [unit, sheet] = at.split("#");
+  return `${unit}/own-project#sheet-${sheet}`;
+};
 
 const close = (a: number, b: number, tolerance = 0.02) => Math.abs(a - b) <= tolerance * Math.max(Math.abs(a), Math.abs(b));
 const show = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
 export function consistency(file: ProjectFileData): ConsistencyItem[] {
   const items: ConsistencyItem[] = [];
-  const pair = (id: string, text: string, href: string, a: number | null, b: number | null, unit: string, tolerance?: number) =>
-    items.push({ id, text, href, ok: a === null || b === null ? null : close(a, b, tolerance), detail: a === null || b === null ? "עוד חסר נתון באחד הפרקים" : `${show(a)} ${unit} מול ${show(b)} ${unit}` });
+  const pair = (id: string, text: string, a: Side, b: Side, unit: string, tolerance?: number) => {
+    const sides = [a, b].map((s) => ({ label: s.label, value: s.value === null ? null : `${show(s.value)} ${unit}`, href: place(s.at) }));
+    const gone = sides.filter((s) => s.value === null).map((s) => s.label);
+    items.push({ id, text, href: sides[1]!.href, sides, ok: a.value === null || b.value === null ? null : close(a.value, b.value, tolerance), detail: gone.length > 0 ? `חסר: ${gone.join(", ")}` : "" });
+  };
 
   const demand = mainDemand(file);
-  pair("p-transformer", "ההספק בטבלת העומסים וההספק שלפיו נבחר השנאי", "transformer/own-project", demand?.demandKw ?? null, sheetValue(file, "transformer", "p"), "kW");
-  pair("p-capacitors", "ההספק בטבלת העומסים וההספק שלפיו נבחרו הקבלים", "power-factor/own-project", demand?.demandKw ?? null, sheetValue(file, "capacitors", "p"), "kW");
-  pair("kva-fault", "השנאי ביחידה 4 והשנאי בחישוב הקצר", "short-circuit/own-project", sheetValue(file, "transformer", "kva"), sheetValue(file, "fault", "kva"), "kVA", 0);
-  pair("uk-fault", "מתח הקצר ביחידה 4 ובחישוב הקצר", "short-circuit/own-project", sheetValue(file, "transformer", "uk"), sheetValue(file, "fault", "uk"), "%", 0);
-  pair("kva-room", "השנאי ביחידה 4 והשנאי בחדר השנאי", "substation/own-project", sheetValue(file, "transformer", "kva"), sheetValue(file, "substation", "kva"), "kVA", 0);
+  pair("p-transformer", "ההספק שלפיו נבחר השנאי", { label: "טבלת העומסים", value: demand?.demandKw ?? null }, { label: "יחידה 4, השנאי", value: sheetValue(file, "transformer", "p"), at: "transformer#transformer" }, "kW");
+  pair("p-capacitors", "ההספק שלפיו נבחרו הקבלים", { label: "טבלת העומסים", value: demand?.demandKw ?? null }, { label: "יחידה 11, הקבלים", value: sheetValue(file, "capacitors", "p"), at: "power-factor#capacitors" }, "kW");
+  pair("kva-fault", "אותו שנאי בבחירה ובחישוב הקצר", { label: "יחידה 4, השנאי", value: sheetValue(file, "transformer", "kva"), at: "transformer#transformer" }, { label: "יחידה 6, הקצר", value: sheetValue(file, "fault", "kva"), at: "short-circuit#fault" }, "kVA", 0);
+  pair("uk-fault", "אותו מתח קצר בבחירה ובחישוב הקצר", { label: "יחידה 4, השנאי", value: sheetValue(file, "transformer", "uk"), at: "transformer#transformer" }, { label: "יחידה 6, הקצר", value: sheetValue(file, "fault", "uk"), at: "short-circuit#fault" }, "%", 0);
+  pair("kva-room", "אותו שנאי בבחירה ובחדר השנאי", { label: "יחידה 4, השנאי", value: sheetValue(file, "transformer", "kva"), at: "transformer#transformer" }, { label: "יחידה 12, החדר", value: sheetValue(file, "substation", "kva"), at: "substation#substation" }, "kVA", 0);
   const source = sourceOf(file);
-  pair("ip-busbar", "זרם השיא ביחידה 6 וזה שלפיו חושבו פסי הצבירה", "switchgear/own-project", source ? mainBoardFault(source).peakKa : null, sheetValue(file, "busbar", "ip"), "kA");
+  pair("ip-busbar", "זרם השיא שלפיו חושבו פסי הצבירה", { label: "יחידה 6, הקצר", value: source ? mainBoardFault(source).peakKa : null, at: "short-circuit#fault" }, { label: "יחידה 8, פסי הצבירה", value: sheetValue(file, "busbar", "ip"), at: "switchgear#busbar" }, "kA");
 
   const names = (id: string) => new Set(sheetRows(file, id).map((r) => r.values.name?.trim()).filter(Boolean));
   const missing = (id: string, text: string, href: string, wanted: string[], have: Set<string | undefined>) => {
     const gone = wanted.filter((n) => !have.has(n.trim()));
-    items.push({ id, text, href, ok: wanted.length === 0 || have.size === 0 ? null : gone.length === 0, detail: wanted.length === 0 || have.size === 0 ? "עוד חסר נתון באחד הפרקים" : gone.length === 0 ? `כל ה-${wanted.length} נמצאים` : `חסרים: ${gone.join(", ")}` });
+    items.push({ id, text, href, ok: wanted.length === 0 || have.size === 0 ? null : gone.length === 0, detail: wanted.length === 0 ? "חסר: טבלת העומסים" : have.size === 0 ? "חסר: הגיליון של היחידה עוד ריק" : gone.length === 0 ? `כל ה-${wanted.length} נמצאים` : `חסרים: ${gone.join(", ")}` });
   };
-  missing("motors", "כל מנוע שבטבלת העומסים נמצא בטבלת המנועים", "motors/own-project", file.loads.filter((l) => l.kind !== "electric").map((l) => l.name), names("motors"));
+  missing("motors", "כל מנוע שבטבלת העומסים נמצא בטבלת המנועים", "motors/own-project#sheet-motors", file.loads.filter((l) => l.kind !== "electric").map((l) => l.name), names("motors"));
   const panels = file.panels.filter((p) => file.loads.some((l) => l.panel === p.id));
-  missing("boards", "כל לוח שבטבלת העומסים נמצא בטבלת הלוחות", "single-line/own-project", panels.map((p) => p.name), names("boards"));
-  missing("shock", "לכל לוח נקבעה הגנה מפני חשמול", "earthing/own-project", panels.map((p) => p.name), names("shock"));
+  missing("boards", "כל לוח שבטבלת העומסים נמצא בטבלת הלוחות", "single-line/own-project#sheet-boards", panels.map((p) => p.name), names("boards"));
+  missing("shock", "לכל לוח נקבעה הגנה מפני חשמול", "earthing/own-project#sheet-shock", panels.map((p) => p.name), names("shock"));
 
   const fed = panels.filter((p) => p.id !== MAIN_BOARD_ID);
   const cards = Object.values(file.circuits);
@@ -51,6 +68,6 @@ export function consistency(file: ProjectFileData): ConsistencyItem[] {
 
   const current = mainCurrent(file);
   const incomer = sheetRows(file, "switchgear").flatMap((r) => (r.values.type === "מפסק אוויר" ? [Number(r.values.set)] : []))[0];
-  items.push({ id: "incomer", text: "כיול המפסק הראשי גדול מזרם המתקן", href: "switchgear/own-project", ok: current === null || !incomer ? null : incomer >= current, detail: current === null || !incomer ? "עוד חסר מפסק ראשי בטבלת הציוד" : `${show(incomer, 0)} A מול ${show(current, 0)} A` });
+  items.push({ id: "incomer", text: "כיול המפסק הראשי גדול מזרם המתקן", href: "switchgear/own-project#sheet-switchgear", ok: current === null || !incomer ? null : incomer >= current, detail: current === null || !incomer ? "חסר: מפסק ראשי, מסוג מפסק אוויר, בטבלת הציוד" : `${show(incomer, 0)} A מול ${show(current, 0)} A` });
   return items;
 }

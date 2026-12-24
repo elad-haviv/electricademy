@@ -187,7 +187,7 @@ const LIGHTING: SheetDef[] = [
       num("mf", "מקדם תחזוקה MF", undefined, { max: 1 }),
       num("nx", "גופים לאורך", undefined, { max: 200 }),
       num("ny", "גופים לרוחב", undefined, { max: 200 }),
-      { key: "source", label: "מקור הדרישה והגוף שנבחר", kind: "text" },
+      { key: "source", label: "מקור הדרישה והגוף שנבחר", kind: "text", note: true },
     ],
     evaluate: ({ n }) => {
       const area = n("a") * n("b");
@@ -276,8 +276,8 @@ const MOTORS: SheetDef = {
   fields: [
     name("המנוע"),
     num("kw", "הספק על הציר", "kW"),
-    num("eta", "נצילות", undefined, { max: 1 }),
-    num("pf", "cos φ", undefined, { max: 1 }),
+    num("eta", "נצילות", undefined, { max: 1, hint: "כשבר: 92.5% הוא 0.925" }),
+    num("pf", "cos φ", undefined, { max: 1, hint: "מלוחית המנוע, בין 0 ל-1" }),
     { key: "method", label: "התנעה", kind: "select", options: START_LABELS },
     num("m", "זרם ההתנעה מהרשת", "·In", { hint: "במשנה תדר: 1", min: 0.5, max: 12 }),
     num("time", "זמן ההתנעה", "s"),
@@ -294,7 +294,7 @@ const MOTORS: SheetDef = {
     const outputs = [out("זרם נקוב", rated, 1, "A"), out("זרם התנעה", start, 0, "A"), out("הספק התנעה", threePhaseKva(start), 0, "kVA")];
     if (!vfd) outputs.push(out(star ? "כיול הממסר, בתוך המשולש" : "כיול הממסר", star ? rated / Math.sqrt(3) : rated, 1, "A"));
     const checks: SheetCheck[] = [];
-    if (vfd) checks.push(check(t("cls") === "במשנה התדר", "ההגנה מפני עומס יתר במשנה התדר", "במשנה תדר ההגנה מפני עומס יתר היא בתוך הממיר"), check(n("m") <= 1.5, "הזרם מהרשת לא קופץ בהתנעה", "משנה תדר לא מושך זרם התנעה גבוה מהרשת. כתבו 1"));
+    if (vfd) checks.push(check(t("cls") === "במשנה התדר", "ההגנה מפני עומס יתר במשנה התדר", "במשנה תדר ההגנה מפני עומס יתר היא בתוך הממיר. בחרו בדרגה: במשנה התדר"), check(n("m") <= 1.5, "הזרם מהרשת לא קופץ בהתנעה", "משנה תדר לא מושך זרם התנעה גבוה מהרשת. כתבו 1"));
     else {
       const lowest = CLASS_MIN[t("cls")];
       const multiple = star ? n("m") * Math.sqrt(3) : n("m");
@@ -302,7 +302,7 @@ const MOTORS: SheetDef = {
       else if (multiple > 1.1) {
         const trip = lowest * overloadTimeRatio(multiple);
         outputs.push(out("הממסר לא יפעל לפני", trip, 1, "s"));
-        checks.push(check(trip >= 1.25 * n("time"), "הממסר מחזיק את ההתנעה, עם מרווח של רבע", "הממסר עלול לפעול לפני סוף ההתנעה, או קרוב מדי אליו"));
+        checks.push(check(trip >= 1.25 * n("time"), "הממסר מחזיק את ההתנעה, עם מרווח של רבע", `הממסר עלול לפעול כבר אחרי ${f(trip, 1)} s, ונדרשות ${f(1.25 * n("time"), 1)} s לפחות. בחרו דרגה ארוכה יותר, או התנעה קצרה יותר`));
       }
     }
     return { outputs, checks };
@@ -344,6 +344,7 @@ const TRANSFORMER: SheetDef = {
     num("target", "גורם הספק רצוי", undefined, { max: 1 }),
     why("הנימוק לבחירה ולמקדם הגידול"),
   ],
+  ask: { output: "עם הגידול", question: "כמה kVA צריך השנאי לשאת, כולל הגידול?", hint: "קודם S = P / cos φ, ואז מכפילים ב-1 ועוד אחוז הגידול.", tolerance: 0.02 },
   evaluate: ({ n, file }) => {
     const s = n("p") / n("pf");
     const future = s * (1 + n("growth") / 100);
@@ -360,7 +361,7 @@ const TRANSFORMER: SheetDef = {
         out("הערכת הקבלים", correctionKvar(n("p"), n("pf"), n("target")), 0, "kvar"),
       ],
       checks: [
-        check(future <= n("kva"), "השנאי נושא גם את הגידול, בלי הקבלים", "עם הגידול השנאי עמוס מעל 100%"),
+        check(future <= n("kva"), "השנאי נושא גם את הגידול, בלי הקבלים", `עם הגידול נדרשים ${f(future, 0)} kVA. בחרו שנאי גדול יותר`),
         ...(demand ? [check(near(n("p"), demand.demandKw), "ההספק תואם לטבלת העומסים", `בטבלת העומסים שלכם ${f(demand.demandKw)} kW`)] : []),
       ],
     };
@@ -438,7 +439,7 @@ const SINGLE_LINE: SheetDef[] = [
       const kw = p / (n("kva") * n("pf"));
       return {
         outputs: [out("כל החיוניים", e.demandKw, 1, "kW"), out("כל החיוניים", e.apparentKva, 1, "kVA"), out("נשאר בעבודת גנרטור", p, 1, "kW"), out("נשאר בעבודת גנרטור", s, 1, "kVA"), out("מההספק הפעיל של הגנרטור", kw * 100, 0, "%"), out("מההספק המדומה שלו", (s / n("kva")) * 100, 0, "%")],
-        checks: [check(kw * 100 <= n("limit"), "ההספק הפעיל בתוך הגבול", "ההספק הפעיל מעל הגבול שקבעתם"), check((s / n("kva")) * 100 <= n("limit"), "ההספק המדומה בתוך הגבול", "ההספק המדומה מעל הגבול שקבעתם")],
+        checks: [check(kw * 100 <= n("limit"), "ההספק הפעיל בתוך הגבול", `ההספק הפעיל ${f(kw * 100, 0)}% מהגנרטור, מעל הגבול שקבעתם. נתקו עוד צרכנים, או הגדילו את הגנרטור`), check((s / n("kva")) * 100 <= n("limit"), "ההספק המדומה בתוך הגבול", `ההספק המדומה ${f((s / n("kva")) * 100, 0)}% מהגנרטור, מעל הגבול שקבעתם`)],
       };
     },
     example: [{ kva: "500", pf: "0.8", shedKw: "111.8", shedKvar: "56.6", limit: "80", why: "מדחס K3, גופי ההפשרה ומטעני המלגזות. שני מדחסים מחזיקים את הטמפרטורה, והשאר יכול לחכות." }],
@@ -460,6 +461,7 @@ const FAULT: SheetDef = {
     { key: "icu", label: "כושר הניתוק שנבחר ליציאות, kA", kind: "select", options: icu },
     { key: "why", label: "מקור הנתונים", kind: "long" },
   ],
+  ask: { output: "תרומת השנאי", question: "מה תרומת השנאי לזרם הקצר, ב-kA?", hint: "ZT = uk · 400² / S, ו-ZQ = 1.1 · 400² / Sk. מחברים אותן, ואז Ik = 1.1 · 400 / (1.732 · Z). החיבור הפשוט קרוב מספיק.", tolerance: 0.05 },
   evaluate: ({ n, file }) => {
     const m = mainBoardFault({ faultLevelMva: n("sk"), ratedKva: n("kva"), ukPercent: n("uk"), loadLossKw: n("pk"), motorCurrent: n("motors") });
     const chosen = sheetValue(file, "transformer", "kva");
@@ -475,8 +477,8 @@ const FAULT: SheetDef = {
         out("לשם השוואה, In/uk", quickFaultKa(n("kva"), n("uk")), 1, "kA"),
       ],
       checks: [
-        check(n("icu") >= m.totalKa, "כושר הניתוק גדול מזרם הקצר", `כושר הניתוק קטן מזרם הקצר, ${f(m.totalKa)} kA`),
-        check(making >= m.peakKa, "כושר הסגירה מספיק לזרם השיא", "כושר הסגירה קטן מזרם השיא"),
+        check(n("icu") >= m.totalKa, "כושר הניתוק גדול מזרם הקצר", `כושר הניתוק ${n("icu")} kA קטן מזרם הקצר, ${f(m.totalKa)} kA. בחרו את הדרגה הבאה`),
+        check(making >= m.peakKa, "כושר הסגירה מספיק לזרם השיא", `כושר הסגירה ${f(making)} kA קטן מזרם השיא, ${f(m.peakKa)} kA`),
         ...(chosen ? [check(chosen === n("kva"), "אותו שנאי כמו ביחידה 4", `ביחידה 4 בחרתם ${chosen} kVA`)] : []),
       ],
     };
@@ -533,7 +535,7 @@ const LINES: SheetDef = {
         out("הכבל סופג", energy / 1e6, energy < 1e7 ? 2 : 0, "·10⁶ A²s"),
       ],
       checks: [
-        check(trip.certain, "ניתוק מיידי ודאי בסוף הקו", "זרם התקלה בסוף הקו לא מבטיח ניתוק מיידי"),
+        check(trip.certain, "ניתוק מיידי ודאי בסוף הקו", `זרם התקלה ${f(min.current, 0)} A, ונדרשים ${f(trip.needed, 0)} A. הנמיכו את ההפעלה המגנטית, הגדילו חתך, או הוסיפו מפסק מגן`),
         check(energy >= heat, "הכבל עומד בחום הקצר בתחילת הקו", through === null ? "בלי הגבלת זרם הכבל לא עומד בקצר בתחילת הקו. הוסיפו את האנרגיה מעקומת היצרן" : "האנרגיה שהמבטח מעביר גדולה ממה שהכבל סופג"),
       ],
     };
@@ -576,7 +578,7 @@ const SWITCHGEAR: SheetDef[] = [
       return {
         outputs: [out("מרווח בכושר הניתוק", (n("icu") / n("ik") - 1) * 100, 0, "%")],
         checks: [
-          check(n("icu") >= n("ik"), "כושר הניתוק מספיק", "כושר הניתוק קטן מזרם הקצר"),
+          check(n("icu") >= n("ik"), "כושר הניתוק מספיק", `כושר הניתוק ${n("icu")} kA קטן מזרם הקצר, ${n("ik")} kA`),
           check(n("set") <= n("frame"), "הכיול בתוך תחום המפסק", "הכיול גדול מהזרם הנקוב של המפסק"),
           ...(top !== null && t("type") !== "מפסק אוויר" ? [check(n("ik") <= top * 1.02, "זרם הקצר לא גדול מזה שבלוח הראשי", `בלוח הראשי חישבתם ${f(top)} kA`)] : []),
         ],
@@ -607,8 +609,8 @@ const SWITCHGEAR: SheetDef[] = [
       num("w", "רוחב פס", "mm"),
       num("t", "עובי פס", "mm"),
       { key: "bars", label: "פסים למופע", kind: "select", options: opts("1", "2") },
-      num("a", "מרחק בין המופעים", "mm"),
-      num("l", "מרחק בין המבודדים", "m", { max: 2 }),
+      num("a", "מרחק בין המופעים", "mm", { hint: "ממרכז פס למרכז פס" }),
+      num("l", "מרחק בין המבודדים", "m", { max: 2, hint: "במטרים: 500 מ״מ הם 0.5" }),
       num("rated", "הזרם שהפסים נושאים, לפי היצרן", "A"),
       num("main", "הזרם הנקוב של המפסק הראשי", "A"),
       num("ip", "זרם השיא", "kA"),
@@ -621,10 +623,10 @@ const SWITCHGEAR: SheetDef[] = [
       return {
         outputs: [out("הכוח בין המופעים", b.force, 0, "N"), out("המאמץ בפס", b.stress, 0, "MPa"), out("תדר עצמי", b.frequency, 0, "Hz"), out("חתך נדרש לחום הקצר", b.minSection, 0, "mm²"), out("החתך שיש", b.section, 0, "mm²")],
         checks: [
-          check(n("rated") >= n("main"), "הפסים נושאים את הזרם הנקוב", "הפסים קטנים מהזרם של המפסק הראשי"),
-          check(b.stress <= n("limit"), "המאמץ מותר", "המאמץ גדול מהמותר"),
+          check(n("rated") >= n("main"), "הפסים נושאים את הזרם הנקוב", `הפסים נושאים ${f(n("rated"), 0)} A, והמפסק הראשי ${f(n("main"), 0)} A`),
+          check(b.stress <= n("limit"), "המאמץ מותר", `המאמץ ${f(b.stress, 0)} MPa, מעל ${f(n("limit"), 0)} MPa. קרבו את המבודדים, או בחרו פס רחב יותר`),
           check(!nearResonance(b.frequency), "התדר העצמי רחוק מ-100 Hz", "התדר העצמי קרוב ל-100 Hz, פי שניים מתדר הרשת. שנו את המרחק בין המבודדים"),
-          check(b.section >= b.minSection, "החתך עומד בחום הקצר", "החתך קטן מהנדרש לחום הקצר"),
+          check(b.section >= b.minSection, "החתך עומד בחום הקצר", `נדרשים ${f(b.minSection, 0)} mm², ויש ${f(b.section, 0)} mm²`),
         ],
       };
     },
@@ -674,8 +676,8 @@ const EARTHING: SheetDef[] = [
       { key: "method", label: "שיטת ההגנה", kind: "select", options: opts("TN-S", "TN-C-S", "TT", "IT") },
       { key: "line", label: "הקו שמזין אותו, בשם שלו ביחידה 7", kind: "text", optional: true },
       { key: "rcd", label: "מפסקי מגן במעגלים הסופיים", kind: "select", options: opts("30 mA, סוג A", "30 mA, סוג B", "300 mA", "אין") },
-      { key: "where", label: "על אילו מעגלים", kind: "text" },
-      { key: "bond", label: "השוואת פוטנציאלים", kind: "text" },
+      { key: "where", label: "על אילו מעגלים", kind: "text", note: true },
+      { key: "bond", label: "השוואת פוטנציאלים", kind: "text", note: true },
       why("הנימוק: דרישת תקנה, או החלטת תכנון"),
     ],
     evaluate: ({ t, file }) => {
@@ -740,7 +742,7 @@ const SELECTIVITY: SheetDef = {
     num("down", "ההפעלה המגנטית של התחתון", "A"),
     num("clear", "זמן הניתוק הכולל של התחתון", "s", { max: 5 }),
     num("ik", "זרם הקצר המרבי במקום המפסק התחתון", "A"),
-    { key: "why", label: "מקור: טבלת יצרן, עקומות", kind: "text" },
+    { key: "why", label: "מקור: טבלת יצרן, עקומות", kind: "text", note: true },
   ],
   evaluate: ({ n, opt }) => {
     const ik = n("ik");
@@ -780,6 +782,7 @@ const CAPACITORS: SheetDef[] = [
       num("sw", "הזרם הנקוב של המפסק והמגען", "A"),
       why("הנימוק לדרגות ולמשנקים"),
     ],
+    ask: { output: "הספק היגבי נדרש", question: "כמה kvar נדרשים?", hint: "Q = P · (tan φ1 - tan φ2). את הזווית מוצאים מגורם ההספק.", tolerance: 0.03 },
     evaluate: ({ n, t, file }) => {
       const current = capacitorCurrent(n("qc"));
       const lowest = resonanceOrder(n("sk"), n("qc"));
@@ -847,6 +850,7 @@ const SUBSTATION: SheetDef[] = [
       num("fuse", "נתיך במתח הגבוה", "A"),
       why("מקור הנתונים וההנחות"),
     ],
+    ask: { output: "חום בחדר", question: "כמה kW של חום צריך להוציא מהחדר?", hint: "הפסדי הריקם, ועוד הפסדי העומס כפול ריבוע ההעמסה, ועוד חום הציוד האחר.", tolerance: 0.03 },
     evaluate: ({ n, file }) => {
       const heat = transformerLosses(n("p0"), n("pk"), n("load") / 100) + n("other");
       const rise = n("tmax") - n("tout");
@@ -858,8 +862,8 @@ const SUBSTATION: SheetDef[] = [
       return {
         outputs,
         checks: [
-          check(rise > 0 && n("air") >= coolingAirflow(heat, rise), "האוורור מספיק", rise > 0 ? "המפוח קטן מהספיקה הנדרשת" : "אוויר החוץ חם מהמותר בחדר. נדרש קירור או שנאי בהעמסה נמוכה יותר"),
-          check(n("fuse") >= 1.5 * hv, "הנתיך גדול מהזרם הנקוב, עם מרווח", "הנתיך קטן מדי לזרם הנקוב"),
+          check(rise > 0 && n("air") >= coolingAirflow(heat, rise), "האוורור מספיק", rise > 0 ? `המפוח ${f(n("air"), 0)} m³/h, ונדרשים ${f(coolingAirflow(heat, rise), 0)} m³/h` : "אוויר החוץ חם מהמותר בחדר. נדרש קירור או שנאי בהעמסה נמוכה יותר"),
+          check(n("fuse") >= 1.5 * hv, "הנתיך גדול מהזרם הנקוב, עם מרווח", `הנתיך קטן מדי. נדרשים לפחות ${f(1.5 * hv, 0)} A`),
           ...(chosen ? [check(chosen === n("kva"), "אותו שנאי כמו ביחידה 4", `ביחידה 4 בחרתם ${chosen} kVA`)] : []),
         ],
       };
@@ -938,6 +942,7 @@ const CONTROL: SheetDef[] = [
     title: "סיפי האותות האנלוגיים",
     item: "סף",
     fields: [name("הסף"), num("value", "ערך הסף", undefined, { min: -1000 }), num("low", "הערך ב-4 mA", undefined, { min: -1000, initial: "0" }), num("high", "הערך ב-20 mA", undefined, { min: -1000 }), { key: "unit", label: "יחידה", kind: "text" }, num("full", "המספר בבקר ב-20 mA", undefined, { initial: "27648", hint: "מדף הנתונים של הבקר" })],
+    ask: { output: "הזרם", question: "כמה mA שולח המשדר כשהערך בדיוק בסף?", hint: "התחום של 16 mA מתחלק לפי הערך, ומתחיל ב-4: mA = 4 + 16 · (סף - תחתון) / (עליון - תחתון).", tolerance: 0.02 },
     evaluate: ({ n }) => {
       const s = analogSignal(n("value"), n("low"), n("high"), n("full"));
       return { outputs: [out("הזרם", s.milliamps, 1, "mA"), out("המספר בבקר", s.counts, 0)], checks: [check(s.milliamps >= 4 && s.milliamps <= 20, "הסף בתוך תחום המשדר", "הסף מחוץ לתחום המשדר")] };
@@ -992,6 +997,7 @@ const EXTENSIONS: SheetDef[] = [
       num("limit", "צניחת מתח מותרת", "%", { max: 40 }),
       why("סדר ההתנעות ומה מנותק"),
     ],
+    ask: { output: "העמסת המנוע", question: "בכמה אחוזים עמוס מנוע הדיזל?", hint: "המנוע נושא את ההספק הפעיל: kW העומס חלקי kVA · cos φ של הגנרטור.", tolerance: 0.03 },
     evaluate: ({ n }) => {
       const g = generatorCheck({ kva: n("kva"), powerFactor: n("pf"), loadKw: n("p"), loadKva: n("s"), startKva: n("start"), transientReactance: n("xd") });
       return {

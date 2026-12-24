@@ -15,7 +15,8 @@ const eyebrow = "mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300";
 
 /**
  * "Guess before you calculate": the learner commits to an answer, reads the worked example (the children),
- * and only then gets feedback on what they guessed. The example is always readable; guessing is not a gate.
+ * and only then gets feedback on what they guessed. The example opens with the guess, or with "I'm not sure";
+ * without JavaScript it is open from the start.
  */
 export function Predict({
   question,
@@ -32,9 +33,11 @@ export function Predict({
   children: ReactNode;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
+  const [unsure, setUnsure] = useState(false);
+  const open = picked !== null || unsure;
   return (
     <>
-      <section className={box}>
+      <section className={cn(box, "bg-brand-50/60 dark:bg-brand-950/30")}>
         <p className={eyebrow}>נחשו לפני שמחשבים</p>
         <h2 className="!mt-0 !mb-4 !text-base font-semibold">
           <Mixed text={question} />
@@ -47,10 +50,25 @@ export function Predict({
           ))}
         </div>
         <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-400">
-          {picked === null ? "ניחוש לוקח כמה שניות, ואין עליו ציון." : "הניחוש נרשם. התשובה מחכה אחרי הדוגמה הפתורה."}
+          {picked !== null ? <>ניחשתם: <Mixed text={choices[picked]!} />. עכשיו נבדוק.</> : unsure ? "הפתרון פתוח למטה." : "ניחוש לוקח כמה שניות, ואין עליו ציון. הפתרון ייפתח אחריו."}
         </p>
+        {!open && (
+          <button type="button" onClick={() => setUnsure(true)} className="mt-1 min-h-11 font-semibold text-brand-700 underline dark:text-brand-300">
+            לא בטוחים? להציג את הפתרון
+          </button>
+        )}
       </section>
-      {children}
+      <noscript>
+        <style>{".predict-solution{display:block!important}"}</style>
+      </noscript>
+      <div hidden={!open} className="predict-solution">
+        {children}
+      </div>
+      {picked === null && unsure && (
+        <aside className="lesson-widget my-6 rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-300 dark:bg-emerald-950/40 dark:ring-emerald-800">
+          <strong>התשובה: <Mixed text={choices[answer]!} />.</strong> <Mixed text={feedback[answer] ?? ""} />
+        </aside>
+      )}
       {picked !== null && (
         <aside className={cn("lesson-widget my-6 rounded-xl p-4 ring-1", picked === answer ? "bg-emerald-50 ring-emerald-300 dark:bg-emerald-950/40 dark:ring-emerald-800" : "bg-amber-50 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800")}>
           <p>
@@ -165,6 +183,8 @@ export function ExaminerQuestion({ id, about, question, points }: { id: string; 
     <section className={box}>
       <p className={eyebrow}>שאלת בוחן{about ? ` · ${about}` : ""}</p>
       <p className="mb-2 text-lg font-bold">{typeof question === "string" ? <Mixed text={question} /> : question}</p>
+      {mark === "revisit" && !open && <p className="mb-1 text-sm font-bold text-amber-800 dark:text-amber-200">סימנתם לחזור לזה</p>}
+      {mark === "explained" && !open && <p className="mb-1 text-sm font-bold text-emerald-800 dark:text-emerald-300">✓ כבר הסברתם את זה</p>}
       <p className="text-sm text-slate-600 dark:text-slate-400">ענו בקול, כמו בהגנה על הפרויקט. אחר כך בדקו את עצמכם.</p>
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="mt-4 min-h-11 rounded-xl px-4 font-semibold text-brand-700 ring-1 ring-brand-300 dark:text-brand-300 dark:ring-brand-800">
