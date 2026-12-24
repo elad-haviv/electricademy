@@ -6,8 +6,9 @@ import { FIRST_PARTY_ITEMS } from "@/lib/consent/registry";
 import { CONSENT_STORAGE_KEY, POLICY_VERSION } from "@/lib/consent/state";
 import { MAINTENANCE_COURSE as course } from ".";
 
-const pub = path.join(import.meta.dirname, "../../../public");
-const app = path.join(pub, "course-app/building-maintenance");
+const web = path.join(import.meta.dirname, "../../..");
+const pub = path.join(web, "public");
+const app = path.join(web, "../../content/courses", course.slug);
 const read = (f: string) => readFileSync(path.join(app, f), "utf8");
 
 describe("building-maintenance course", () => {
@@ -35,6 +36,23 @@ describe("building-maintenance course", () => {
       expect(read("js/core.js")).toContain(`"${key}"`);
       expect(FIRST_PARTY_ITEMS.find((i) => i.name === key)?.category).toBe("functional");
     }
+  });
+
+  it("keeps the course app out of public/, where anyone could read it", () => {
+    expect(existsSync(path.join(pub, "course-app"))).toBe(false);
+    expect(existsSync(path.join(app, "content/ch01.js"))).toBe(true);
+  });
+
+  it("saves progress to the account through the API of this course", () => {
+    const host = read("js/host.js");
+    expect(host).toContain(`"/api/courses/${course.slug}/progress"`);
+    expect(host).toContain(`"${course.href}"`);
+    // the engine must be a version that knows how to wait for the account copy
+    expect(read("js/core.js")).toContain("H.sync");
+  });
+
+  it("knows how many segments each chapter has, for the progress summary", () => {
+    for (const c of course.chapters) expect(c.segments, `chapter ${c.id}`).toBeGreaterThan(0);
   });
 
   it("covers every chapter with exactly one part", () => {

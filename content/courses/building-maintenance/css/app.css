@@ -290,10 +290,10 @@ h1[tabindex="-1"]:focus,#qq:focus,#back:focus,.fb:focus{outline:none}
 .fig .frl{fill:#7CC49A}.fig .frm{fill:#FFC61A}.fig .frh{fill:#F08A80}
 .fig .fband1{fill:var(--info-bg)}.fig .fband2{fill:var(--yellow-soft)}
 .fig .fgs1{stop-color:var(--hvac)}.fig .fgs2{stop-color:var(--elec)}
-.hero{padding:0!important;border:0!important;margin:0 0 4px;border-radius:var(--radius);overflow:hidden;position:relative;background:var(--alt);aspect-ratio:16/7}
-.hero img{width:100%;height:100%;object-fit:cover;display:block}
-.hero figcaption{position:absolute;bottom:0;inset-inline-start:0;background:rgba(11,14,18,.72);color:#EEF1F4;font-size:.75rem;padding:3px 8px;border-start-end-radius:6px}
-.hero figcaption a{color:#EEF1F4}
+figure.hero{padding:0!important;border:0!important;margin:0 0 4px;border-radius:var(--radius);overflow:hidden;position:relative;background:var(--alt);aspect-ratio:16/7}
+figure.hero img{width:100%;height:100%;object-fit:cover;display:block}
+figure.hero figcaption{position:absolute;bottom:0;inset-inline-start:0;background:rgba(11,14,18,.72);color:#EEF1F4;font-size:.75rem;padding:3px 8px;border-start-end-radius:6px}
+figure.hero figcaption a{color:#EEF1F4}
 .fig .frx{fill:#E5534B}.fig .ffire{fill:var(--fire)}.fig .ftw2{fill:#fff}
 @media (max-width:600px){.fig{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:10px 6px 4px}.fig svg{min-width:500px}.fig::after{content:"החליקו הצידה לשרטוט המלא";display:block;position:sticky;inset-inline-start:0;font-size:.75rem;color:var(--muted);padding-top:4px}}
 .fig .fband0{fill:none}

@@ -1,6 +1,13 @@
+import type { Feature } from "@electricademy/auth";
 import outline from "./building-maintenance.json";
 
-/** Self-contained courses served from /public/course-app, each with a landing page under /courses. */
+/** What a learner needs in order to take the courses: the Pro plan. */
+export const COURSE_FEATURE: Feature = "lessons.advanced";
+
+/**
+ * Self-contained course apps, each with a landing page under /courses. The app itself is kept in
+ * content/courses/<slug> and served to subscribers only, by app/course-app/[course]/[[...path]]/route.ts.
+ */
 export const MAINTENANCE_COURSE = {
   slug: "building-maintenance",
   title: "ניהול אחזקת מבנים",

@@ -3,7 +3,10 @@
 import { buttonClass, Card } from "@electricademy/ui";
 import { grantConsent, useConsent } from "@/lib/consent/store";
 
-/** Says whether the course may keep progress in this browser, and lets the learner turn it on. */
+/**
+ * Progress is saved in the account whatever the visitor chose. Functional consent adds two things inside
+ * the course: a copy in this browser for a weak connection, and the chapter photos from Unsplash.
+ */
 export function CourseProgressConsent() {
   const { loaded, choices } = useConsent();
   const on = loaded && choices.functional;
@@ -12,12 +15,12 @@ export function CourseProgressConsent() {
       <h2 className="text-lg font-bold">שמירת ההתקדמות</h2>
       <p role="status" className="mt-1 text-sm text-slate-600 dark:text-slate-400">
         {on
-          ? "ההתקדמות נשמרת בדפדפן הזה. כדי להמשיך במכשיר אחר, מעתיקים קוד העברה מעמוד ההתקדמות שבקורס."
-          : "ההתקדמות בקורס נשמרת בדפדפן רק אם מאשרים עוגיות פונקציונליות. בלי אישור הקורס עובד, אבל נשכח כשסוגרים את הדף, ותמונות הפתיחה של הפרקים (מ־Unsplash) לא נטענות."}
+          ? "ההתקדמות נשמרת בחשבון שלך, ואפשר להמשיך מכל מכשיר שמתחברים ממנו. עותק נשמר גם בדפדפן הזה, למקרה של חיבור חלש."
+          : "ההתקדמות נשמרת בחשבון שלך, ואפשר להמשיך מכל מכשיר שמתחברים ממנו. אישור עוגיות פונקציונליות מוסיף עותק בדפדפן הזה, למקרה של חיבור חלש, ומאפשר לטעון את תמונות הפתיחה של הפרקים (מ־Unsplash)."}
       </p>
       {loaded && !on && (
         <button type="button" onClick={() => grantConsent(["functional"])} className={buttonClass("secondary", "mt-3")}>
-          אישור ושמירת ההתקדמות
+          אישור עוגיות פונקציונליות
         </button>
       )}
     </Card>

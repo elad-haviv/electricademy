@@ -2,9 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
+import { can } from "@electricademy/auth";
 import { lessonPath, TRACKS } from "@electricademy/content";
 import { getDb, lessonProgress, users } from "@electricademy/db";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
+import { COURSE_FEATURE, COURSES } from "@/lib/courses";
+import { summarize } from "@/lib/courses/progress";
+import { loadProgress } from "@/lib/courses/progressStore";
 import { formatDate } from "@/lib/labels";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { listSimEvents, listSimulators } from "@/lib/simulators";
@@ -28,6 +32,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ]);
   const done = new Set(progress.map((p) => p.path));
   const labs = summarizeLabs(simEvents);
+  // progress in the course apps is kept for subscribers only; everyone else sees what the course is
+  const courses = await Promise.all(
+    COURSES.map(async (course) => ({ course, progress: can(access, COURSE_FEATURE) ? summarize(await loadProgress(user.id, course.slug), course) : null })),
+  );
 
   return (
     <div className="space-y-8">
@@ -75,6 +83,50 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           );
         })}
       </div>
+
+      <section>
+        <SectionHeading title="הקורסים שלי" subtitle="קורסים שלמים ללימוד עצמי. ההתקדמות נשמרת בחשבון, ואפשר להמשיך מכל מכשיר." />
+        <div className="grid gap-4 md:grid-cols-2">
+          {courses.map(({ course, progress: p }) => (
+            <Card key={course.slug}>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold">{course.title}</h3>
+                {p ? (
+                  <span className="text-sm text-slate-500 dark:text-slate-400">
+                    {p.completed}/{p.chapters.length} פרקים
+                  </span>
+                ) : (
+                  <Badge tone="pro">Pro</Badge>
+                )}
+              </div>
+              {p ? (
+                <div
+                  className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                  role="progressbar"
+                  aria-valuenow={p.percent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`התקדמות בקורס ${course.title}`}
+                >
+                  <div className="h-full rounded-full bg-brand-500" style={{ width: `${p.percent}%` }} />
+                </div>
+              ) : (
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{course.audience}. פתוח למנויי Pro.</p>
+              )}
+              {p?.started ? (
+                // the course is an app of its own outside the Next.js router, so this is a plain link
+                <a href={`${course.appHref}${p.resume?.hash ?? ""}`} className={buttonClass("ghost", "mt-3 -ms-3")}>
+                  {p.resume ? `להמשיך בפרק ${p.resume.chapter} ←` : "לחזור לקורס ←"}
+                </a>
+              ) : (
+                <Link href={course.href} className={buttonClass("ghost", "mt-3 -ms-3")}>
+                  {p ? "להתחיל ←" : "לפרטים ←"}
+                </Link>
+              )}
+            </Card>
+          ))}
+        </div>
+      </section>
 
       <section>
         <SectionHeading

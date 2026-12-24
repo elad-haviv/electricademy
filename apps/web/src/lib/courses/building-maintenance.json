@@ -1,5 +1,5 @@
 {
-  "version": "3ec6611bd5",
+  "version": "aa6f642b50",
   "hours": 24,
   "practices": 39,
   "questions": 400,
@@ -8,102 +8,142 @@
     {
       "id": 1,
       "title": "מקצוע מנהל האחזקה ומחזור חיי המבנה",
-      "minutes": 70
+      "minutes": 70,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 2,
       "title": "ת״י 1525 ומפת המקורות המחייבים",
-      "minutes": 70
+      "minutes": 70,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 3,
       "title": "מסירה וקליטת מבנה",
-      "minutes": 75
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 4,
       "title": "שיטות אחזקה",
-      "minutes": 65
+      "minutes": 65,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 5,
       "title": "מדיניות אחזקה",
-      "minutes": 65
+      "minutes": 65,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 6,
       "title": "מיזוג אוויר ואוורור",
-      "minutes": 80
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 7,
       "title": "מערכות חשמל",
-      "minutes": 75
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 8,
       "title": "אינסטלציה ותברואה",
-      "minutes": 78
+      "minutes": 78,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 9,
       "title": "מערכות בטיחות אש",
-      "minutes": 78
+      "minutes": 78,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 10,
       "title": "מעליות ודרגנועים",
-      "minutes": 75
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 11,
       "title": "מעטפת, שלד, גימור וסביבה",
-      "minutes": 72
+      "minutes": 72,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 12,
       "title": "סקר נכסים וסקר מצב",
-      "minutes": 70
+      "minutes": 70,
+      "segments": 5,
+      "practices": 1
     },
     {
       "id": 13,
       "title": "תכנון ותקצוב",
-      "minutes": 65
+      "minutes": 65,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 14,
       "title": "לוחות זמנים, כוח אדם ועומסים",
-      "minutes": 75
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 15,
       "title": "ניהול אנרגיה ומים",
-      "minutes": 65
+      "minutes": 65,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 16,
       "title": "אחזקה ממוחשבת, מדדים ודיווח להנהלה",
-      "minutes": 75
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 17,
       "title": "התקשרויות וקבלני משנה",
-      "minutes": 75
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 18,
       "title": "בטיחות, חירום והמשכיות תפקודית",
-      "minutes": 80
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 19,
       "title": "רגולציה ובדיקות חובה",
-      "minutes": 85
+      "minutes": 85,
+      "segments": 5,
+      "practices": 2
     },
     {
       "id": 20,
       "title": "פרויקט מסכם ומבחן גמר",
-      "minutes": 70
+      "minutes": 70,
+      "segments": 5,
+      "practices": 2
     }
   ]
 }

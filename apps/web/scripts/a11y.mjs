@@ -9,6 +9,8 @@
  *
  * Needs a running site with a seeded database. The signed-in routes (dashboard, licence exam) use the
  * dev login, so start the server with AUTH_DEV_LOGIN=true; without it they are skipped with a warning.
+ * The subscribers' pages (the course app) need a dev user with a Pro subscription: give its email in
+ * A11Y_PRO_EMAIL (docs/ARCHITECTURE.md, "Courses"); without it they are skipped with a warning.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -42,7 +44,6 @@ const PAGES = [
   ["track", "/tracks/basics"],
   ["lesson", "/tracks/basics/circuits/ohms-law"],
   ["course", "/courses/building-maintenance"],
-  ["course-app", "/course-app/building-maintenance/index.html"],
   ["simulators", "/simulators"],
   ["simulator", "/simulators/hv-edu"],
   ["tools", "/tools"],
@@ -123,12 +124,29 @@ async function runAxe(page) {
   );
 }
 
-async function signIn(page) {
+/** Pages only a subscriber can open. They run as the dev user in A11Y_PRO_EMAIL. */
+const PRO_FLOWS = [
+  ["course-pro", async (page, audit) => {
+    await open(page, "/courses/building-maintenance");
+    await audit("course-pro");
+  }],
+  ["course-app", async (page, audit) => {
+    await open(page, "/course-app/building-maintenance/index.html");
+    if (!new URL(page.url()).pathname.startsWith("/course-app/")) throw new Error("the user in A11Y_PRO_EMAIL has no Pro subscription");
+    await page.waitForSelector("#main h1");
+    await audit("course-app");
+    await page.goto(`${BASE}/course-app/building-maintenance/index.html#/ch/1`);
+    await page.waitForSelector("#main h1");
+    await audit("course-app-chapter");
+  }],
+];
+
+// a fresh dev user per run: repeated runs would otherwise use up one user's daily content budget (lib/contentGuard.ts)
+async function signIn(page, email = `a11y-${Date.now()}@example.com`) {
   await open(page, "/login");
   const form = page.locator("form", { has: page.locator('input[name="provider"][value="dev"]') });
   if (!(await form.count())) return false;
-  // a fresh dev user per run: repeated runs would otherwise use up one user's daily content budget (lib/contentGuard.ts)
-  await form.locator('input[type="email"]').fill(`a11y-${Date.now()}@example.com`);
+  await form.locator('input[type="email"]').fill(email);
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login")), form.getByRole("button").click()]);
   return true;
 }
@@ -143,7 +161,7 @@ try {
   for (const variant of variantNames) {
     const mobile = variant.startsWith("mobile");
     const context = await browser.newContext({ ...VARIANTS[variant], locale: "he-IL" });
-    const page = await context.newPage();
+    let page = await context.newPage();
     const audit = async (name) => {
       await page.waitForTimeout(400); // let CSS transitions settle, or axe measures colours mid-fade
       const { violations } = await runAxe(page);
@@ -173,6 +191,23 @@ try {
       } else console.warn(`! ${variant}: dev login is off (AUTH_DEV_LOGIN), signed-in routes skipped`);
     }
     await context.close();
+    if (PRO_FLOWS.some(([n]) => want(n))) {
+      const pro = await browser.newContext({ ...VARIANTS[variant], locale: "he-IL" });
+      page = await pro.newPage();
+      if (!process.env.A11Y_PRO_EMAIL) console.warn(`! ${variant}: A11Y_PRO_EMAIL is not set, subscribers' routes skipped`);
+      else if (await signIn(page, process.env.A11Y_PRO_EMAIL)) {
+        for (const [name, flow] of PRO_FLOWS) {
+          if (!want(name)) continue;
+          try {
+            await flow(page, audit, mobile);
+          } catch (e) {
+            failed = true;
+            console.log(`✗ ${variant.padEnd(13)} ${name.padEnd(22)} flow error: ${e.message.split("\n")[0]}`);
+          }
+        }
+      } else console.warn(`! ${variant}: dev login is off (AUTH_DEV_LOGIN), subscribers' routes skipped`);
+      await pro.close();
+    }
   }
 } finally {
   await browser.close();

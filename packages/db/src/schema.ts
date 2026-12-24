@@ -78,6 +78,24 @@ export const lessonProgress = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.lessonPath] })],
 );
 
+/**
+ * A learner's progress in a self-contained course app (the courses under /courses, e.g. "building-maintenance"):
+ * segments read, quiz and exam scores, practices done, flashcard boxes. One row per user and course.
+ * The shape of `state` is owned by the web app (apps/web/src/lib/courses/progress.ts): it is validated
+ * there on every write, and two devices are merged there rather than one overwriting the other.
+ */
+export const courseProgress = pgTable(
+  "course_progress",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** Course slug, e.g. "building-maintenance". */
+    course: text("course").notNull(),
+    state: jsonb("state").$type<Record<string, unknown>>().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.course] })],
+);
+
 export const questionSourceEnum = pgEnum("question_source", ["original", "bagrut", "mahat", "licensing", "academic"]);
 
 export const questions = pgTable(
@@ -314,4 +332,25 @@ export const contentAbuseEvents = pgTable(
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("content_abuse_event_created_idx").on(t.createdAt), index("content_abuse_event_user_idx").on(t.userId)],
+);
+
+/* ───────────── Project files (the final-project course) ───────────── */
+
+/**
+ * A learner's project file (תיק הפרויקט): the data they enter and the results they save while working
+ * through a course that builds one document across its units. One file per user and course.
+ * The shape of `data` is owned by the web app (apps/web/src/lib/projectFile.ts) and validated there.
+ */
+export const projectFiles = pgTable(
+  "project_file",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** Track slug of the course, e.g. "final-project". */
+    course: text("course").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+    /** Bumped on every save; a save from an outdated copy (phone vs. computer) is refused. */
+    revision: integer("revision").notNull().default(1),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.course] })],
 );

@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { CourseProgressConsent } from "@/components/courses/CourseProgressConsent";
 import { PageBanner } from "@/components/PageBanner";
+import { Paywall } from "@/components/Paywall";
 import { MAINTENANCE_COURSE as course } from "@/lib/courses";
+import { getCourseAccess } from "@/lib/courses/access";
+import { summarize } from "@/lib/courses/progress";
+import { loadProgress } from "@/lib/courses/progressStore";
+
+// Depends on who is signed in: subscribers get the links into the course and their own progress.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: course.title, description: course.description };
 
@@ -13,7 +20,12 @@ const FACTS = [
   [String(course.cards), "כרטיסיות לחזרה"],
 ] as const;
 
-export default function MaintenanceCoursePage() {
+export default async function MaintenanceCoursePage() {
+  const access = await getCourseAccess();
+  // null = the course is closed to this visitor
+  const progress = access.status === "ok" ? summarize(await loadProgress(access.user.id, course.slug), course) : null;
+  const status = new Map(progress?.chapters.map((c) => [c.id, c]));
+
   return (
     <div className="space-y-8">
       <PageBanner
@@ -22,20 +34,57 @@ export default function MaintenanceCoursePage() {
         image={course.image}
         eyebrow={
           <div>
-            <Badge tone="success">חינם</Badge>
+            <Badge tone="pro">Pro</Badge>
           </div>
         }
       >
-        <div className="mt-3 flex flex-wrap gap-3">
-          {/* The course is a static app outside the Next.js router, so these are plain links. */}
-          <a href={course.appHref} className={buttonClass("spark", "px-6 py-3 text-base")}>
-            כניסה לקורס
-          </a>
-          <a href={`${course.appHref}#/diagnostic`} className={buttonClass("secondary", "px-6 py-3 text-base")}>
-            מבחן אבחון קצר
-          </a>
-        </div>
+        {progress && (
+          <div className="mt-3 flex flex-wrap gap-3">
+            {/* The course is an app of its own outside the Next.js router, so these are plain links. */}
+            <a href={`${course.appHref}${progress.resume?.hash ?? ""}`} className={buttonClass("spark", "px-6 py-3 text-base")}>
+              {progress.resume ? `להמשיך בפרק ${progress.resume.chapter}` : progress.started ? "כניסה לקורס" : "להתחיל ללמוד"}
+            </a>
+            {progress.started ? (
+              <a href={course.appHref} className={buttonClass("secondary", "px-6 py-3 text-base")}>
+                לעמוד הבית של הקורס
+              </a>
+            ) : (
+              <a href={`${course.appHref}#/diagnostic`} className={buttonClass("secondary", "px-6 py-3 text-base")}>
+                מבחן אבחון קצר
+              </a>
+            )}
+          </div>
+        )}
       </PageBanner>
+
+      {!progress && <Paywall title="הקורס פתוח למנויי Pro" loggedIn={access.status !== "anonymous"} />}
+
+      {progress?.started && (
+        <Card>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold">ההתקדמות שלך</h2>
+            <span className="text-sm text-slate-600 dark:text-slate-400">
+              {progress.completed} מתוך {progress.chapters.length} פרקים הושלמו
+              {progress.finalBest !== null && ` · מבחן גמר ${progress.finalBest}%`}
+            </span>
+          </div>
+          <div
+            className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+            role="progressbar"
+            aria-valuenow={progress.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`התקדמות בקורס ${course.title}`}
+          >
+            <div className="h-full rounded-full bg-brand-500" style={{ width: `${progress.percent}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            {progress.finished
+              ? "סיימת את הקורס ועברת את מבחן הגמר. הכרטיסיות ממשיכות לחזור לפי הצורך."
+              : `${progress.percent}% מהקורס. ההתקדמות נשמרת בחשבון שלך, ואפשר להמשיך מכל מכשיר.`}
+          </p>
+        </Card>
+      )}
 
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {FACTS.map(([value, label]) => (
@@ -55,15 +104,33 @@ export default function MaintenanceCoursePage() {
               <ol className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
                 {course.chapters
                   .filter((c) => c.id >= part.from && c.id <= part.to)
-                  .map((c) => (
-                    <li key={c.id}>
-                      <a href={`${course.appHref}#/ch/${c.id}`} className="flex min-h-11 items-center gap-3 py-2 hover:underline">
+                  .map((c) => {
+                    const st = status.get(c.id);
+                    const row = (
+                      <>
                         <span className="w-6 shrink-0 text-sm font-bold text-slate-500 dark:text-slate-400">{c.id}</span>
                         <span className="flex-1">{c.title}</span>
-                        <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{c.minutes} דק׳</span>
-                      </a>
-                    </li>
-                  ))}
+                        {st?.complete ? (
+                          <Badge tone="success">הושלם</Badge>
+                        ) : (
+                          <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                            {st?.started ? `${st.done} מתוך ${st.segments} מקטעים` : `${c.minutes} דק׳`}
+                          </span>
+                        )}
+                      </>
+                    );
+                    return (
+                      <li key={c.id}>
+                        {progress ? (
+                          <a href={`${course.appHref}#/ch/${c.id}`} className="flex min-h-11 items-center gap-3 py-2 hover:underline">
+                            {row}
+                          </a>
+                        ) : (
+                          <div className="flex min-h-11 items-center gap-3 py-2">{row}</div>
+                        )}
+                      </li>
+                    );
+                  })}
               </ol>
             </Card>
           ))}
@@ -73,7 +140,7 @@ export default function MaintenanceCoursePage() {
         </p>
       </section>
 
-      <CourseProgressConsent />
+      {progress && <CourseProgressConsent />}
 
       <p className="text-sm text-slate-600 dark:text-slate-400">
         הקורס מבוסס על מקורות ציבוריים ואינו מצטט את נוסח ת״י 1525, שנמכר במכון התקנים. הוא אינו הסמכה ואינו ייעוץ מקצועי או משפטי. לפני החלטה

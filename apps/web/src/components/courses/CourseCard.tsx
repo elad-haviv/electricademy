@@ -13,7 +13,7 @@ export function CourseCard({ course }: { course: typeof MAINTENANCE_COURSE }) {
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-bold">{course.title}</h3>
-            <Badge tone="success">חינם</Badge>
+            <Badge tone="pro">Pro</Badge>
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-400">{course.description}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Copies the building-maintenance course (its own repo, elad-haviv/mnt-course) into public/course-app/building-maintenance
- * and regenerates src/lib/courses/building-maintenance.json, the outline shown on /courses/building-maintenance.
+ * Copies the building-maintenance course (its own repo, elad-haviv/mnt-course) into content/courses/building-maintenance
+ * (protected content: served to subscribers only, never from public/) and regenerates
+ * src/lib/courses/building-maintenance.json, the outline behind /courses/building-maintenance and the progress summary.
  *
  *   node scripts/sync-maintenance-course.mjs ../../../mnt-course
  *   node scripts/sync-maintenance-course.mjs --stamp        # only re-stamp host.js after editing it
@@ -15,7 +16,7 @@ import path from "node:path";
 import vm from "node:vm";
 
 const web = path.join(import.meta.dirname, "..");
-const out = path.join(web, "public/course-app/building-maintenance");
+const out = path.join(web, "../../content/courses/building-maintenance");
 const host = path.join(out, "js/host.js");
 const hostSource = readFileSync(host, "utf8");
 const arg = process.argv[2];
@@ -53,7 +54,7 @@ if (arg === "--stamp") {
     practices: sum((c) => c.practice.length),
     questions: sum((c) => c.quiz.length),
     cards: sum((c) => c.cards.length),
-    chapters: chapters.map((c) => ({ id: c.id, title: c.title, minutes: c.minutes })),
+    chapters: chapters.map((c) => ({ id: c.id, title: c.title, minutes: c.minutes, segments: c.segments.length, practices: c.practice.length })),
   };
   writeFileSync(path.join(web, "src/lib/courses/building-maintenance.json"), JSON.stringify(outline, null, 2) + "\n");
   console.log("synced", outline.version, outline.chapters.length, "chapters,", outline.hours, "hours,", outline.practices, "practices");
