@@ -31,6 +31,11 @@ const SAVE_DELAY_MS = 800;
 const RETRY_DELAY_MS = 6000;
 const HISTORY = 20;
 
+/** JSON with its keys in order: the database does not keep the order in which they were sent. */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+const tablePart = (d: ProjectFileData) => canonical([d.panels, d.loads, d.drafts, d.simultaneity, d.simultaneityNote]);
+
 /** `idle`: nothing was changed since the file was read. */
 export type SaveStatus = "idle" | "waiting" | "saving" | "saved" | "error" | "conflict";
 
@@ -70,6 +75,11 @@ export class ProjectStore {
   private saving: Promise<void> | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private theirs: ProjectFileState | null = null;
+  /**
+   * What was sent without an answer, by sheet id ("" for the load table). The server may have saved it, and then the
+   * next save meets a newer revision that is this very page's own work, not a change made elsewhere.
+   */
+  private unanswered: Record<string, string[]> = {};
   private asking: boolean;
   private askKey: string | null = null;
   private listeners = new Set<() => void>();
@@ -231,9 +241,8 @@ export class ProjectStore {
 
   private async saveTable(): Promise<void> {
     const sent = toFileData(this.table, this.base, "save");
-    const part = (d: ProjectFileData) => JSON.stringify([d.panels, d.loads, d.drafts, d.simultaneity, d.simultaneityNote]);
     this.dirty = false;
-    if (part(sent) === part(this.base)) {
+    if (tablePart(sent) === tablePart(this.base)) {
       this.status = this.waiting ? "waiting" : "saved";
       return this.emit();
     }
@@ -252,7 +261,11 @@ export class ProjectStore {
       this.signedOut = false;
     } else {
       this.dirty = true;
-      if (result?.error === "conflict" && result.state) this.conflict(result.state);
+      if (!result) this.keepUnanswered("", tablePart(sent));
+      if (result?.error === "conflict" && result.state && this.isOurs("", tablePart(result.state.data), tablePart(this.base))) {
+        this.accept(result.state);
+        this.status = "waiting";
+      } else if (result?.error === "conflict" && result.state) this.conflict(result.state);
       else {
         this.status = "error";
         this.signedOut = result?.error === "signed-out";
@@ -285,7 +298,7 @@ export class ProjectStore {
       this.message = "";
       this.signedOut = false;
     } else if (result?.error === "conflict" && result.state) {
-      const same = JSON.stringify(result.state.data.sheets[id]) === JSON.stringify(this.base.sheets[id]);
+      const same = this.isOurs(id, canonical(result.state.data.sheets[id] ?? null), canonical(this.base.sheets[id] ?? null));
       // Something else in the file changed elsewhere, not this sheet: take that change and save again.
       if (same && !this.dirty) {
         this.accept(result.state);
@@ -296,15 +309,25 @@ export class ProjectStore {
       this.status = "error";
       this.signedOut = result?.error === "signed-out";
       this.message = result?.message ?? "אין חיבור לשרת. ננסה שוב בעוד כמה שניות.";
-      if (!result) this.schedule(RETRY_DELAY_MS);
+      if (!result) {
+        this.keepUnanswered(id, canonical(sheet));
+        this.schedule(RETRY_DELAY_MS);
+      }
     }
     this.emit();
   }
+
+  private keepUnanswered(part: string, sent: string) {
+    this.unanswered[part] = [...(this.unanswered[part] ?? []).slice(-9), sent];
+  }
+  /** Is this part of the file on the server as this page knew it, or as this page itself sent it? */
+  private isOurs = (part: string, server: string, known: string) => server === known || (this.unanswered[part] ?? []).includes(server);
 
   /** The saved file as the server returned it. The table on the page stays as it is. */
   private accept(state: ProjectFileState) {
     this.base = state.data;
     this.revision = state.revision;
+    this.unanswered = {};
   }
   private conflict(state: ProjectFileState) {
     this.theirs = state;
