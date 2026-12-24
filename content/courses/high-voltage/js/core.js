@@ -187,7 +187,7 @@
       h += "<h2>" + p.id + " · " + p.title + "</h2>";
       for (var i = p.from; i <= p.to; i++) {
         var ch = C.chapters[i];
-        if (!ch) { h += '<span class="ch" style="display:flex;gap:8px;min-height:42px;align-items:center;padding:4px 8px;border-top:1px solid var(--line);color:var(--muted)"><span class="n" style="flex:none">' + i + '</span><span class="t">' + C.esc((C.cfg.chapterTitles || [])[i - 1] || "") + ' <span class="small">בהכנה</span></span></span>'; continue; }
+        if (!ch) { h += '<span class="ch" style="display:flex;flex:none;gap:8px;min-height:42px;height:auto;align-items:center;padding:4px 8px;border-top:1px solid var(--line);color:var(--muted)"><span class="n" style="flex:none">' + i + '</span><span class="t">' + C.esc((C.cfg.chapterTitles || [])[i - 1] || "") + '<br><span class="small">בהכנה</span></span></span>'; continue; }
         var st = C.chapterStatus(ch);
         var s = st.complete ? "הושלם" : st.quizBest != null ? st.quizBest + "%" : st.done ? st.done + "/" + st.segs : "";
         h += '<a class="ch" href="#/ch/' + i + '"' + (activeCh === i ? ' aria-current="page"' : "") + ">" + (C.sysColor[i] ? '<span class="sw" style="background:' + C.sysColor[i] + '"></span>' : "") + '<span class="n">' + i + '</span><span class="t">' + C.esc(ch.title) + '</span><span class="s">' + s + "</span></a>";

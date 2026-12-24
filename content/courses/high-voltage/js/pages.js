@@ -30,7 +30,7 @@
     var n = Math.max(t.count, 1);
     h += '<section class="stack" style="gap:6px"><div class="segs" role="img" aria-label="' + t.done + " מתוך " + N + " פרקים הושלמו" + '" style="grid-template-columns:repeat(' + N + ',minmax(0,1fr))">';
     for (var i = 1; i <= N; i++) { var ch = C.chapters[i]; var st = ch && C.chapterStatus(ch); h += "<i class=\"" + (st && st.complete ? "d" : last && last.id === i ? "c" : "") + '"></i>'; }
-    h += '</div><span class="small muted">' + t.done + " מתוך " + N + " פרקים הושלמו" + (t.count ? " · נותרו " + hours(t.mins) : "") + "</span></section>";
+    h += '</div><span class="small muted">' + t.done + " מתוך " + N + " פרקים הושלמו" + (t.count ? " · נותרו " + hours(t.mins) + (Object.keys(C.chapters).length < N ? " בפרקים הזמינים" : "") : "") + "</span></section>";
     var d = C.dueCards();
     h += '<section class="card row" style="flex-wrap:nowrap"><span class="numbox" style="background:var(--accent);color:var(--on-accent);border-color:var(--accent)">' + d.list.length + '</span><span style="flex:1;min-width:0"><strong>חזרה יומית</strong><br><span class="small muted">' + (d.list.length ? d.list.length + " כרטיסיות מחכות · כ־" + Math.max(1, Math.round(d.list.length * 0.3)) + " דק׳" : "אין כרטיסיות להיום") + '</span></span><a class="btn" href="#/review">' + (d.list.length ? "להתחיל" : "פרטים") + "</a></section>";
     var next = C.list().filter(function (ch) { return !C.chapterStatus(ch).complete && (!last || ch.id !== last.id); }).slice(0, 3);

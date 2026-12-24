@@ -287,7 +287,7 @@ h1[tabindex="-1"]:focus,#qq:focus,#back:focus,.fb:focus{outline:none}
 .fig .frl{fill:#7CC49A}.fig .frm{fill:#FFC61A}.fig .frh{fill:#F08A80}
 .fig .fband1{fill:var(--info-bg)}.fig .fband2{fill:var(--accent-soft)}
 .fig .fgs1{stop-color:var(--cat1)}.fig .fgs2{stop-color:var(--cat2)}
-.hero{padding:0!important;border:0!important;margin:0 0 4px;border-radius:var(--radius);overflow:hidden;position:relative;background:var(--alt);aspect-ratio:16/7}
+figure.hero{padding:0!important;border:0!important;margin:0 0 4px;border-radius:var(--radius);overflow:hidden;position:relative;background:var(--alt);aspect-ratio:16/7}
 .hero img{width:100%;height:100%;object-fit:cover;display:block}
 .hero figcaption{position:absolute;bottom:0;inset-inline-start:0;background:rgba(11,14,18,.72);color:#EEF1F4;font-size:.75rem;padding:3px 8px;border-start-end-radius:6px}
 .hero figcaption a{color:#EEF1F4}
@@ -297,16 +297,16 @@ h1[tabindex="-1"]:focus,#qq:focus,#back:focus,.fb:focus{outline:none}
 
 /* high-voltage course: the accent is under 3:1 on white, so primary buttons carry a text-coloured border */
 .btn.primary{border:1.5px solid var(--text)}
-.pnote{margin:0;padding:8px 12px;border-inline-start:4px solid var(--accent);background:var(--accent-soft);font-size:.92rem}
+.pnote{margin:0;padding:8px 12px;border-inline-start:4px solid var(--warn);background:var(--warn-bg);font-size:.92rem}
 /* switching practice */
 .swp{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.sw-side{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-content:start}
 .sw-fig{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:10px}
 .sw-goal h2{margin:0 0 6px;font-size:1.05rem}.sw-goal ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.sw-goal li{display:flex;gap:8px;align-items:center}.sw-goal .o{width:14px;height:14px;margin:2px;border:2px solid var(--ctl);border-radius:50%;flex:none}
 .sw-dock{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;background:var(--surface);border:1.5px solid var(--text);padding:10px;display:grid;gap:8px}
 .sw-dock .fb{margin:0;border-width:0 0 1.5px;padding:0 0 8px;font-size:.95rem;line-height:1.45}.sw-dock .fb p{margin:2px 0 0}
-.sw-dh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.95rem}
+.sw-g{font-size:.88rem;font-weight:700;color:var(--muted)}.sw-dh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.95rem}
 .sld{display:block;width:100%;max-width:520px;margin:0 auto;height:auto;font-family:inherit}
-.sld text{fill:var(--text)}.sld .sw-id{font-weight:800}.sld .sw-n{font-weight:700}.sld .sw-p,.sld .sw-w{fill:var(--muted)}.sld .sw-w.live{fill:var(--cat4);font-weight:800}.sld .sw-w.earthed{fill:var(--text);font-weight:800}
+.sld text{fill:var(--text)}.sld .sw-id{font-weight:800}.sld .sw-n{font-weight:700}.sld .sw-w.live{fill:var(--cat4);font-weight:800}.sld .sw-w.earthed{fill:var(--text);font-weight:800}
 .sw-live{stroke:var(--cat4);stroke-width:4.5}.sw-dead{stroke:var(--muted);stroke-width:2.5;stroke-dasharray:6 5}
 .sw-e0{stroke:var(--text);stroke-width:8}.sw-e1{stroke:#F5D21F;stroke-width:5}.sw-e2{stroke:#2E8B3D;stroke-width:5;stroke-dasharray:6 6}
 .bus.sw-live{stroke-width:8}.bus.sw-dead{stroke-width:5}.bus.sw-e0{stroke-width:11}.bus.sw-e1,.bus.sw-e2{stroke-width:8}
@@ -315,7 +315,7 @@ h1[tabindex="-1"]:focus,#qq:focus,#back:focus,.fb:focus{outline:none}
 .sw-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.88rem;justify-content:center;padding-top:6px}
 .sw-leg span{display:inline-flex;align-items:center;gap:6px}.sw-leg i{width:26px;height:0;border-top:5px solid var(--cat4)}.sw-leg i.dead{border-top:3px dashed var(--muted)}.sw-leg i.earthed{height:9px;border:1.5px solid var(--text);background:repeating-linear-gradient(90deg,#F5D21F 0 5px,#2E8B3D 5px 10px)}
 .sw-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sw-acts .opt{min-height:48px;padding:6px 10px;font-size:.95rem;line-height:1.35}
-.swp details summary{cursor:pointer;font-weight:700;min-height:32px}
+.swp details summary{cursor:pointer;font-weight:700;min-height:44px;align-content:center}
 @media (min-width:1000px){.swp{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.sw-fig{position:sticky;top:78px}.sw-dock{position:static}}
 /* the dock sticks within the whole practice, not only its own column */
-@media (max-width:999px){.sw-side{display:contents}}
+@media (max-width:999px){.sw-side{display:contents}body:has(.sw-dock) .bnav{display:none}.sw-dock{bottom:env(safe-area-inset-bottom)}}
