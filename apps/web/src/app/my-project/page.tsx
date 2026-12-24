@@ -2,10 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { can } from "@electricademy/auth";
-import { FINAL_PROJECT_TRACK, getLesson, getTrack, requiredFeature } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK, getTrack, hasLesson, isLessonPublic, requiredFeature } from "@electricademy/content";
 import { SheetTable } from "@/components/final-project/SheetTable";
 import { sheetProgress, sheetRows } from "@/lib/projectSheets";
 import { unitSheets } from "@/lib/sheetDefs";
+import { isAdmin } from "@/lib/visibility";
 import { loadRow, summarizeLoads, type LoadRowResult } from "@electricademy/calc";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
 import { Figure, Ltr } from "@/components/final-project/fields";
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "תיק הפרויקט שלי" };
 
 const LOADS_LESSON = "/tracks/final-project/loads/own-project#load-table";
-const CARD_LESSON = "/tracks/final-project/circuit-card/own-project#circuit-card";
+const CARD_LESSON = "/tracks/final-project/circuit-card/hard-case-voltage-drop#circuit-card";
 
 const VERDICT_WORD = { ok: "בתוך המפל שהוקצה", "over-budget": "חורג מהמפל שהוקצה", "over-limit": "המסלול מעל 3%" } as const;
 const LOADING_WORD = { ok: "עומד", fail: "לא עומד", incomplete: "לא נבדק במלואו" } as const;
@@ -45,10 +46,12 @@ export default async function MyProjectPage() {
   const main = summarizeLoads(valid(data.loads), { simultaneity: data.simultaneity });
   const circuits = Object.values(data.circuits);
   const course = getTrack(FINAL_PROJECT_TRACK)!;
+  const admin = await isAdmin();
   const sheetUnits = course.modules.flatMap((module) => {
     const sheets = unitSheets(module.slug).map((def) => ({ def, progress: sheetProgress(def, data) }));
     // A unit that is still being written has nowhere to fill its sheets in.
-    if (sheets.length === 0 || !getLesson(course.slug, module.slug, "own-project")) return [];
+    const editor = module.lessons.find((l) => l.slug === "own-project");
+    if (sheets.length === 0 || !editor || !(admin || isLessonPublic(course, module, editor)) || !hasLesson(course.slug, module.slug, editor.slug)) return [];
     return [{ module, sheets, open: can(access, requiredFeature(course, module)) }];
   });
   const staleCount = circuits.filter((c) => isCircuitStale(data, c)).length;

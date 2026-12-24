@@ -70,7 +70,7 @@ export function FaultPath() {
       <path d="M92 95 H190" className={`fill-none ${phase}`} strokeWidth="3" />
       <rect x="190" y="84" width="34" height="22" className={`fill-white dark:fill-slate-900 ${line}`} strokeWidth="2" />
       <He x={207} y={76} bold>מפסק</He>
-      <En x={207} y={122} size={10}>Im = 640 A</En>
+      <En x={207} y={122} size={10}>In = 80 A</En>
       <path d="M224 95 H500" className={`fill-none ${phase}`} strokeWidth="3" />
       <He x={362} y={76}>מוליך המופע</He>
       <En x={362} y={89} size={10}>50 mm², 180 m</En>

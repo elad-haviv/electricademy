@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 /** The editor of each course unit: its MDX component, its place on the page, and the lesson that leads to it. */
 const UNIT_EDITORS: Record<string, { component: string; anchor: string; lesson: string; label: string }> = {
   loads: { component: "<ProjectLoadTable", anchor: "#load-table", lesson: "own-project", label: "לעריכה בטבלה" },
-  "circuit-card": { component: "<ProjectCircuitCard", anchor: "#circuit-card", lesson: "own-project", label: "לכרטיס המעגל" },
+  "circuit-card": { component: "<ProjectCircuitCard", anchor: "#circuit-card", lesson: "hard-case-voltage-drop", label: "לכרטיס המעגל" },
 };
 /** Every other unit is filled in through its worksheets, in the lesson about the learner's own project. */
 function unitEditor(unit: string) {
