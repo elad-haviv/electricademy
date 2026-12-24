@@ -2,12 +2,17 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, Card, SectionHeading } from "@electricademy/ui";
 import { ARTICLE_CATEGORIES, listArticles } from "@electricademy/content";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { formatDate } from "@/lib/labels";
+import { visibleTo } from "@/lib/visibility";
+
+// Admins also see what is not public yet, so the page depends on who is asking.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "מאמרים וחדשות" };
 
-export default function ArticlesPage() {
-  const articles = listArticles();
+export default async function ArticlesPage() {
+  const articles = await visibleTo(listArticles());
   return (
     <>
       <SectionHeading
@@ -27,6 +32,7 @@ export default function ArticlesPage() {
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <Badge tone="brand">{ARTICLE_CATEGORIES[a.category] ?? a.category}</Badge>
                 {formatDate(a.date)}
+                <HiddenBadge item={a} />
               </div>
               <h2 className="mt-2 text-lg font-bold">{a.title}</h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{a.summary}</p>

@@ -9,7 +9,7 @@ import { courseCacheControl, courseFile } from "@/lib/courses/files";
  * Serves a course app (a static site of its own, kept in content/courses/<course>, not in public/) to
  * learners who may take the course. Everyone else is sent from the page itself to the course's landing
  * page, and gets a plain 404 for every other file, so the lessons, the quizzes and their answers are not
- * readable without a subscription. Responses are "private": a shared cache must never keep a copy.
+ * readable without a subscription. A course that is not public yet is a 404 throughout. Responses are "private": a shared cache must never keep a copy.
  */
 export async function GET(request: Request, ctx: { params: Promise<{ course: string; path?: string[] }> }) {
   const { course: slug, path: segments } = await ctx.params;
@@ -19,12 +19,13 @@ export async function GET(request: Request, ctx: { params: Promise<{ course: str
 
   const course = findCourse(slug);
   if (!course) return notFound();
+  const access = await getCourseAccess(course);
+  if (access.status === "hidden") return notFound();
   // the bare folder: relative links in the page only work from index.html
   if (!segments?.length) return redirect(course.appHref);
   const file = courseFile(segments);
   if (!file) return notFound();
 
-  const access = await getCourseAccess();
   if (access.status !== "ok") return file.page ? redirect(course.href) : notFound();
 
   const root = path.join(contentRoot(), "courses", course.slug);

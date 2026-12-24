@@ -4,10 +4,12 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { TrackIcon } from "./EngineeringIcons";
 
 export interface TrackCardData {
   slug: string;
+  public?: boolean;
   title: string;
   audience: string;
   description: string;
@@ -84,7 +86,10 @@ export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
               </span>
             </div>
             <div className="flex flex-1 flex-col p-6 pt-9">
-              <p className="mb-1 text-xs font-bold text-slate-500 dark:text-slate-400">{t.audience}</p>
+              <p className="mb-1 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+                {t.audience}
+                <HiddenBadge item={t} />
+              </p>
               <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300">{t.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t.description}</p>
               <ul className="mt-4 mb-5 space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
