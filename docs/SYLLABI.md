@@ -10,11 +10,11 @@ The modules and lessons are in `packages/content/src/syllabi.ts`, and those of t
 | academic | Course descriptions of the Technion, Illinois (ECE 476), Purdue and Baylor | Read through search results |
 | licensing | [Exam procedure, 17.2.2026](https://www.gov.il/BlobFolder/generalpage/electric-exams/he/prof-licensure_electricians_electrician-exam-procedure.pdf), question bank 8.1, and the regulations in `content/legislation` | Question counts by topic come from our keyword classification |
 | professionals | Published courses of the engineers' association and the needs of the field | No official curriculum exists; the scope is our proposal |
-| shock-protection (not public) | [Elad's syllabus of 25.12.2026](https://claude.ai/artifact/FpBiz2ibS3e8MTBE3BU16G). Its quotations of the regulations were compared on 25.12.2026 with the scanned gazettes 5375, 4271 and 5474 | Everything taken from IEC 60364-4-41, 60364-5-54, 60479-1 and 60898-1: the standards themselves were not opened. The tier (Pro) and the cover image are placeholders |
+| shock-protection (not public) | [Elad's syllabus of 25.12.2026](https://claude.ai/artifact/FpBiz2ibS3e8MTBE3BU16G). Its quotations of the regulations were compared on 25.12.2026 with the scanned gazettes 5375, 4271 and 5474 | Everything taken from IEC 60364-4-41, 60364-5-54, 60479-1 and 60898-1: the standards themselves were not opened. The tier (Pro) is a placeholder |
 
 ## The specialist tracks of 25.12.2026 (not public)
 
-Twenty-five outlines, with Pro as a placeholder tier and borrowed cover images. They were reviewed by AI agents in professional roles, not by a licensed engineer. No standard (SI, IEC, ASHRAE, FAA, ICAO) was opened in full; for the two airfield tracks the relevant sections of ICAO Annex 14 and the FAA circulars were read. Every value must be checked in the source before a lesson is written.
+Twenty-five outlines, with Pro as a placeholder tier; five of them still borrow a cover image. They were reviewed by AI agents in professional roles, not by a licensed engineer. No standard (SI, IEC, ASHRAE, FAA, ICAO) was opened in full; for the two airfield tracks the relevant sections of ICAO Annex 14 and the FAA circulars were read. Every value must be checked in the source before a lesson is written.
 
 The two airfield tracks were written on 25.12.2026 (33 and 32 lessons) and reviewed by AI agents. A licensed engineer has not read them. Each lesson lists its sources by clause and says which decisions are ours. Still open: Israel's list of differences from Annex 14, amendment 18, EASA values, military aerodromes, and how a loop below 1,000 V is classified.
 

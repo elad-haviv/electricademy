@@ -2,7 +2,7 @@
  * The specialist tracks planned on 25.12.2026: inspection, design, maintenance, control, power electronics and project management.
  * None of the tracks is public. The two airfield tracks are written; the others are outlines.
  * What each syllabus is based on and what is still unverified: docs/SYLLABI.md.
- * The cover images are placeholders until each track has its own.
+ * Five tracks still borrow a cover image: UPS, DC systems, the two control theory tracks and microgrids.
  */
 import type { Track } from "./catalog";
 import { lessons, module } from "./syllabi";
@@ -14,7 +14,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "טכנאים, הנדסאים ומהנדסים בעלי רישיון, לקראת רישיון בודק",
     description: "בודקים מתקן, מודדים, מחליטים ומנמקים: הכנה מעשית לעבודת החשמלאי הבודק ולשאלות הוועדה, כולל ועדה מדומה.",
     icon: "🔍",
-    image: "/images/tracks/licensing.webp",
+    image: "/images/tracks/electrical-inspector.webp",
     tier: "pro",
     modules: [
       module("role", "הבודק: סמכות, אחריות ורישיון", "מה מותר לכל סוג בודק, ואיך נראית הדרך אל הוועדה.",
@@ -81,7 +81,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מנהלי אחזקה, אחראי מבנים, ממוני בטיחות ומתאמי שירות",
     description: "מי אחראי, מה בודקים, מה עושים בתקלה ובאזעקת שווא, ואיך מגיעים מוכנים לביקורת של כבאות והצלה.",
     icon: "🚨",
-    image: "/images/tracks/licensing.webp",
+    image: "/images/tracks/fire-detection.webp",
     tier: "pro",
     modules: [
       module("responsibility", "מי אחראי על מה", "מפת התפקידים, האישורים והמסמכים.",
@@ -135,7 +135,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "הנדסאים ומהנדסים שמתכננים או מתחילים לתכנן מתקנים",
     description: "מדף ריק ועד תיק תכנון שאפשר לצאת איתו למכרז: עומסים, קצר, כבלים, סלקטיביות, לוחות ומערכות משולבות.",
     icon: "📏",
-    image: "/images/tracks/professionals.webp",
+    image: "/images/tracks/low-voltage-design.webp",
     tier: "pro",
     modules: [
       module("basis", "בסיס התכן", "מה מחליטים לפני שמחשבים.",
@@ -206,7 +206,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסי חשמל, והנדסאים שמשתתפים בתכנון",
     description: "תחנת השנאה של צרכן, מנתוני הרשת ועד בדיקות הקבלה: קצר, מסדר, שנאי, כבלים, הגנות והארקה.",
     icon: "🗼",
-    image: "/images/tracks/academic.webp",
+    image: "/images/tracks/high-voltage-design.webp",
     tier: "pro",
     modules: [
       module("connection", "החיבור לרשת", "מה מבררים לפני הקו הראשון בשרטוט.",
@@ -281,7 +281,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסי חשמל והנדסאים עם ניסיון בתכנון",
     description: "אספקה שלא נופלת: יתירות, אל־פסק, גנרטורים, חלוקה לארונות וצפיפות של עידן הבינה המלאכותית.",
     icon: "🗄️",
-    image: "/images/tracks/professionals.webp",
+    image: "/images/tracks/data-center-design.webp",
     tier: "pro",
     modules: [
       module("load", "העומס והדרישה", "לפני שמדברים על יתירות צריך לדעת מה מזינים.",
@@ -343,7 +343,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסים, הנדסאים וחשמלאים בעלי רישיון מתאים",
     description: "ממיפוי הגג ועד המסירה: מחרוזות, הגנות, סוללות, בטיחות אש וכדאיות לפי הכללים בישראל.",
     icon: "☀️",
-    image: "/images/tracks/professionals.webp",
+    image: "/images/tracks/solar-storage-design.webp",
     tier: "pro",
     modules: [
       module("resource", "השמש והאתר", "כמה אנרגיה באמת תגיע ללוחות.",
@@ -408,7 +408,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "טכנאים, הנדסאים, מהנדסים צעירים ומובילי אחזקה",
     description: "מרעיון ועד מסירה: היקף, לוח זמנים, תקציב וסיכונים, על פרויקט אחד של החלפת לוח חשמל בבניין פעיל.",
     icon: "📋",
-    image: "/images/tracks/professionals.webp",
+    image: "/images/tracks/project-management-basics.webp",
     tier: "pro",
     modules: [
       module("foundations", "מהו פרויקט", "השפה המשותפת, לפני הכלים.",
@@ -476,7 +476,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מנהלי פרויקטים ומובילי צוותים עם ניסיון",
     description: "כשיש כמה קבלנים, כסף גדול ולחץ: ערך מזוכה, סיכונים כמותיים, חוזים, תביעות ומנהיגות.",
     icon: "🧭",
-    image: "/images/tracks/professionals.webp",
+    image: "/images/tracks/project-management-advanced.webp",
     tier: "pro",
     modules: [
       module("governance", "משילות וערך", "למה הפרויקט הזה, ומי מחליט.",
@@ -544,7 +544,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "חשמלאים בעלי רישיון וצוותי אחזקה בשדות תעופה",
     description: "מעגלים טוריים, וסתי זרם, כבלים וגופי תאורה: איך שומרים על מסלול מואר, ואיך מוצאים תקלה בלילה.",
     icon: "🛬",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/airfield-lighting-maintenance.webp",
     tier: "pro",
     modules: [
       module("airside", "לעבוד ליד מסלול", "הבטיחות קודמת לתקלה.",
@@ -612,7 +612,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסי חשמל ומתכננים",
     description: "מתכננים שדה תעופה מהמסלול פנימה: פריסת אורות, מעגלים טוריים, אספקת גיבוי והשוואה בין FAA ל־ICAO.",
     icon: "🛫",
-    image: "/images/tracks/academic.webp",
+    image: "/images/tracks/airport-electrical-design.webp",
     tier: "pro",
     modules: [
       module("framework", "מסגרת התכנון", "קודם מחליטים לפי איזה ספר עובדים.",
@@ -679,7 +679,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "חשמלאים, טכנאים, הנדסאים ואנשי אחזקה",
     description: "מחיישן אחד ועד מסך שליטה: בונים תחנת שאיבה קטנה, מתכנתים אותה בסולם ומפעילים אותה מהמחשב.",
     icon: "🎛️",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/scada-intro.webp",
     tier: "pro",
     modules: [
       module("control", "מה זה בקרה", "לפני הבקר: מה רוצים שיקרה.",
@@ -745,7 +745,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "הנדסאים, מהנדסים, אינטגרטורים ומפעילי בקרת מבנה",
     description: "ארכיטקטורה, פרוטוקולים, התראות, מסכים, אבטחה ובקרת מבנים: מתכננים מערכת שמחזיקה שנים.",
     icon: "🏢",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/scada-bms-advanced.webp",
     tier: "pro",
     modules: [
       module("architecture", "ארכיטקטורה", "איך בנויה מערכת, ולמה.",
@@ -822,7 +822,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "טכנאים, הנדסאים וסטודנטים לחשמל ואלקטרוניקה",
     description: "למה ממתגים, איך עובדים מיישר, ממיר ומהפך, ואיך מחשבים מתח, זרם, אדווה וחום.",
     icon: "🔌",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/power-electronics-basics.webp",
     tier: "pro",
     modules: [
       module("switching", "למה ממתגים", "הרעיון שמאחורי כל ספק וכל ממיר.",
@@ -889,7 +889,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסים והנדסאים מנוסים",
     description: "מתכננים ממירים שעובדים מול רשת ומנוע: מודלים, בקרה דיגיטלית, מיתוג רך, ממירים רב־דרגתיים ורכיבי SiC ו־GaN.",
     icon: "⚙️",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/power-electronics-advanced.webp",
     tier: "pro",
     modules: [
       module("devices", "מיתוג אמיתי", "מה קורה בעשרות ננו־שניות.",
@@ -957,7 +957,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "הנדסאי ומהנדסי אלקטרוניקה, מתכננים וטכנאי תיקון",
     description: "מהמפרט ועד ספק שעובר בדיקות: טופולוגיה, מגנטיקה, חוג בקרה, מעגל מודפס, הפרעות ובטיחות.",
     icon: "🔋",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/power-supply-design.webp",
     tier: "pro",
     modules: [
       module("spec", "מהמפרט לטופולוגיה", "הבחירה שקובעת את כל ההמשך.",
@@ -1030,7 +1030,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסי והנדסאי מכונות ומיזוג, ומתכנני מערכות מבנה",
     description: "מחישוב העומס ועד בדיקות הקבלה: אוורור, בחירת מערכת, תעלות, מים, עשן ואנרגיה.",
     icon: "❄️",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/hvac-design.webp",
     tier: "pro",
     modules: [
       module("basis", "מה מתכננים", "נוחות, אוויר נקי ומקום לציוד.",
@@ -1105,7 +1105,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "טכנאי מיזוג, אנשי אחזקה ומנהלי מבנים",
     description: "מהמסנן ועד הצ'ילר: שגרת טיפולים, מדידות, איתור תקלות, קררים ומגדלי קירור.",
     icon: "🌬️",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/hvac-maintenance.webp",
     tier: "pro",
     modules: [
       module("safety-law", "בטיחות וחוק", "לפני שפותחים פאנל.",
@@ -1169,7 +1169,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסי והנדסאי בניין, מכונות ומים",
     description: "מהברז בקומה עשרים ועד תחנת השאיבה העירונית: ספיקות, לחצים, נקזים, מי גשם ורשתות.",
     icon: "🚰",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/water-sewage-design.webp",
     tier: "pro",
     modules: [
       module("framework", "מסגרת וגבולות", "מה מתכננים, ולפי מה.",
@@ -1237,7 +1237,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "אנשי אחזקה, עובדי תאגידי מים ומנהלי מבנים",
     description: 'משאבות, מאגרים, מז"חים, נזילות, סתימות ותחנות שאיבה: עובדים בטוח ומוצאים את הסיבה.',
     icon: "🔧",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/water-sewage-maintenance.webp",
     tier: "pro",
     modules: [
       module("system-safety", "להכיר ולהישאר בחיים", "שני הדברים הראשונים בכל מתקן.",
@@ -1299,7 +1299,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסי תהליך, סביבה, כימיה ומים",
     description: "מאפיון השפכים ועד קולחין להשקיה: בוצה משופעלת, סילוק חנקן וזרחן, ממברנות, בוצה ואנרגיה.",
     icon: "🌊",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/wastewater-treatment-design.webp",
     tier: "pro",
     modules: [
       module("basis", "שפכים ודרישות", "מה נכנס, ומה מותר שיצא.",
