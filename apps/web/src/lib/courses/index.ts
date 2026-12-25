@@ -1,5 +1,6 @@
 import type { Feature } from "@electricademy/auth";
 import outline from "./building-maintenance.json";
+import hvOutline from "./high-voltage.json";
 
 /** What a learner needs in order to take the courses: the Pro plan. */
 export const COURSE_FEATURE: Feature = "lessons.advanced";
@@ -28,4 +29,26 @@ export const MAINTENANCE_COURSE = {
   ...outline,
 } as const;
 
-export const COURSES = [MAINTENANCE_COURSE];
+export const HIGH_VOLTAGE_COURSE = {
+  slug: "high-voltage",
+  public: false as boolean,
+  title: "מערכות מתח גבוה: תפעול, מיתוג ובטיחות",
+  audience: "חשמלאים וצוותי אחזקה",
+  description:
+    "קורס עצמי על מתקן מתח גבוה של צרכן: מסדרים, שנאים, כבלים, הגנות, מיתוג בטוח, אחזקה ותקלות. הכנה לקורס תפעול מפוקח, או רענון.",
+  image: "/images/courses/high-voltage.webp",
+  href: "/courses/high-voltage",
+  appHref: "/course-app/high-voltage/index.html",
+  parts: [
+    { title: "יסודות ובטיחות", from: 1, to: 5 },
+    { title: "הציוד", from: 6, to: 11 },
+    { title: "הגנות", from: 12, to: 13 },
+    { title: "תפעול בטוח", from: 14, to: 15 },
+    { title: "אחזקה ותקלות", from: 16, to: 18 },
+  ],
+  ...hvOutline,
+} as const;
+
+export const COURSES = [MAINTENANCE_COURSE, HIGH_VOLTAGE_COURSE];
+
+export type Course = (typeof COURSES)[number];

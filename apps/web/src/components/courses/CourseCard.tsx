@@ -2,9 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge, Card } from "@electricademy/ui";
 import { HiddenBadge } from "@/components/HiddenBadge";
-import type { MAINTENANCE_COURSE } from "@/lib/courses";
+import type { Course } from "@/lib/courses";
 
-export function CourseCard({ course }: { course: typeof MAINTENANCE_COURSE }) {
+export function CourseCard({ course }: { course: Course }) {
   return (
     <Link href={course.href} className="block">
       <Card className="flex items-start gap-4 transition hover:ring-brand-400">

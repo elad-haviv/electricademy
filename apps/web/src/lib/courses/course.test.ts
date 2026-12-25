@@ -4,14 +4,17 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FIRST_PARTY_ITEMS } from "@/lib/consent/registry";
 import { CONSENT_STORAGE_KEY, POLICY_VERSION } from "@/lib/consent/state";
-import { MAINTENANCE_COURSE as course } from ".";
+import { COURSES } from ".";
 
 const web = path.join(import.meta.dirname, "../../..");
 const pub = path.join(web, "public");
-const app = path.join(web, "../../content/courses", course.slug);
-const read = (f: string) => readFileSync(path.join(app, f), "utf8");
+/** The course's own localStorage key; the settings are kept under "<key>.settings". */
+const STORAGE_KEY: Record<string, string> = { "building-maintenance": "mnt.v1", "high-voltage": "hvolt.v1" };
 
-describe("building-maintenance course", () => {
+describe.each(COURSES)("$slug course", (course) => {
+  const app = path.join(web, "../../content/courses", course.slug);
+  const read = (f: string) => readFileSync(path.join(app, f), "utf8");
+
   it("has every file index.html asks for", () => {
     const html = read("index.html");
     const refs = [...html.matchAll(/(?:src|href)="([^"#?]+)/g)].map((m) => m[1]!);
@@ -26,14 +29,17 @@ describe("building-maintenance course", () => {
     expect(host).toContain(CONSENT_STORAGE_KEY);
   });
 
-  it("stamps host.js so a change is not hidden by a cache (run the sync script with --stamp)", () => {
+  it("stamps host.js so a change is not hidden by a cache (run the course's build or sync script)", () => {
     const hash = createHash("sha1").update(read("js/host.js")).digest("hex").slice(0, 10);
     expect(read("index.html")).toContain(`js/host.js?v=${hash}`);
   });
 
   it("registers its storage keys as functional", () => {
-    for (const key of ["mnt.v1", "mnt.v1.settings"]) {
-      expect(read("js/core.js")).toContain(`"${key}"`);
+    const base = STORAGE_KEY[course.slug]!;
+    // the engine builds the key from the config of the course; the older copy spells it out
+    const source = existsSync(path.join(app, "content/course.js")) ? read("content/course.js") : read("js/core.js");
+    expect(source).toContain(`"${base.replace(/\.v1$/, "")}`);
+    for (const key of [base, `${base}.settings`]) {
       expect(FIRST_PARTY_ITEMS.find((i) => i.name === key)?.category).toBe("functional");
     }
   });

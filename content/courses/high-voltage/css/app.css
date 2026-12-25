@@ -154,6 +154,7 @@ p{margin:0 0 12px}
 .callout.field{background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--ctl)}
 .example{border:1.5px solid var(--text);background:var(--surface)}
 .example .h{padding:8px 14px;border-bottom:1px solid var(--line);font-weight:800;display:flex;gap:8px;align-items:center}
+.example .h>svg{flex:none}
 .example ol{margin:0;padding:10px 14px 10px 14px;padding-inline-start:34px;display:flex;flex-direction:column;gap:6px}
 .example .res{padding:10px 14px;border-top:1px solid var(--line);background:var(--accent-soft);font-weight:700}
 .freq .t{font-size:.82rem;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;display:inline-block}
@@ -319,3 +320,18 @@ figure.hero{padding:0!important;border:0!important;margin:0 0 4px;border-radius:
 @media (min-width:1000px){.swp{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.sw-fig{position:sticky;top:78px}.sw-dock{position:static}}
 /* the dock sticks within the whole practice, not only its own column */
 @media (max-width:999px){.sw-side{display:contents}body:has(.sw-dock) .bnav{display:none}.sw-dock{bottom:env(safe-area-inset-bottom)}}
+
+/* the bar that leads back to the hosting site */
+.hostbar{background:var(--surface);border-bottom:1px solid var(--line);font-size:.875rem}
+.hostbar>div{max-width:1440px;margin:0 auto;padding:4px 12px;display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;justify-content:space-between}
+.hostbar a{display:inline-flex;align-items:center;gap:4px;min-height:36px;font-weight:600}
+.hostbar svg{width:18px;height:18px}
+
+/* photographs: chapter openers and inside lessons */
+.photo{margin:18px 0;border:1.5px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.photo img{display:block;width:100%;height:auto;max-height:380px;object-fit:cover}
+.photo.opener{margin:0 0 4px}
+.photo.opener img{aspect-ratio:16/8;max-height:none}
+.photo figcaption{padding:8px 12px;font-size:.9rem}
+.photo .credit{display:block;color:var(--muted);font-size:.8rem}
+@media print{.hostbar{display:none}}

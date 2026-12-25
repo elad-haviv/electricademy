@@ -25,7 +25,7 @@
       var sg = last.segments[S.last.seg];
       h += '<section class="hero stack" style="gap:6px"><div class="row" style="justify-content:space-between"><span class="muted small">המשך מאיפה שעצרת</span><span class="tag">פרק ' + last.id + "/" + N + '</span></div><h1 style="margin:0">' + esc(last.title) + '</h1><p class="muted" style="margin:0">מקטע ' + (S.last.seg + 1) + " מתוך " + last.segments.length + " · " + md(sg ? sg.title : "") + '</p><a class="btn primary block" href="#/ch/' + last.id + "/s/" + (S.last.seg + 1) + "/" + (S.last.scr + 1) + '">המשך ללמוד' + C.svg("next") + "</a></section>";
     } else {
-      h += '<section class="hero stack" style="gap:8px"><h1 style="margin:0">' + esc(CFG.title) + '</h1><p style="margin:0">' + md(CFG.tagline) + '</p><div class="row"><a class="btn primary" href="#/ch/1">להתחיל בפרק 1' + C.svg("next") + "</a>" + (C.chapters[1] && C.chapters[1].diagnostic ? '<a class="btn" href="#/diagnostic">מבחן אבחון קצר</a>' : "") + '</div><p class="muted small" style="margin:0">' + N + " פרקים" + (CFG.hours ? " · כ־" + CFG.hours + " שעות" : "") + " · ההתקדמות נשמרת בדפדפן הזה.</p></section>";
+      h += '<section class="hero stack" style="gap:8px"><h1 style="margin:0">' + esc(CFG.title) + '</h1><p style="margin:0">' + md(CFG.tagline) + '</p><div class="row"><a class="btn primary" href="#/ch/1">להתחיל בפרק 1' + C.svg("next") + "</a>" + (C.chapters[1] && C.chapters[1].diagnostic ? '<a class="btn" href="#/diagnostic">מבחן אבחון קצר</a>' : "") + '</div><p class="muted small" style="margin:0">' + N + " פרקים" + (CFG.hours ? " · כ־" + CFG.hours + " שעות" : "") + (C.synced ? " · ההתקדמות נשמרת בחשבון שלך." : " · ההתקדמות נשמרת בדפדפן הזה.") + "</p></section>";
     }
     var n = Math.max(t.count, 1);
     h += '<section class="stack" style="gap:6px"><div class="segs" role="img" aria-label="' + t.done + " מתוך " + N + " פרקים הושלמו" + '" style="grid-template-columns:repeat(' + N + ',minmax(0,1fr))">';
@@ -101,14 +101,14 @@
       '<tr><th scope="row"><a href="#/final">מבחן גמר</a></th><td></td><td></td><td>' + (S.final ? S.final.best + "%" : "–") + "</td></tr></tbody></table></div>";
     var all = chs.length === N && chs.every(function (ch) { return C.chapterStatus(ch).complete; }) && S.final && S.final.best >= CFG.finalPass;
     h += '<section class="card framed stack"><h2 style="margin:0">רשומת סיום</h2><p style="margin:0">רשומה של לימוד עצמי. היא אינה תעודה רשמית, אינה הסמכה ואינה מעידה על רישיון. ' + (all ? "סיימת את כל הפרקים ועברת את מבחן הגמר." : "הרשומה מלאה אחרי שמסיימים את כל " + N + " הפרקים, עוברים את מבחניהם ואת מבחן הגמר. אפשר להדפיס רשומה חלקית בכל שלב.") + '</p><label for="nm">השם שיופיע ברשומה</label><input type="text" id="nm" value="' + esc(S.name) + '" autocomplete="name"><a class="btn primary" href="#/certificate">להציג ולהדפיס</a></section>';
-    h += '<section class="card framed stack"><h2 style="margin:0">מעבר בין טלפון למחשב</h2><p style="margin:0">ההתקדמות נשמרת רק בדפדפן הזה. כדי להמשיך במכשיר אחר מעתיקים את קוד ההעברה, ובמכשיר השני מדביקים אותו כאן ולוחצים "לטעון". הקוד מחליף את ההתקדמות שבמכשיר השני.</p><div class="row"><button class="btn" id="cp">להעתיק קוד העברה</button><button class="btn" id="dl">להוריד כקובץ</button></div><label for="imp">קוד העברה ממכשיר אחר</label><textarea id="imp" spellcheck="false"></textarea><div class="row"><button class="btn primary" id="ld">לטעון</button></div></section>';
-    h += '<details><summary>איפוס</summary><p>מוחק את כל ההתקדמות בדפדפן הזה. אי אפשר לבטל.</p><button class="btn" id="rs" style="border-color:var(--bad);color:var(--bad)">למחוק את כל ההתקדמות</button></details></div>';
+    h += '<section class="card framed stack"><h2 style="margin:0">' + (C.synced ? "קוד העברה" : "מעבר בין טלפון למחשב") + '</h2><p style="margin:0">' + (C.synced ? "ההתקדמות נשמרת בחשבון שלך ומופיעה בכל מכשיר שמתחברים ממנו. קוד ההעברה הוא גיבוי: כשטוענים אותו, ההתקדמות שבו מתמזגת עם מה ששמור בחשבון." : 'ההתקדמות נשמרת רק בדפדפן הזה. כדי להמשיך במכשיר אחר מעתיקים את קוד ההעברה, ובמכשיר השני מדביקים אותו כאן ולוחצים "לטעון". הקוד מחליף את ההתקדמות שבמכשיר השני.') + '</p><div class="row"><button class="btn" id="cp">להעתיק קוד העברה</button><button class="btn" id="dl">להוריד כקובץ</button></div><label for="imp">קוד העברה ממכשיר אחר</label><textarea id="imp" spellcheck="false"></textarea><div class="row"><button class="btn primary" id="ld">לטעון</button></div></section>';
+    h += '<details><summary>איפוס</summary><p>מוחק את כל ההתקדמות ' + (C.synced ? "בחשבון שלך" : "בדפדפן הזה") + '. אי אפשר לבטל.</p><button class="btn" id="rs" style="border-color:var(--bad);color:var(--bad)">למחוק את כל ההתקדמות</button></details></div>';
     main.innerHTML = h;
     C.$("#nm").onchange = function () { S.name = C.$("#nm").value.trim(); C.save(); };
     C.$("#cp").onclick = function () { var code = C.exportCode(); (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(function () { C.toast("הקוד הועתק"); }, function () { C.$("#imp").value = code; C.$("#imp").select(); C.toast("הקוד מוצג בתיבה. מעתיקים אותו ידנית."); }); };
     C.$("#dl").onclick = function () { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([C.exportCode()], { type: "text/plain" })); a.download = CFG.key + "-progress.txt"; a.click(); };
     C.$("#ld").onclick = function () { try { C.importCode(C.$("#imp").value); C.toast("ההתקדמות נטענה"); C.render(); } catch (e) { C.toast("הקוד לא תקין"); } };
-    C.$("#rs").onclick = function () { if (confirm("למחוק את כל ההתקדמות בדפדפן הזה?")) { C.reset(); C.toast("ההתקדמות נמחקה"); C.go("#/"); } };
+    C.$("#rs").onclick = function () { if (confirm(C.synced ? "למחוק את כל ההתקדמות מהחשבון?" : "למחוק את כל ההתקדמות בדפדפן הזה?")) { C.reset(); C.toast("ההתקדמות נמחקה"); C.go("#/"); } };
   });
 
   C.route("/certificate", function (main) {
@@ -146,8 +146,9 @@
       (tags.length ? "<p>" + esc(A.tagsLead || "כל דרישה בקורס מסומנת לפי המקור שלה:") + " " + tags.map(function (k) { return '<span class="t t-' + CFG.tags[k][1] + '" style="font-size:.85rem;padding:0 8px;border-radius:999px;white-space:nowrap">' + esc(CFG.tags[k][0]) + "</span>"; }).join(" · ") + ".</p>" : "") +
       (A.disclaimer || "") +
       '<h2>הצהרת נגישות</h2><p>האתר נבנה לפי הנחיות WCAG 2.1 ברמה AA, שעליהן מבוסס ת״י 5568: ניווט מלא במקלדת, תמיכה בקוראי מסך, ניגודיות צבעים, הגדלת טקסט עד 130% דרך כפתור Aa, מצב כהה, וכיבוד הגדרת "הפחתת תנועה" במכשיר. אף תרגיל אינו דורש גרירה.</p><p>' + (A.contact || "אם נתקלתם בבעיית נגישות, נשמח לשמוע ולתקן.") + "</p>" +
-      "<h2>פרטיות</h2><p>אין הרשמה ואין מעקב. ההתקדמות נשמרת רק בדפדפן שלכם." + (C.photos ? " תמונות הפתיחה של הפרקים נטענות מ־Unsplash." : "") + "</p>" +
-      (C.photos || (C.figPlace && Object.keys(C.figPlace).length) ? "<h2>שרטוטים ותמונות</h2><p>השרטוטים בשיעורים נבנו עבור הקורס ומופשטים לצורכי הסבר." + (A.figuresNote ? " " + A.figuresNote : "") + (C.photos ? " תמונות הפתיחה של הפרקים מ־Unsplash, וקרדיט לצלם מופיע על כל תמונה." : "") + "</p>" : "") +
+      "<h2>פרטיות</h2>" + (C.host && C.host.privacyHtml || "<p>אין הרשמה ואין מעקב. ההתקדמות נשמרת רק בדפדפן שלכם.</p>") +
+      "<h2>שרטוטים ותמונות</h2><p>השרטוטים בשיעורים נבנו עבור הקורס ומופשטים לצורכי הסבר." + (A.figuresNote ? " " + A.figuresNote : "") + "</p>" +
+      (C.photos ? "<p>התמונות הן ברישיון חופשי. הן הוקטנו והומרו לפורמט WebP.</p><ul class=\"small\">" + C.photoList().map(function (p) { return "<li>" + esc(p.shows) + " " + C.credit(p) + "</li>"; }).join("") + "</ul>" : "") +
       '<p class="muted small">גרסה ' + esc(C.version) + "</p></div>";
   });
 

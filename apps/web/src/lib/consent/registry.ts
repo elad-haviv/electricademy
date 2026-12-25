@@ -129,6 +129,24 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     purpose: "גודל הטקסט ומצב התצוגה (בהיר או כהה) שבחרתם בקורס ניהול אחזקת מבנים.",
     duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
   },
+  // The high-voltage course is not public yet, so this public list does not name it. Name it here when it opens.
+  {
+    name: "hvolt.v1",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose:
+      "עותק בדפדפן של ההתקדמות בקורס שעדיין לא נפתח לציבור, למקרה של חיבור חלש. נשמר רק אצל מי שיש לו גישה מוקדמת לקורס. ההתקדמות עצמה נשמרת בחשבון.",
+    duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
+  },
+  {
+    name: "hvolt.v1.settings",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "גודל הטקסט ומצב התצוגה (בהיר או כהה) שנבחרו בקורס שעדיין לא נפתח לציבור.",
+    duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
+  },
   {
     name: "images.unsplash.com",
     kind: "network",

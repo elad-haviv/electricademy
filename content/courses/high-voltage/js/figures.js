@@ -39,6 +39,15 @@
   C.fig = { W: W, T: T, R: R, box: box, A: A, L: L, P: P, svg: svg, chart: chart };
   C.figures = {};   /* id -> function returning an <svg> string */
   C.figPlace = {};  /* "chapter.segment.screen" -> figure id; shown after the first block of that screen */
+  /* Self-hosted photos (content/figures.js, C.photos): file, size, alt, what it shows, author, licence and source. */
+  C.credit = function (p) {
+    return '<span class="credit">צילום: <a href="' + esc(p.source) + '" target="_blank" rel="noopener">' + esc(p.author) + "</a>, " + (p.licenceUrl ? '<a href="' + esc(p.licenceUrl) + '" target="_blank" rel="noopener">' + esc(p.licence) + "</a>" : esc(p.licence)) + "</span>";
+  };
+  C.photoHTML = function (p, hero) {
+    var img = '<img src="' + p.src + "?v=" + C.version + '" width="' + p.w + '" height="' + p.h + '" alt="' + esc(p.alt) + '" decoding="async"' + (hero ? "" : ' loading="lazy"') + ">";
+    return '<figure class="photo' + (hero ? " opener" : "") + '">' + img + "<figcaption>" + esc(p.shows) + " " + C.credit(p) + "</figcaption></figure>";
+  };
+  C.photoList = function () { return Object.keys(C.photos || {}).map(function (k) { return C.photos[k]; }); };
   C.figureHTML = function (id) {
     var f = C.figures[id]; if (!f) return "";
     try { return '<figure class="fig">' + f() + "</figure>"; } catch (e) { console.error(e); return ""; }

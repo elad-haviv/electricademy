@@ -80,9 +80,7 @@
     var S = C.S;
     var nextSeg = (ch.segments || []).findIndex(function (s, i) { return !S.segDone[C.segKey(ch.id, i)]; });
     C.shell({ back: "#/chapters", backLabel: "לכל הפרקים", title: "פרקים", tag: "פרק " + ch.id + "/" + C.cfg.chapterCount, nav: "chapters", chId: ch.id });
-    var ph = C.photos && C.photos[ch.id], hero = "";
-    if (ph) { var u = "https://images.unsplash.com/photo-" + ph[0] + "?auto=format&fit=crop&q=70&w="; var ref = "?utm_source=" + encodeURIComponent(C.cfg.site) + "&utm_medium=referral";
-      hero = '<figure class="hero"><img src="' + u + '900&h=394" srcset="' + u + '600&h=263 600w, ' + u + '900&h=394 900w, ' + u + '1400&h=612 1400w" sizes="(min-width:1000px) 700px, 100vw" alt="" loading="lazy" decoding="async"><figcaption>צילום: <a href="https://unsplash.com/@' + ph[2] + ref + '" target="_blank" rel="noopener">' + esc(ph[1]) + '</a> / <a href="https://unsplash.com/' + ref + '" target="_blank" rel="noopener">Unsplash</a></figcaption></figure>'; }
+    var ph = C.photos && C.photos["ch" + String(ch.id).padStart(2, "0")], hero = ph ? C.photoHTML(ph, true) : "";
     var h = '<div class="wrap stack">' + hero + chEyebrow(ch) + "<h1>" + esc(ch.title) + '</h1><p class="muted" style="margin:0">כ־' + ch.minutes + " דקות · אפשר לעצור בכל מקטע ולהמשיך אחר כך</p>";
     h += '<section><h2 class="small muted" style="margin:8px 0 4px;font-size:.95rem">בסוף הפרק אפשר יהיה</h2><ol style="margin:0;padding-inline-start:22px">' + ch.objectives.map(function (o) { return "<li>" + md(o) + "</li>"; }).join("") + "</ol></section>";
     h += '<nav class="list" aria-label="תחנות הפרק">';
@@ -130,7 +128,8 @@
       if (ki === 0) h += '<p class="muted" style="margin:0;font-size:1.02rem;border-inline-start:3px solid var(--accent);padding-inline-start:10px">' + md(sg.hook) + "</p>";
       h += "<h1>" + md(sc.title) + "</h1>";
       var figId = C.figPlace && C.figPlace[ch.id + "." + (si + 1) + "." + (ki + 1)];
-      h += sc.blocks.map(function (b, k) { return C.block(b, ch, k) + (k === 0 && figId ? C.figureHTML(figId) : ""); }).join("");
+      var ph = C.photos && C.photos[(C.photoPlace || {})[ch.id + "." + (si + 1) + "." + (ki + 1)]];
+      h += sc.blocks.map(function (b, k) { return C.block(b, ch, k) + (k === 0 && figId ? C.figureHTML(figId) : ""); }).join("") + (ph ? C.photoHTML(ph) : "");
       prev = ki > 0 ? base + (si + 1) + "/" + ki : si > 0 ? base + si + "/" + (ch.segments[si - 1].screens.length + 1) : "#/ch/" + ch.id;
       next = base + (si + 1) + "/" + (ki + 2);
       nextLabel = ki + 1 === n ? "לסיכום המקטע" : "הבא";

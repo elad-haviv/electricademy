@@ -1,0 +1,135 @@
+{
+  "version": "7357d68842",
+  "hours": 24,
+  "practices": 35,
+  "questions": 360,
+  "cards": 360,
+  "chapters": [
+    {
+      "id": 1,
+      "title": "המתקן, הרישוי וגבולות האחריות",
+      "minutes": 70,
+      "segments": 5,
+      "practices": 1
+    },
+    {
+      "id": 2,
+      "title": "הסכנות ותגובה ראשונה לנפגע",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 3,
+      "title": "מרחקים, צוות וציוד מגן",
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 4,
+      "title": "קריאת תרשים חד־קווי",
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 5,
+      "title": "זרמים, הספק קצר ו־Uk",
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 6,
+      "title": "מפסק, מנתק, מנתק עומס ומקצר",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 7,
+      "title": "מסדרים, חיגורים וגז SF6",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 8,
+      "title": "שנאים: מבנה, העמסה וסבב בדיקה",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 9,
+      "title": "כבלים וסופיות",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 10,
+      "title": "משני זרם ומשני מתח",
+      "minutes": 75,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 11,
+      "title": "הארקות ושיטת האפס",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 12,
+      "title": "הגנות זרם יתר ונתיכים",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 13,
+      "title": "הגנות שנאי, מתחי יתר ומעגל ההפסקה",
+      "minutes": 85,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 14,
+      "title": "ניתוק, נעילה, בדיקת היעדר מתח והארקה",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 15,
+      "title": "תכנית מיתוג, היתר עבודה והחזרה לשירות",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 16,
+      "title": "בדיקות ואבחון: בידוד, שמן, תרמוגרפיה",
+      "minutes": 85,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 17,
+      "title": "תגובה לתקלה, אש והצלה",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    },
+    {
+      "id": 18,
+      "title": "תיק המתקן של גלעד־פלסט: פרויקט מסכם",
+      "minutes": 80,
+      "segments": 5,
+      "practices": 2
+    }
+  ]
+}

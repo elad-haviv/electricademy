@@ -27,25 +27,42 @@
 
   /* ---------- storage ---------- */
   var KEY = CFG.key + ".v1", SKEY = KEY + ".settings";
+  var H = (C.host = window.COURSE_HOST || null);
+  C.canStore = function () { return !H || !H.canStore || H.canStore(); };
   function blank() { return { v: 1, seen: {}, segDone: {}, last: null, quiz: {}, practice: {}, cards: {}, newToday: { d: "", n: 0 }, final: null, diag: null, name: "", started: Date.now() }; }
   var S;
-  try { S = JSON.parse(localStorage.getItem(KEY) || "null") || blank(); } catch (e) { S = blank(); }
-  Object.keys(blank()).forEach(function (k) { if (S[k] === undefined) S[k] = blank()[k]; });
+  /* A host can keep the progress in the learner's account (H.sync). The copy in this browser is then only a buffer. */
+  var SYNC = (H && H.sync) || null;
+  C.synced = !!SYNC;
+  function fill(o) { var b = blank(); Object.keys(b).forEach(function (k) { if (o[k] === undefined) o[k] = b[k]; }); return o; }
+  function keep() { if (!C.canStore()) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } }
+  try { S = JSON.parse((C.canStore() && localStorage.getItem(KEY)) || "null") || blank(); } catch (e) { S = blank(); }
+  fill(S);
   C.S = S;
-  C.save = function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
-  C.settings = (function () { try { return JSON.parse(localStorage.getItem(SKEY) || "{}"); } catch (e) { return {}; } })();
+  /* opts.replace: the account copy is replaced, not merged (reset). */
+  C.save = function (opts) { keep(); if (SYNC) SYNC.save(S, opts || {}); };
+  /* Replaces the state in place (so references to C.S stay valid) without sending it anywhere. */
+  C.adopt = function (d) {
+    Object.keys(S).forEach(function (k) { delete S[k]; });
+    Object.keys(d).forEach(function (k) { S[k] = d[k]; });
+    fill(S); keep();
+  };
+  C.hasProgress = function (s) {
+    s = s || S;
+    return !!(s.final || s.diag || s.name || [s.seen, s.segDone, s.quiz, s.practice, s.cards].some(function (o) { return o && Object.keys(o).length > 0; }));
+  };
+  C.settings = (function () { try { return JSON.parse((C.canStore() && localStorage.getItem(SKEY)) || "{}"); } catch (e) { return {}; } })();
   C.saveSettings = function () {
-    try { localStorage.setItem(SKEY, JSON.stringify(C.settings)); } catch (e) { /* ignore */ }
+    if (C.canStore()) try { localStorage.setItem(SKEY, JSON.stringify(C.settings)); } catch (e) { /* ignore */ }
     document.documentElement.setAttribute("data-theme", C.settings.theme || "auto");
     document.documentElement.style.setProperty("--fs", C.settings.fs || 1);
   };
-  C.reset = function () { S = C.S = blank(); C.save(); };
+  C.reset = function () { C.adopt(blank()); C.save({ replace: true }); };
   C.exportCode = function () { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); };
   C.importCode = function (code) {
     var d = JSON.parse(decodeURIComponent(escape(atob(String(code).trim()))));
     if (!d || d.v !== 1) throw new Error("bad");
-    Object.keys(S).forEach(function (k) { delete S[k]; });
-    Object.keys(d).forEach(function (k) { S[k] = d[k]; });
+    C.adopt(d);
     C.save();
   };
 
@@ -157,8 +174,20 @@
   });
 
   /* ---------- shell ---------- */
+  /* The bar that leads back to the hosting site. H.status() may return { text, href?, label? } for its other end. */
+  C.hostbar = function () {
+    var hb = C.$("#hostbar"); if (!hb || !H) return;
+    var st = H.status ? H.status() : C.canStore() ? null : { text: "ההתקדמות לא נשמרת.", href: H.storageHref, label: H.storageLabel };
+    hb.innerHTML = '<div><a href="' + C.esc(H.homeHref) + '">' + C.svg("back") + C.esc(H.homeLabel) + "</a>" +
+      (st ? '<span role="status">' + C.esc(st.text) + (st.href ? ' <a href="' + C.esc(st.href) + '">' + C.esc(st.label) + "</a>" : "") + "</span>" : "") + "</div>";
+  };
   C.shell = function (opt) {
     opt = opt || {};
+    if (H && H.homeHref) {
+      var hb = C.$("#hostbar");
+      if (!hb) { hb = document.createElement("nav"); hb.id = "hostbar"; hb.className = "hostbar"; hb.setAttribute("aria-label", H.name || "האתר המארח"); document.querySelector(".top").before(hb); }
+      C.hostbar();
+    }
     var top = C.$("#topbar");
     var left = opt.back
       ? '<a class="ib" href="' + opt.back + '" aria-label="' + C.esc(opt.backLabel || "חזרה") + '">' + C.svg(opt.closeIcon ? "close" : "back") + "</a>"
@@ -242,20 +271,25 @@
     }
     C.go("#/");
   };
-  window.addEventListener("hashchange", C.render);
+  /* Nothing is drawn before boot has the chapters (and the account copy, on a host that keeps one). */
+  window.addEventListener("hashchange", function () { if (C.ready) C.render(); });
 
   /* ---------- boot: load chapter files listed in content/manifest.js ---------- */
   C.boot = function () {
-    var files = C.files || []; var left = files.length;
-    if (!left) return C.render();
+    var files = C.files || []; var left = files.length + (SYNC ? 1 : 0);
+    function start() { C.ready = true; C.render(); }
+    if (!left) return start();
+    function done() { if (--left === 0) start(); }
+    /* The account copy arrives before the first screen, so a learner never sees an older state flash by. */
+    if (SYNC) SYNC.load(S).then(function (st) { if (st) C.adopt(st); }, function () {}).then(done);
     files.forEach(function (f) {
       var s = document.createElement("script");
       s.src = "content/" + f + "?v=" + C.version;
-      s.onload = s.onerror = function () { if (--left === 0) C.render(); };
+      s.onload = s.onerror = done;
       document.body.appendChild(s);
     });
   };
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
+  if (!H && "serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
 })();
