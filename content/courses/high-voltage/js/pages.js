@@ -130,10 +130,10 @@
     (b.sections || []).forEach(function (s) {
       if (s.heading) { h += "<h2>" + esc(s.heading) + "</h2>"; return; }
       var body = s.table
-        ? '<div class="tbl" role="region" tabindex="0" aria-label="' + esc(s.title) + '"><table><thead><tr>' + s.table.head.map(function (x) { return '<th scope="col">' + md(x) + "</th>"; }).join("") + "</tr></thead><tbody>" + s.table.rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + md(String(c)) + "</td>" : '<th scope="row" style="font-weight:500">' + md(String(c)) + "</th>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"
+        ? '<div class="tbl" role="region" tabindex="0" aria-label="' + md(s.title) + '"><table><thead><tr>' + s.table.head.map(function (x) { return '<th scope="col">' + md(x) + "</th>"; }).join("") + "</tr></thead><tbody>" + s.table.rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + md(String(c)) + "</td>" : '<th scope="row" style="font-weight:500">' + md(String(c)) + "</th>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"
         : '<ul style="margin:0">' + (s.items || []).map(function (i) { return "<li>" + md(i) + "</li>"; }).join("") + "</ul>";
-      if (s.chapter) h += '<section class="card"><h3 style="margin-top:0">' + (C.sysColor[s.chapter] ? '<span class="sw" style="background:' + C.sysColor[s.chapter] + ';margin-inline-end:6px"></span>' : "") + esc(s.title) + ' <a class="small" href="#/ch/' + s.chapter + '">פרק ' + s.chapter + "</a></h3>" + body + "</section>";
-      else h += "<h2>" + esc(s.title) + "</h2>" + body;
+      if (s.chapter) h += '<section class="card"><h3 style="margin-top:0">' + (C.sysColor[s.chapter] ? '<span class="sw" style="background:' + C.sysColor[s.chapter] + ';margin-inline-end:6px"></span>' : "") + md(s.title) + ' <a class="small" href="#/ch/' + s.chapter + '">פרק ' + s.chapter + "</a></h3>" + body + "</section>";
+      else h += "<h2>" + md(s.title) + "</h2>" + body;
     });
     main.innerHTML = h + "</div>";
   });

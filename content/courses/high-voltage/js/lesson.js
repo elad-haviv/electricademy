@@ -21,7 +21,7 @@
         var c = CALL[b.kind] || CALL.def;
         return '<aside class="callout ' + esc(b.kind) + '"><div class="h">' + C.svg(c[1]) + esc(b.title || c[0]) + "</div>" + md(b.x) + "</aside>";
       case "example":
-        return '<section class="example"><div class="h">' + C.svg(C.cfg.caseIcon, ' style="width:20px;height:20px"') + "דוגמה פתורה: " + md(b.title) + "</div><ol>" + b.steps.map(function (s) { return "<li>" + md(s) + "</li>"; }).join("") + '</ol><div class="res">' + md(b.result) + "</div></section>";
+        return '<section class="example"><div class="h">' + C.svg(C.cfg.caseIcon, ' style="width:20px;height:20px"') + "<span>דוגמה פתורה: " + md(b.title) + "</span></div><ol>" + b.steps.map(function (s) { return "<li>" + md(s) + "</li>"; }).join("") + '</ol><div class="res">' + md(b.result) + "</div></section>";
       case "freq":
         return '<div class="tbl freq" role="region" tabindex="0" aria-label="' + esc(C.cfg.freqLabel) + '"><table><thead><tr>' + C.cfg.freqHead.map(function (x) { return '<th scope="col">' + esc(x) + "</th>"; }).join("") + "</tr></thead><tbody>" +
           b.rows.map(function (r) {
