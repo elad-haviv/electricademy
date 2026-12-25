@@ -61,7 +61,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         </Card>
       </div>
       <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">
-        מוצרים כמו סימולטור בחינות הרישוי ו־Blue Grid נמכרים בנפרד. המחירים להמחשה ויעודכנו לקראת ההשקה.
+        מוצרים כמו סימולטור בחינות הרישוי ו־Flow Engine נמכרים בנפרד. המחירים להמחשה ויעודכנו לקראת ההשקה.
       </p>
     </>
   );

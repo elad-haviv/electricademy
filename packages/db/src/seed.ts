@@ -128,10 +128,11 @@ const productRows: (typeof schema.products.$inferInsert)[] = [
     sortOrder: 1,
   },
   {
+    // Formerly Blue Grid; the slug stays, because waitlist rows and entitlements use it.
     slug: "blue-grid",
-    name: "Blue Grid",
+    name: "Flow Engine",
     tagline: "כלי מקצועי לעולם רשתות החשמל",
-    description: "Blue Grid הוא מוצר של Electricademy למקצועני חשמל. פרטים נוספים בקרוב.",
+    description: "Flow Engine הוא מוצר של Electricademy למקצועני חשמל. פרטים נוספים בקרוב.",
     url: null,
     status: "live",
     featured: true,
