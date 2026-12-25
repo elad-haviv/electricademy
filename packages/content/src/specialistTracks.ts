@@ -1,6 +1,6 @@
 /**
  * The specialist tracks planned on 25.12.2026: inspection, design, maintenance, control, power electronics and project management.
- * All of them are outlines: no lesson is written, and none of the tracks is public.
+ * None of the tracks is public. The two airfield tracks are written; the others are outlines.
  * What each syllabus is based on and what is still unverified: docs/SYLLABI.md.
  * The cover images are placeholders until each track has its own.
  */
@@ -654,7 +654,7 @@ export const SPECIALIST_TRACKS: Track[] = [
       module("power", "אספקת חשמל", "כמה זמן מותר לאורות להיות כבויים.",
         lessons(
           ["airport-network", "רשת החשמל של השדה", "טבעת מתח גבוה, תחנות ועומסים חיוניים."],
-          ["switchover", "זמני העברה", "זמן נמדד לפי האור, תלוי בסוג המסלול, ולתאורת הצד יש דרישה שונה ב־ICAO וב־FAA."],
+          ["switchover", "זמני העברה", "זמן נמדד לפי האור, תלוי בסוג המסלול, ולא זהה ב־ICAO וב־FAA."],
           ["secondary-design", "מקורות גיבוי", "גנרטור, אל־פסק, ומתי הגנרטור הוא המקור הראשי והרשת היא הגיבוי."],
           ["navaids-power", 'הזנת מערכות ניווט ומכ"ם', "דרישות הממשק, הפרדה והארקה."],
           ["apron-terminal", "רחבות וטרמינל", "תאורת רחבה, סנוור וחשמל למטוסים חונים."],

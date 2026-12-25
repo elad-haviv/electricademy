@@ -7,7 +7,7 @@
  * ends at a letter, a digit or a unit sign. A comma ends a run unless it groups thousands ("11,059"), so "0.94, cos φ = 0.85" stays two
  * values in their Hebrew order, and so does a full stop that ends a sentence.
  */
-const RUN = /[A-Za-z0-9ΔφηγΣΩ√](?:(?:[A-Za-z0-9ΔφηγΣΩ√'·=/()+≤≥≈²°% -]|\.(?=\d)|,(?=\d{3}(?!\d))|:(?=\d)|–(?=\d))*[A-Za-z0-9²%°)φ])?/g;
+const RUN = /[A-Za-z0-9ΔφηγΣΩµ√](?:(?:[A-Za-z0-9ΔφηγΣΩµ√'·×=/()+≤≥≈²³°′″% -]|\.(?=\d)|,(?=\d{3}(?!\d))|:(?=\d)|–(?=\d))*[A-Za-z0-9²³%°′″)φΩ])?/g;
 
 export function splitMixed(text: string): { text: string; ltr: boolean }[] {
   const out: { text: string; ltr: boolean }[] = [];

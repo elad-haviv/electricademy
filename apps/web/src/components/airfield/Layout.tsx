@@ -216,7 +216,8 @@ export function ServiceabilityRow() {
 
 /** The lighted X, and its two timings. */
 export function LightedX() {
-  const arm = [-3, -2, -1, 0, 1, 2, 3];
+  // Five lamps from the centre to every tip, so the drawing is right however "arm" is read.
+  const arm = Array.from({ length: 11 }, (_, i) => i - 5);
   const wave = (y: number, on: number, name: string) => {
     const s = 24;
     const steps = Array.from({ length: Math.ceil(8 / (2 * on)) }, (_, i) => i * 2 * on).filter((t) => t < 8);
@@ -230,7 +231,7 @@ export function LightedX() {
   };
   return (
     <Drawing title="X מואר: צורה וקצב" width={W} height={184} label="משמאל צורת X של אורות לבנים. מימין שני קצבים: לפי תקנה 90 שנייה דולק ושנייה כבוי, ולפי FAA שתיים וחצי שניות דולק ושתיים וחצי כבוי." note="תקנה 90(ג): לפחות חמישה אורות בכל זרוע. FAA: AC 150/5345-55A, סעיף 3.3. ציר הזמן: 8 שניות.">
-      {arm.map((k) => [1, -1].map((s) => <Lamp key={`${k}${s}`} x={66 + k * 13} y={88 + s * k * 18} r={5.5} color="white" />))}
+      {arm.map((k) => [1, -1].map((s) => <Lamp key={`${k}${s}`} x={66 + k * 8.4} y={88 + s * k * 12.6} r={4.5} color="white" />))}
       {wave(76, 1, "תקנה 90: שנייה, שנייה")}
       {wave(142, 2.5, "FAA: 2.5 שניות, 2.5 שניות")}
     </Drawing>
