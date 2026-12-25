@@ -1,3 +1,4 @@
+import { BellRing, Building2, ChartGantt, CircuitBoard, ClipboardCheck, Cpu, Droplets, Fan, LampDesk, ListChecks, PlaneTakeoff, PlugZap, Ruler, Server, SlidersHorizontal, Snowflake, SunMedium, UtilityPole, Waves, Wrench, type LucideIcon } from "lucide-react";
 /**
  * Line-art engineering icons (transformer coils, sine waves, busbars, earthing, pylons).
  * Drawn for a light chip background; they are always rendered on white.
@@ -99,6 +100,30 @@ function ShockProtection() {
   );
 }
 
+/** The specialist tracks use line icons, in the colours of the drawn ones. */
+const LINE_ICONS: Record<string, LucideIcon> = {
+  "electrical-inspector": ClipboardCheck,
+  "fire-detection": BellRing,
+  "low-voltage-design": Ruler,
+  "high-voltage-design": UtilityPole,
+  "data-center-design": Server,
+  "solar-storage-design": SunMedium,
+  "project-management-basics": ListChecks,
+  "project-management-advanced": ChartGantt,
+  "airfield-lighting-maintenance": LampDesk,
+  "airport-electrical-design": PlaneTakeoff,
+  "scada-intro": SlidersHorizontal,
+  "scada-bms-advanced": Building2,
+  "power-electronics-basics": CircuitBoard,
+  "power-electronics-advanced": Cpu,
+  "power-supply-design": PlugZap,
+  "hvac-design": Snowflake,
+  "hvac-maintenance": Fan,
+  "water-sewage-design": Droplets,
+  "water-sewage-maintenance": Wrench,
+  "wastewater-treatment-design": Waves,
+};
+
 const TRACK_ICONS: Record<string, () => React.JSX.Element> = {
   basics: Basics,
   bagrut: Bagrut,
@@ -110,6 +135,8 @@ const TRACK_ICONS: Record<string, () => React.JSX.Element> = {
 };
 
 export function TrackIcon({ slug }: { slug: string }) {
+  const Line = LINE_ICONS[slug];
+  if (Line) return <Line className={`${iconClass} p-1.5 text-slate-800`} strokeWidth={1.8} aria-hidden />;
   const Icon = TRACK_ICONS[slug] ?? Basics;
   return <Icon />;
 }

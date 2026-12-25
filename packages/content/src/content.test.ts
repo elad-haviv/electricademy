@@ -19,6 +19,7 @@ import {
   requiredFeature,
   TRACKS,
 } from "./index";
+import { SPECIALIST_TRACKS } from "./specialistTracks";
 
 describe("catalog", () => {
   it("has unique lesson paths", () => {
@@ -48,6 +49,14 @@ describe("syllabi of the tracks being written", () => {
     const track = getTrack("shock-protection")!;
     expect(track.modules.map((m) => m.lessons.length)).toEqual([3, 5, 8, 6, 4]);
     expect(isPublic(track)).toBe(false);
+  });
+  it("holds the 20 specialist tracks, none of them public", () => {
+    expect(SPECIALIST_TRACKS).toHaveLength(20);
+    for (const t of SPECIALIST_TRACKS) {
+      expect(getTrack(t.slug), t.slug).toBe(t);
+      expect(isPublic(t), t.slug).toBe(false);
+      expect(new Set(t.modules.map((m) => m.slug)).size, t.slug).toBe(t.modules.length);
+    }
   });
   it("counts only what is written and open", () => {
     const basics = getTrack("basics")!;

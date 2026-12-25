@@ -6,6 +6,7 @@
  */
 import { courseModules, type CourseTrackSlug } from "./courseTracks";
 import { ACADEMIC_MODULES, BAGRUT_MODULES, BASICS_MODULES, LICENSING_MODULES, PROFESSIONALS_MODULES, SHOCK_PROTECTION_MODULES, TECHNICIAN_MODULES } from "./syllabi";
+import { SPECIALIST_TRACKS } from "./specialistTracks";
 import { isPublic, type Publishable } from "./visibility";
 
 export type Tier = "free" | "pro";
@@ -373,6 +374,7 @@ export const TRACKS: Track[] = [
     course: "high-voltage",
     modules: courseModules("high-voltage"),
   },
+  ...SPECIALIST_TRACKS,
 ];
 
 export function getTrack(slug: string): Track | undefined {
