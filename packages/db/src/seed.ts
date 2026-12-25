@@ -57,7 +57,7 @@ const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
     url: "https://agl-edu.haviv.pro",
     repo: "elad-haviv/agl-edu",
     level: "professional",
-    topics: ["lighting", "series-circuits", "installations"],
+    topics: ["airfield-lighting", "lighting", "series-circuits", "installations"],
     tier: "pro",
     embeddable: true,
     public: true,
@@ -77,6 +77,36 @@ const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
     sortOrder: 5,
   },
 ];
+
+/**
+ * The airfield-lighting course (agl-edu) as separate simulators, served by this site from content/simulators/agl.
+ * Built by apps/web/scripts/sync-agl-simulators.mjs. Pro like the course; not public yet.
+ */
+const aglSimulators: [slug: string, name: string, description: string][] = [
+  ["agl-map", "מפת תאורת שדה תעופה", "בוחרים מערכת תאורה על מפת המסלול ורואים את צבעה, תפקידה והזנתה, מכבים מעגלים ומשנים את זווית הגישה מול ה־PAPI."],
+  ["agl-series-circuit", "מעגל תאורה טורי", "משנים דרגת עוצמה, שורפים נורות, חותכים את הכבל ומוסיפים קצרים לאדמה, ורואים מה קורה לזרם, למתח ולאור."],
+  ["agl-ccr", "איך עובד וסת זרם קבוע (CCR)", "לוחצים על חלקי הווסת כדי לראות מה כל אחד עושה ואיך הוא מתקלקל, ואז בודקים אם הווסת עומד בעומס שבחרתם."],
+  ["agl-light-base-3d", "פנס מסלול מבפנים בתלת־ממד", "מסובבים, חותכים ומפרקים פנס מוגבה ופנס שקוע, ולוחצים על כל חלק כדי לקרוא עליו."],
+  ["agl-vault-power", "הזנת חשמל לתאורת מסלול", "עוברים על התרשים החד־קווי של מרכז החשמל, מפילים את הרשת ובודקים אילו מעגלים חוזרים בזמן הנדרש."],
+  ["agl-vault-tour", "סיור במרכז החשמל של שדה תעופה", "מסתובבים בתלת־ממד בין הווסתים, הלוחות, הגנרטור וה־UPS, ולוחצים על ציוד כדי לקרוא עליו."],
+  ["agl-find-short", "איתור קצר לאדמה במעגל תאורה", "מנתקים ונועלים, מחברים בודק בידוד ומחלקים את המעגל לקטעים עד שמוצאים את הקצר."],
+  ["agl-find-open", "איתור נתק במעגל תאורה", "מאריקים קצה אחד של הלולאה, מודדים רציפות לאורך המעגל ומוצאים היכן הוא קטוע."],
+  ["agl-lighting-faults", "איתור תקלות בתאורת מסלול", "רואים אילו פנסים כבויים ואילו התראות יש, מודדים, מתקנים ומחזירים את התאורה לפעולה."],
+];
+simulatorRows.push(
+  ...aglSimulators.map(([slug, name, description], i) => ({
+    slug,
+    name,
+    description,
+    url: `/sim-app/agl/${slug}.html`,
+    repo: "elad-haviv/agl-edu",
+    level: "professional",
+    topics: ["airfield-lighting", "lighting", "series-circuits"],
+    tier: "pro" as const,
+    embeddable: true,
+    sortOrder: 20 + i,
+  })),
+);
 
 const productRows: (typeof schema.products.$inferInsert)[] = [
   {

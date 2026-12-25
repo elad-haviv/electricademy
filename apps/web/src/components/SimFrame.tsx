@@ -25,7 +25,8 @@ export function SimFrame({
   slug: string;
   name: string;
   url: string;
-  origin: string;
+  /** null for a simulator this site serves itself: it shares our origin and needs no consent to load. */
+  origin: string | null;
   loggedIn: boolean;
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -38,7 +39,9 @@ export function SimFrame({
   // (SIMULATOR_EMBEDS in lib/consent/registry.ts); until then a click-to-load placeholder is shown.
   const consent = useConsent();
   const requires = simulatorEmbed(slug)?.requires ?? UNKNOWN_EMBED_REQUIRES;
-  const allowed = consent.loaded && requires.every((c) => consent.choices[c]);
+  const own = origin === null;
+  // Not before the page is live, even with nothing to ask: a frame in the server's HTML can say "ready" before anyone listens.
+  const allowed = consent.loaded && (own || requires.every((c) => consent.choices[c]));
 
   // One "opened" event per visit (signed-in users only). The ref keeps React's dev-mode
   // double effect from logging two visits.
@@ -53,12 +56,13 @@ export function SimFrame({
     if (!allowed) return;
     const timer = setTimeout(() => setLink((l) => (l === "waiting" ? "silent" : l)), READY_TIMEOUT_MS);
     let readySeen = false;
-    const stop = listenToSimulators([origin], async (msg) => {
+    const from = origin ?? window.location.origin;
+    const stop = listenToSimulators([from], async (msg) => {
       if (msg.simulator !== slug) return;
       if (msg.type === "ready") {
         setLink("connected");
         const frame = frameRef.current?.contentWindow;
-        if (frame) sendSession(frame, origin, await issueSimSession(slug));
+        if (frame) sendSession(frame, from, await issueSimSession(slug));
         if (!readySeen && loggedIn) void recordSimEvent(slug, { type: "ready" });
         readySeen = true;
         return;
@@ -189,10 +193,10 @@ function Status({ link, loggedIn }: { link: Link_; loggedIn: boolean }) {
 function EmbedPlaceholder({ slug, name, url, loaded }: { slug: string; name: string; url: string; loaded: boolean }) {
   const embed = simulatorEmbed(slug);
   const requires = embed?.requires ?? UNKNOWN_EMBED_REQUIRES;
-  const host = new URL(url).host;
   if (!loaded) {
     return <div className="h-[calc(100dvh-15rem)] min-h-[560px] animate-pulse rounded-2xl bg-slate-200 motion-reduce:animate-none dark:bg-slate-800" aria-hidden />;
   }
+  const host = new URL(url).host;
   return (
     <section
       aria-labelledby="embed-consent-title"
