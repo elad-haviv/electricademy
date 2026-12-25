@@ -176,16 +176,19 @@ describe("regulation quotes", () => {
       { doc: "licenses", quote: 'ד "ה" ו' },
     ]);
   });
-  it("every regulation quoted in a lesson appears word for word in the legislation library", () => {
-    for (const p of allLessonPaths()) {
+  it("every regulation quoted in a lesson or an article appears word for word in the legislation library", () => {
+    const lessons = allLessonPaths().map((p) => {
       const [t, m, l] = p.split("/") as [string, string, string];
-      const lesson = getLesson(t, m, l);
-      if (!lesson) continue;
-      for (const q of extractInterpretationQuotes(lesson.body)) {
+      return { p, body: getLesson(t, m, l)?.body };
+    });
+    const articles = listArticles().map((a) => ({ p: `articles/${a.slug}`, body: getArticle(a.slug)?.body }));
+    for (const { p, body } of [...lessons, ...articles]) {
+      if (!body) continue;
+      for (const q of extractInterpretationQuotes(body)) {
         expect(q.quotes.length, `${p}: InterpretationQuote without quotes`).toBeGreaterThan(0);
         for (const text of q.quotes) expect(interpretationHasQuote(q.id, text), `${p}: quote not found in ${q.id}: ${text.slice(0, 60)}`).toBe(true);
       }
-      for (const q of extractRegQuotes(lesson.body)) {
+      for (const q of extractRegQuotes(body)) {
         expect(q.doc, `${p}: RegQuote without doc`).toBeTruthy();
         expect(legislationHasQuote(q.doc, q.quote), `${p}: quote not found in ${q.doc}: ${q.quote.slice(0, 60)}`).toBe(true);
       }
