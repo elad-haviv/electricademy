@@ -3,7 +3,7 @@
 ## Vision
 **From Zero to Hero in electricity.** Electricademy is a Hebrew-first learning community that takes people from "what is voltage?" all the way to power-system analysis and licensing exams. It also serves working electricians, designers and engineers with tools, calculations, news and innovations. The focus is on power systems, electrical regulations and installations.
 
-The platform also showcases and sells our own products: **Blue Grid**, the upcoming **licensing-exam simulator**, and the standalone simulators (**hv-edu**, **genset-edu**, **protect-edu**, **agl-edu**).
+The platform also showcases and sells our own products: **Flow Engine**, the upcoming **licensing-exam simulator**, and the standalone simulators (**hv-edu**, **genset-edu**, **protect-edu**, **agl-edu**).
 
 ## Personas
 | Persona | Goal | What they use most |
@@ -14,7 +14,7 @@ The platform also showcases and sells our own products: **Blue Grid**, the upcom
 | EE degree student | Understand the theory deeply, pass courses | Academic track, calculators, articles |
 | Licensing candidate | Pass the electrician licensing exam | Licensing track, regulations, **license-exam simulator** |
 | Field electrician | Get quick answers and calculations on site | Tools (mobile), community, regulation updates |
-| Designer / engineer | Advanced calculations, niche topics, news | Professional tools, articles, simulators, Blue Grid |
+| Designer / engineer | Advanced calculations, niche topics, news | Professional tools, articles, simulators, Flow Engine |
 
 ## Pillars
 1. **Learn**: tracks, then modules, then lessons (MDX with formulas, interactive calculators and mini-quizzes).
@@ -40,7 +40,7 @@ The single source of truth is `FEATURE_RULES` in `packages/auth/src/features.ts`
 | Pro simulators | | | ✓ | |
 | Practice exams | | | ✓ | |
 | Licensing-exam simulator | | | | ✓ `license_exam` |
-| Blue Grid | | | | ✓ `blue_grid` |
+| Flow Engine | | | | ✓ `blue_grid` |
 
 Pricing is a placeholder: ₪39 per month or ₪349 per year (see `PRICING` in `packages/auth/src/payments.ts`).
 

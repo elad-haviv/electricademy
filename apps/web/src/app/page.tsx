@@ -10,7 +10,7 @@ import { seesHidden, visibleTo } from "@/lib/visibility";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
-import { BlueGridWidget } from "@/components/home/BlueGridWidget";
+import { FlowEngineWidget } from "@/components/home/FlowEngineWidget";
 import { LabShowcase } from "@/components/home/LabShowcase";
 import { TrackGrid, type TrackCardData } from "@/components/home/TrackGrid";
 import { showcaseSamples } from "@/lib/licenseExam";
@@ -92,7 +92,7 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="min-w-0 lg:col-span-7">
-            <BlueGridWidget />
+            <FlowEngineWidget />
           </div>
         </div>
       </section>

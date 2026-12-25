@@ -10,7 +10,7 @@ import { num } from "./format";
 /**
  * A one-line simulation for the voltage-drop lesson: the feeder to the pump house of the example
  * facility, with the length and the section under the learner's hand. It runs the same calculation
- * as the circuit card. It is a lesson widget, not Blue Grid.
+ * as the circuit card. It is a lesson widget, not Flow Engine.
  */
 
 const SECTIONS = [25, 35, 50, 70] as const;

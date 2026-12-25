@@ -64,7 +64,7 @@ The full topic tree, from zero to advanced. Each topic shows which audiences it 
 - Symmetrical components; short-circuit calculations
 - Protection coordination and selectivity
 - Stability (intro)
-- Grid integration of renewables; storage; microgrids ⟶ *Blue Grid*
+- Grid integration of renewables; storage; microgrids ⟶ *Flow Engine*
 
 ## 10. Specialized niches: P
 - Generators and backup power ⟶ *genset-edu*

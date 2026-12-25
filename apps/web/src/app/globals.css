@@ -54,8 +54,8 @@
   }
 }
 
-/* Blue Grid wire flow: dashes travel from source to load. */
-@keyframes bg-flow {
+/* Flow Engine wire flow: dashes travel from source to load. */
+@keyframes wire-flow {
   from {
     stroke-dashoffset: 15;
   }
@@ -63,11 +63,11 @@
     stroke-dashoffset: 0;
   }
 }
-.animate-bg-flow {
-  animation: bg-flow 0.6s linear infinite;
+.animate-wire-flow {
+  animation: wire-flow 0.6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-bg-flow {
+  .animate-wire-flow {
     animation: none;
   }
 }
