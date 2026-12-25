@@ -1,0 +1,155 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>פנסים בעקומה | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>Lights on a curve</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">How many lights a taxiway curve needs, and where each one goes.</p>
+      <article class="lesson">
+        <h3 aria-level="2">Lights on a curve</h3>
+        <p class="lede-small">Work out how many lights a taxiway curve needs and where each one goes. Enter the radius and the angle the curve turns through; the maximum spacing comes from the radius rule or from your own standard.</p>
+        <div class="calc-layout">
+          <div class="grid-2">
+            <label class="field">Curve radius to the centreline (m)<input type="number" inputmode="decimal" id="cv-r" min="1" step="1" value="60"></label>
+            <label class="field">Angle the curve turns through (°)<input type="number" inputmode="decimal" id="cv-a" min="1" max="180" step="1" value="90"></label>
+            <label class="field">Lights to place
+              <select id="cv-on">
+                <option value="cl" selected>Centreline</option>
+                <option value="edges">Both edges</option>
+                <option value="all">Centreline and both edges</option>
+              </select>
+            </label>
+            <label class="field">Taxiway width (m)<input type="number" inputmode="decimal" id="cv-w" min="0" step="0.5" value="23"></label>
+            <label class="field">Spacing rule
+              <select id="cv-rule">
+                <option value="vis" selected>Centreline table, RVR 350 m or more</option>
+                <option value="low">Centreline table, RVR below 350 m</option>
+                <option value="own">My own maximum spacing</option>
+              </select>
+            </label>
+            <label class="field">Maximum spacing (m)<input type="number" inputmode="decimal" id="cv-s" min="1" step="0.5" value="15"></label>
+          </div>
+          <div class="panel result">
+            <span class="tag">Lights on the curve</span>
+            <div class="result-big num" id="cv-total">–</div>
+            <div class="small muted" id="cv-total-note"></div>
+            <table class="result-table"><tbody id="cv-results"></tbody></table>
+          </div>
+        </div>
+        <div class="panel cv-draw" id="cv-draw"></div>
+        <h4 aria-level="3">Setting-out table</h4>
+        <div class="controls"><label class="field inline">Line<select id="cv-line"></select></label></div>
+        <div class="table-wrap">
+          <table class="cv-table">
+            <thead><tr><th>Light</th><th class="num">Arc from TP (m)</th><th class="num">Chord from TP (m)</th><th class="num">Deflection from tangent (°)</th><th class="num">Along tangent X (m)</th><th class="num">Offset Y (m)</th></tr></thead>
+            <tbody id="cv-rows"></tbody>
+          </table>
+        </div>
+        <p class="small muted">Lights are spaced equally along the arc, from tangent point (TP) to tangent point, and the lights at both tangent points are counted. Set out each light from the first TP with the deflection angle and chord, or with X along the tangent and Y square to it. The centreline table gives the maximum spacing by radius (radius up to 400 m: 7.5 m, up to 900 m: 15 m, larger: 30 m; below RVR 350 m: 7.5 m under 150 m radius, otherwise 15 m). Edge lights on curves have their own spacing in your standard: choose “My own maximum spacing” for them.</p>
+      </article>
+      <div hidden><article class="lesson">
+        <div class="module-head">
+          <h2>Size the regulator, track the insulation</h2>
+          <p class="lede">Each calculator opens with an example circuit so you can see how it works. Replace the values with your own.</p>
+        </div>
+        <h3>CCR load and sizing</h3>
+        <div class="calc-layout">
+          <div class="section">
+            <h4>Fixtures on the circuit</h4>
+            <div class="calc-rows" id="calc-rows"></div>
+            <div class="controls"><button type="button" class="btn" id="calc-add">Add fixture group</button></div>
+            <h4>Cable and margins</h4>
+            <div class="grid-2">
+              <label class="field">Loop cable length (m)<input type="number" inputmode="decimal" id="c-len" min="0" step="10" value="6200"></label>
+              <label class="field">Conductor
+                <select id="c-cond">
+                  <option value="3.08">6 mm² Cu (3.08 Ω/km)</option>
+                  <option value="2.06" selected>8 AWG Cu (2.06 Ω/km)</option>
+                  <option value="1.83">10 mm² Cu (1.83 Ω/km)</option>
+                </select>
+              </label>
+              <label class="field">Ground temperature (°C)<input type="number" inputmode="decimal" id="c-temp" step="1" value="30"></label>
+              <label class="field">Load power factor<input type="number" inputmode="decimal" id="c-pf" min="0.5" max="1" step="0.01" value="0.9"></label>
+              <label class="field">Spare capacity (%)<input type="number" inputmode="decimal" id="c-spare" min="0" max="100" step="5" value="20"></label>
+            </div>
+          </div>
+          <div class="panel result">
+            <span class="tag">Recommended regulator</span>
+            <div class="result-big num" id="c-size">–</div>
+            <div class="small muted" id="c-size-note"></div>
+            <table class="result-table"><tbody id="c-results"></tbody></table>
+            <ul class="note-list" id="c-notes"></ul>
+          </div>
+        </div>
+        <p class="small muted">Transformer efficiency defaults by rating are typical figures. Use the manufacturer's data sheet values for a real design, and confirm the regulator's own sizing method.</p>
+      </article>
+<article class="lesson">
+        <h3>Insulation resistance trend</h3>
+        <p class="lede-small">Record circuit-to-earth insulation resistance from your periodic megger tests. The trend matters more than any one reading: a steady fall points to a failing connector or cable long before it causes an outage.</p>
+        <div class="panel">
+          <span class="tag" id="ir-title">Example circuit: taxiway A edge</span>
+          <div class="chart" id="ir-chart"></div>
+          <p class="small muted">Bands are example thresholds for a 5 kV circuit tested at its specified DC voltage. Use the acceptance and alarm values your authority or IEC 61821 maintenance plan sets.</p>
+        </div>
+        <div class="grid-2 entry">
+          <label class="field">Test date<input type="date" id="ir-date"></label>
+          <label class="field">Reading (MΩ)<input type="number" inputmode="decimal" id="ir-val" min="0" step="0.1"></label>
+        </div>
+        <div class="controls"><button type="button" class="btn primary" id="ir-add">Add reading</button><button type="button" class="btn" id="ir-sample">Load example readings</button></div>
+        <div class="table-wrap narrow">
+          <table>
+            <thead><tr><th>Date</th><th class="num">MΩ</th><th>Condition</th><th></th></tr></thead>
+            <tbody id="ir-rows"></tbody>
+          </table>
+        </div>
+        <div class="controls"><button type="button" class="btn" id="ir-more" hidden></button></div>
+      </article>
+<article class="lesson">
+        <h3>Loop resistance check</h3>
+        <div class="calc-layout">
+          <div class="grid-2">
+            <label class="field">Loop cable length (m)<input type="number" inputmode="decimal" id="lr-len" min="0" step="10" value="6200"></label>
+            <label class="field">Conductor
+              <select id="lr-cond">
+                <option value="3.08">6 mm² Cu (3.08 Ω/km)</option>
+                <option value="2.06" selected>8 AWG Cu (2.06 Ω/km)</option>
+                <option value="1.83">10 mm² Cu (1.83 Ω/km)</option>
+              </select>
+            </label>
+            <label class="field">Number of transformers<input type="number" inputmode="decimal" id="lr-n" min="0" step="1" value="58"></label>
+            <label class="field">Primary winding resistance each (Ω)<input type="number" inputmode="decimal" id="lr-w" min="0" step="0.01" value="0.25"></label>
+            <label class="field">Cable temperature (°C)<input type="number" inputmode="decimal" id="lr-t" step="1" value="20"></label>
+            <label class="field">Measured loop resistance (Ω)<input type="number" inputmode="decimal" id="lr-m" min="0" step="0.1" value="31.5"></label>
+          </div>
+          <div class="panel result">
+            <span class="tag">Measured vs expected</span>
+            <div class="result-big num" id="lr-dev">–</div>
+            <p id="lr-text"></p>
+          </div>
+        </div>
+      </article></div>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=46ab59fd88"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/calc.js?v=e0826b157b"></script>
+<script>AGL_HOST.start({"slug":"agl-curve-lights","init":["Calc"],"text":[["Lights on a curve","פנסים בעקומה"],["How many lights a taxiway curve needs, and where each one goes.","כמה פנסים צריך בעקומה של מסלול הסעה, והיכן מניחים כל אחד."],["Back to the simulators","חזרה לסימולטורים"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>

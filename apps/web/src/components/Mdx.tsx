@@ -5,6 +5,8 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { Callout } from "@electricademy/ui";
 import { BackupEnergyExample, BackupTimeline, UpsTopologies } from "./articles/BackupPower";
+import { AGL_COMPONENTS } from "./airfield";
+import { LessonSim } from "./LessonSim";
 import { MiniQuiz } from "./MiniQuiz";
 import { FloatingSupplyPath, FloatingSupplyTable, InsulationMonitorPhoto } from "./articles/FloatingSupply";
 import { VoltageDropCalculator } from "./calculators/VoltageDropCalculator";
@@ -38,6 +40,9 @@ const components = {
   Callout,
   MiniQuiz,
   VoltageDropDemo: () => <VoltageDropCalculator compact />,
+  LessonSim,
+  // The airfield-lighting tracks
+  ...AGL_COMPONENTS,
   // Articles
   BackupTimeline,
   UpsTopologies,

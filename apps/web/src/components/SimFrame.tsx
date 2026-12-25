@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ExternalLink, Maximize2, Radio } from "lucide-react";
+import { cn } from "@electricademy/ui";
 import { listenToSimulators, sendSession } from "@electricademy/sim-sdk";
 import { issueSimSession, recordSimEvent } from "@/lib/simActions";
 import { CATEGORY_INFO, UNKNOWN_EMBED_REQUIRES, simulatorEmbed } from "@/lib/consent/registry";
@@ -21,6 +22,7 @@ export function SimFrame({
   url,
   origin,
   loggedIn,
+  inLesson = false,
 }: {
   slug: string;
   name: string;
@@ -28,6 +30,8 @@ export function SimFrame({
   /** null for a simulator this site serves itself: it shares our origin and needs no consent to load. */
   origin: string | null;
   loggedIn: boolean;
+  /** Inside a lesson: a lower frame that grows to the simulator's own height (only possible when we serve it). */
+  inLesson?: boolean;
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -94,6 +98,18 @@ export function SimFrame({
     return () => clearTimeout(t);
   }, [toast]);
 
+  // A frame that scrolls inside a page that scrolls is hard to use, on a phone above all.
+  const [fit, setFit] = useState<number | null>(null);
+  const watched = useRef<ResizeObserver | null>(null);
+  useEffect(() => () => watched.current?.disconnect(), []);
+  function fitToContent() {
+    const page = own && inLesson ? frameRef.current?.contentDocument?.querySelector("main") : null;
+    if (!page) return;
+    watched.current?.disconnect();
+    watched.current = new ResizeObserver(() => setFit(Math.ceil(page.getBoundingClientRect().height)));
+    watched.current.observe(page);
+  }
+
   const entries = Object.entries(modules);
 
   return (
@@ -132,7 +148,10 @@ export function SimFrame({
             ref={frameRef}
             src={url}
             title={name}
-            className="block h-[calc(100dvh-15rem)] min-h-[560px] w-full bg-white in-[:fullscreen]:h-dvh"
+            loading={inLesson ? "lazy" : undefined}
+            onLoad={fitToContent}
+            style={fit ? { height: `var(--full-screen-height, ${fit}px)` } : undefined}
+            className={cn("block w-full bg-white in-[:fullscreen]:h-dvh in-[:fullscreen]:[--full-screen-height:100dvh]", inLesson ? "h-[600px]" : "h-[calc(100dvh-15rem)] min-h-[560px]")}
             allow="fullscreen; xr-spatial-tracking; clipboard-write"
             // allow-modals: without it the browser blocks window.print(), which Ladder's documentation pack uses
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"

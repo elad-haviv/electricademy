@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>תרחישי איתור תקלות | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>Fault-finding scenarios</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">The circuit is one loop: it leaves the constant current regulator (CCR), passes through every light base and returns to it.</p>
+      <div class="callout danger"><span class="sign"><span class="mand">SAFETY</span></span><div><p><strong>In the field, prove it dead.</strong> After you isolate and lock out, first check with a true-RMS clamp meter that no current flows in the cable. A voltage detector alone is not enough: near the middle of a series loop it may show nothing while current still flows. Zero current is not enough either: a broken loop carries no current, but can still hold thousands of volts. So then test for absence of voltage with a detector rated for the circuit's voltage. Check both instruments before and after: the detector on a known live circuit, the clamp meter on one that carries current. Discharge and earth the cable by the site's procedure, and only then open a connector or touch a conductor. This simulator does not ask you to do these steps.</p></div></div>
+      <article class="lesson">
+        <h3 aria-level="2">Fault-finding scenarios</h3>
+        <p class="lede-small">Work through each scenario. Choose the next step; the feedback explains why it is right or wrong.</p>
+        <div class="scenario-pick" id="ts-pick"></div>
+        <div class="panel step-card" id="ts-card"></div>
+      </article>
+      <div hidden><article class="lesson" data-title="Quiz">
+        <div class="module-head">
+          <h2>Test what you know</h2>
+          <p class="lede">Questions are tagged by audience. Each answer comes with an explanation, so a wrong answer still teaches something.</p>
+        </div>
+        <div class="controls">
+          <span class="ctl-label">Questions for
+            <span class="seg" id="quiz-filter">
+              <button type="button" data-aud="all" aria-pressed="true">Everyone</button>
+              <button type="button" data-aud="elec" aria-pressed="false">Electrician</button>
+              <button type="button" data-aud="eng" aria-pressed="false">Engineer</button>
+              <button type="button" data-aud="des" aria-pressed="false">Designer</button>
+            </span>
+          </span>
+          <span class="small muted" id="quiz-best"></span>
+        </div>
+        <div class="panel step-card quiz-card" id="quiz-card"></div>
+      </article>
+<article class="lesson" data-title="Terms A–Z">
+        <div class="module-head">
+          <h2>Terms of the trade</h2>
+        </div>
+        <label class="field search">Search terms<input type="search" id="gloss-q" placeholder="e.g. CCR, barrette, counterpoise"></label>
+        <dl class="gloss" id="gloss-list"></dl>
+      </article></div>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=46ab59fd88"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/learn.js?v=9802014592"></script>
+<script>AGL_HOST.start({"slug":"agl-fault-scenarios","init":["Learn"],"text":[["Fault-finding scenarios","תרחישי איתור תקלות"],["The circuit is one loop: it leaves the constant current regulator (CCR), passes through every light base and returns to it.","המעגל הוא לולאה אחת: היא יוצאת מווסת הזרם הקבוע (CCR), עוברת בכל בסיסי הפנסים וחוזרת אליו."],["Back to the simulators","חזרה לסימולטורים"],["\u003cstrong>In the field, prove it dead.\u003c/strong> After you isolate and lock out, first check with a true-RMS clamp meter that no current flows in the cable. A voltage detector alone is not enough: near the middle of a series loop it may show nothing while current still flows. Zero current is not enough either: a broken loop carries no current, but can still hold thousands of volts. So then test for absence of voltage with a detector rated for the circuit's voltage. Check both instruments before and after: the detector on a known live circuit, the clamp meter on one that carries current. Discharge and earth the cable by the site's procedure, and only then open a connector or touch a conductor. This simulator does not ask you to do these steps.","\u003cstrong>בשטח מוודאים שהמעגל מת.\u003c/strong> אחרי ניתוק ונעילה, בודקים קודם במד זרם צבת (True RMS) שלא זורם זרם בכבל. גלאי מתח לבדו לא מספיק: באזור אמצע הלולאה הטורית הוא עלול לא להראות דבר, גם כשעדיין זורם זרם. גם אפס זרם לא מספיק: במעגל עם נתק לא זורם זרם, אבל עלול להיות בו מתח של אלפי וולט. לכן בודקים אחר כך היעדר מתח בגלאי שמתאים למתח המעגל. את שני המכשירים בודקים לפני המדידה ואחריה: את הגלאי על מעגל שידוע שהוא חי, ואת מד הזרם על מעגל שזורם בו זרם. פורקים את מטען הכבל ומאריקים אותו לפי הנוהל באתר, ורק אז פותחים מחבר או נוגעים במוליך. הסימולטור לא דורש מכם את הצעדים האלה."],["SAFETY","בטיחות"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>

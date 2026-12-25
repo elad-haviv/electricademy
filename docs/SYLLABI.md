@@ -16,6 +16,8 @@ The modules and lessons are in `packages/content/src/syllabi.ts`, and those of t
 
 Twenty-five outlines, with Pro as a placeholder tier and borrowed cover images. They were reviewed by AI agents in professional roles, not by a licensed engineer. No standard (SI, IEC, ASHRAE, FAA, ICAO) was opened in full; for the two airfield tracks the relevant sections of ICAO Annex 14 and the FAA circulars were read. Every value must be checked in the source before a lesson is written.
 
+The two airfield tracks were written on 25.12.2026 (33 and 32 lessons) and reviewed by AI agents. A licensed engineer has not read them. Each lesson lists its sources by clause and says which decisions are ours. Still open: Israel's list of differences from Annex 14, amendment 18, EASA values, military aerodromes, and how a loop below 1,000 V is classified.
+
 | Track | Based on | Open before writing |
 | --- | --- | --- |
 | electrical-inspector | תקנות החשמל (רישיונות) שבספריית החוק של האתר, ותוכניות הקורס של משרד העבודה לבודק מסוג 1, 2 ו־3 מ־2023: 140, 140 ו־200 שעות. | המסמך "אמות מידה ונושאים מקצועיים בוועדה" לא נפתח, והוא קובע את הדיוק של הסילבוס; דרישת 15 הבדיקות בליווי בודק מוסמך נקראה רק בתוצאות חיפוש; הצעת המשרד לשנות את דרישות הניסיון: לא מצאנו שאושרה; המסלול לא מבטיח זכאות ולא מחליף בדיקות בליווי |

@@ -54,6 +54,14 @@ export interface StorageItem {
 /** First-party items: set by this site's own code or by Auth.js. */
 export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
   {
+    name: "agl-ir-readings",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "שומרת את מדידות הבידוד שהזנתם בסימולטור \"מגמת התנגדות בידוד\", כדי שיחכו לכם בביקור הבא.",
+    duration: "עד מחיקת נתוני האתר בדפדפן, או עד ביטול ההסכמה",
+  },
+  {
     name: "agl-lang",
     kind: "localStorage",
     category: "functional",

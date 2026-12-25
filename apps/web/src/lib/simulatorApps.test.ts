@@ -14,7 +14,7 @@ const seed = readFileSync(path.join(root, "packages/db/src/seed.ts"), "utf8");
 describe("airfield-lighting simulators", () => {
   it("has a page for every registered simulator, and the other way round", () => {
     const slugs = [...seed.matchAll(/^ {2}\["(agl-[a-z0-9-]+)",/gm)].map((m) => m[1]!);
-    expect(slugs.length).toBe(9);
+    expect(slugs.length).toBe(15);
     expect(pages.map((p) => p.replace(".html", "")).sort()).toEqual([...slugs].sort());
   });
 

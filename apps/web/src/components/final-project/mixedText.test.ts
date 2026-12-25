@@ -28,6 +28,12 @@ describe("splitMixed", () => {
     expect(runs("דרגות 10, 20")).toEqual(["10", "20"]);
   });
 
+  it("keeps ohms, micro units, minutes of arc and multiplication signs with their number", () => {
+    expect(runs("בידוד 62 MΩ, לולאה 47 Ω, זליגה 142 µA")).toEqual(["62 MΩ", "47 Ω", "142 µA"]);
+    expect(runs("בין 3°10′ ל-3°30′")).toEqual(["3°10′", "3°30′"]);
+    expect(runs("חפירה: 5,000 × 0.4 × 0.45 = 900 m³")).toEqual(["5,000 × 0.4 × 0.45 = 900 m³"]);
+  });
+
   it("returns the text unchanged when joined", () => {
     const text = "ב-2% שהוקצו, K1 צורך 97.8 kW (בערך).";
     expect(splitMixed(text).map((p) => p.text).join("")).toBe(text);
