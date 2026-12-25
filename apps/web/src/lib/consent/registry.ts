@@ -139,11 +139,11 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "לא נשמר על ידי האתר",
   },
   {
-    name: "fp-checklist-loads, fp-tasks-loads, fp-tasks-single-line, fp-tasks-circuit-card, fp-examiner-loads",
+    name: "fp-checklist-*, fp-tasks-*, fp-examiner-*, fp-ask-*",
     kind: "localStorage",
     category: "necessary",
     party: "first",
-    purpose: "הסימונים שלכם ברשימות התיוג ובשאלות הבוחן של קורס הפרויקט. נשמר רק כשאתם מסמנים.",
+    purpose: "הסימונים שלכם ברשימות התיוג ובשאלות הבוחן של קורס הפרויקט, ואילו חישובים כבר עשיתם בעצמכם. נשמר רק כשאתם מסמנים או עונים.",
     duration: "עד שתסירו את הסימון או תמחקו את נתוני האתר בדפדפן",
   },
   {

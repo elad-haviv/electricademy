@@ -8,9 +8,9 @@ import { num, plain } from "./format";
 /** A worked example: numbered steps, each with a short title. */
 export function WorkedExample({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="my-8 rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+    <section className="my-8 rounded-2xl border-s-4 border-brand-600 bg-white p-4 ring-1 ring-slate-200 sm:p-5 dark:border-brand-400 dark:bg-slate-900 dark:ring-slate-800">
       <p className="mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300">דוגמה פתורה</p>
-      <h3 className="!mt-0 !mb-4 text-lg font-bold">
+      <h3 className="!mt-0 !mb-4 !text-xl !font-bold">
         <Mixed text={title} />
       </h3>
       <ol className="!my-0 !list-none space-y-4 !ps-0">{children}</ol>
@@ -46,9 +46,12 @@ export function N({ children }: { children: ReactNode }) {
 
 /** A formula or a substitution line: left to right, monospace, wraps on a phone. */
 export function Calc({ children }: { children: ReactNode }) {
+  // The result, after the last "=", stands out and stays in one piece.
+  const at = typeof children === "string" ? children.lastIndexOf(" = ") : -1;
+  const result = at > 0 ? (children as string).slice(at + 3) : "";
   return (
     <p dir="ltr" className="!my-2 rounded-lg bg-slate-100 px-3 py-2 text-start font-mono text-sm leading-relaxed dark:bg-slate-800">
-      {children}
+      {result && result.length <= 24 ? <>{(children as string).slice(0, at)} = <strong className="whitespace-nowrap">{result}</strong></> : children}
     </p>
   );
 }
@@ -193,7 +196,7 @@ export function ExampleSingleLine() {
   const essential = feeders.filter((f) => f.panel.bus === "E");
   const other = feeders.filter((f) => f.panel.bus === "N");
   const BUS_Y = 120;
-  const slot = 62;
+  const slot = 74;
   const eX0 = 70;
   const eX1 = eX0 + essential.length * slot;
   const nX0 = eX1 + 50;
@@ -206,19 +209,19 @@ export function ExampleSingleLine() {
     <g key={f.panel.id}>
       <line x1={x} y1={BUS_Y} x2={x} y2={BUS_Y + 44} className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
       <rect x={x - 5} y={BUS_Y + 14} width="10" height="10" className="fill-white stroke-slate-700 dark:fill-slate-900 dark:stroke-slate-300" strokeWidth="1.5" />
-      <rect x={x - 27} y={BUS_Y + 44} width="54" height="44" rx="5" className="fill-slate-900 dark:fill-slate-700" />
-      <text x={x} y={BUS_Y + 60} textAnchor="middle" direction="rtl" className="fill-white text-[11px] font-bold">{short(f.panel.name)}</text>
-      <text x={x} y={BUS_Y + 74} textAnchor="middle" direction="rtl" className="fill-slate-200 text-[8px]">{rest(f.panel.name)}</text>
-      <text x={x} y={BUS_Y + 84} textAnchor="middle" className="fill-spark-300 font-mono text-[9px] font-bold">{num(f.current, 0)} A</text>
+      <rect x={x - 34} y={BUS_Y + 44} width="68" height="44" rx="5" className="fill-slate-900 dark:fill-slate-700" />
+      <text x={x} y={BUS_Y + 60} textAnchor="middle" direction="rtl" className="fill-white text-[13px] font-bold">{short(f.panel.name)}</text>
+      <text x={x} y={BUS_Y + 74} textAnchor="middle" direction="rtl" className="fill-slate-200 text-[11px]">{rest(f.panel.name)}</text>
+      <text x={x} y={BUS_Y + 84} textAnchor="middle" className="fill-spark-300 font-mono text-[11px] font-bold">{num(f.current, 0)} A</text>
       {f.panel.lengthM !== null && (
-        <text x={x + 8} y={BUS_Y + 38} className="fill-slate-600 font-mono text-[8px] dark:fill-slate-400">{f.panel.lengthM} m</text>
+        <text x={x + 8} y={BUS_Y + 38} className="fill-slate-600 font-mono text-[11px] dark:fill-slate-400">{f.panel.lengthM} m</text>
       )}
       {f.sub.map((s) => (
         <g key={s.id}>
           <line x1={x} y1={BUS_Y + 88} x2={x} y2={BUS_Y + 112} className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
-          <rect x={x - 27} y={BUS_Y + 112} width="54" height="30" rx="5" className="fill-slate-700 dark:fill-slate-600" />
-          <text x={x} y={BUS_Y + 125} textAnchor="middle" direction="rtl" className="fill-white text-[10px] font-bold">{short(s.name)}</text>
-          <text x={x} y={BUS_Y + 137} textAnchor="middle" className="fill-spark-300 font-mono text-[9px] font-bold">
+          <rect x={x - 34} y={BUS_Y + 112} width="68" height="30" rx="5" className="fill-slate-700 dark:fill-slate-600" />
+          <text x={x} y={BUS_Y + 125} textAnchor="middle" direction="rtl" className="fill-white text-[12px] font-bold">{short(s.name)}</text>
+          <text x={x} y={BUS_Y + 137} textAnchor="middle" className="fill-spark-300 font-mono text-[11px] font-bold">
             {num(summarizeLoads(foodPlantLoads(s.id, true).map(loadRow)).current, 0)} A
           </text>
         </g>
@@ -241,26 +244,26 @@ export function ExampleSingleLine() {
           {/* busbars */}
           <line x1={eX0 - 30} y1={BUS_Y} x2={eX1 - 10} y2={BUS_Y} className="stroke-emerald-600" strokeWidth="5" strokeLinecap="round" />
           <line x1={nX0 - 10} y1={BUS_Y} x2={nX1 + 30} y2={BUS_Y} className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="5" strokeLinecap="round" />
-          <text x={(eX0 + eX1) / 2 - 20} y={BUS_Y - 10} textAnchor="middle" direction="rtl" className="fill-emerald-700 text-[10px] font-bold dark:fill-emerald-400">פסי צבירה חיוניים</text>
-          <text x={(nX0 + nX1) / 2 - 20} y={BUS_Y - 10} textAnchor="middle" direction="rtl" className="fill-slate-700 text-[10px] font-bold dark:fill-slate-300">פסי צבירה לא חיוניים</text>
+          <text x={(eX0 + eX1) / 2 - 20} y={BUS_Y - 10} textAnchor="middle" direction="rtl" className="fill-emerald-700 text-[12px] font-bold dark:fill-emerald-400">פסי צבירה חיוניים</text>
+          <text x={(nX0 + nX1) / 2 - 20} y={BUS_Y - 10} textAnchor="middle" direction="rtl" className="fill-slate-700 text-[12px] font-bold dark:fill-slate-300">פסי צבירה לא חיוניים</text>
           {/* bus coupler */}
           <line x1={eX1 - 10} y1={BUS_Y} x2={nX0 - 10} y2={BUS_Y} className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
           <rect x={(eX1 + nX0) / 2 - 15} y={BUS_Y - 5} width="10" height="10" className="fill-white stroke-slate-700 dark:fill-slate-900 dark:stroke-slate-300" strokeWidth="1.5" />
-          <text x={(eX1 + nX0) / 2 - 10} y={BUS_Y + 20} textAnchor="middle" direction="rtl" className="fill-slate-700 text-[9px] dark:fill-slate-300">מפסק מצמד</text>
+          <text x={(eX1 + nX0) / 2 - 10} y={BUS_Y + 20} textAnchor="middle" direction="rtl" className="fill-slate-700 text-[11px] dark:fill-slate-300">מפסק מצמד</text>
           {/* transformer incomer on the non-essential busbars */}
-          <text x={nX1 + 10} y="14" textAnchor="middle" className="fill-slate-700 font-mono text-[9px] font-bold dark:fill-slate-300">22 kV</text>
+          <text x={nX1 + 10} y="14" textAnchor="middle" className="fill-slate-700 font-mono text-[11px] font-bold dark:fill-slate-300">22 kV</text>
           <line x1={nX1 + 10} y1="18" x2={nX1 + 10} y2="34" className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
           <circle cx={nX1 + 10} cy="43" r="9" className="fill-none stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
           <circle cx={nX1 + 10} cy="55" r="9" className="fill-none stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
-          <text x={nX1 + 24} y="52" direction="rtl" textAnchor="end" className="fill-slate-700 text-[9px] dark:fill-slate-300">שנאי</text>
+          <text x={nX1 + 24} y="52" direction="rtl" textAnchor="end" className="fill-slate-700 text-[11px] dark:fill-slate-300">שנאי</text>
           <line x1={nX1 + 10} y1="64" x2={nX1 + 10} y2={BUS_Y} className="stroke-slate-700 dark:stroke-slate-300" strokeWidth="1.5" />
           <rect x={nX1 + 5} y="84" width="10" height="10" className="fill-white stroke-slate-700 dark:fill-slate-900 dark:stroke-slate-300" strokeWidth="1.5" />
-          <text x={nX1 + 20} y="92" direction="rtl" textAnchor="end" className="fill-slate-700 text-[9px] dark:fill-slate-300">מפסק ראשי</text>
+          <text x={nX1 + 20} y="92" direction="rtl" textAnchor="end" className="fill-slate-700 text-[11px] dark:fill-slate-300">מפסק ראשי</text>
           {/* reserved generator cell on the essential busbars */}
           <circle cx={eX0 - 15} cy="50" r="11" className="fill-none stroke-slate-500" strokeWidth="1.5" strokeDasharray="4 3" />
-          <text x={eX0 - 15} y="54" textAnchor="middle" className="fill-slate-600 font-mono text-[10px] font-bold dark:fill-slate-400">G</text>
+          <text x={eX0 - 15} y="54" textAnchor="middle" className="fill-slate-600 font-mono text-[12px] font-bold dark:fill-slate-400">G</text>
           <line x1={eX0 - 15} y1="61" x2={eX0 - 15} y2={BUS_Y} className="stroke-slate-500" strokeWidth="1.5" strokeDasharray="4 3" />
-          <text x={eX0} y="48" direction="rtl" textAnchor="end" className="fill-slate-600 text-[9px] dark:fill-slate-400">תא שמור לגנרטור</text>
+          <text x={eX0} y="48" direction="rtl" textAnchor="end" className="fill-slate-600 text-[11px] dark:fill-slate-400">תא שמור לגנרטור</text>
           {essential.map((f, i) => drop(f, eX0 + 10 + i * slot))}
           {other.map((f, i) => drop(f, nX0 + 10 + i * slot))}
         </svg>

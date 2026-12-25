@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { cn } from "@electricademy/ui";
 import { Modal } from "@/components/Modal";
 import { currentChoices } from "@/lib/consent/store";
@@ -74,6 +75,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
   // Beside a lesson to read the file starts open; where the learner fills in a table, the table gets the width.
   const open = saved ?? !place.editor?.onPage;
   const [sheet, setSheet] = useState(false);
+  const fromCheck = useSearchParams().get("from") === "check";
   const toggle = useRef<HTMLButtonElement>(null);
   const sheetButton = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -148,6 +150,14 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
 
       <div className={cn(open && "lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-8")}>
         <article data-panel={open ? "open" : "closed"} className={cn("group/lesson mx-auto w-full max-w-3xl", open && "lg:max-w-none")}>
+          {fromCheck && (
+            <p className="mb-4 flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-brand-50 px-4 py-1 text-sm ring-1 ring-brand-300 dark:bg-brand-950/50 dark:ring-brand-800">
+              הגעתם מבדיקת העקביות. תקנו כאן, וחזרו לראות שהסתירה נעלמה.
+              <Link href="/tracks/final-project/finish/own-project#consistency" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline dark:text-brand-300">
+                חזרה לבדיקה
+              </Link>
+            </p>
+          )}
           {children}
         </article>
         <aside

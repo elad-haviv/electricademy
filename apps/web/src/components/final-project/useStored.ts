@@ -6,7 +6,7 @@ import { useCallback, useSyncExternalStore } from "react";
 const memory = new Map<string, string>();
 const listeners = new Set<() => void>();
 
-function read(key: string): string | null {
+export function readStored(key: string): string | null {
   const held = memory.get(key);
   if (held !== undefined) return held;
   try {
@@ -16,15 +16,17 @@ function read(key: string): string | null {
   }
 }
 
+export function subscribeStored(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function useStored<T extends string>(key: string, initial: T): [T, (v: T) => void] {
   const value = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => read(key),
+    subscribeStored,
+    () => readStored(key),
     () => null,
   );
   const set = useCallback(

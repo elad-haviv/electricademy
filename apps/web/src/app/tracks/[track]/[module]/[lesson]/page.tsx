@@ -10,10 +10,11 @@ import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx } from "@/components/Mdx";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
-import { LessonCompleteButton } from "@/components/forms";
+import { CompleteAndNextButton, LessonCompleteButton } from "@/components/forms";
 import { CourseShell, type ShellPlace } from "@/components/final-project/CourseShell";
 import { ProjectProvider } from "@/components/final-project/ProjectContext";
 import { LessonLead, UnitIntro } from "@/components/final-project/UnitIntro";
+import { unitSheets } from "@/lib/sheetDefs";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { canView, isAdmin } from "@/lib/visibility";
@@ -26,6 +27,11 @@ const UNIT_EDITORS: Record<string, { component: string; anchor: string; lesson: 
   loads: { component: "<ProjectLoadTable", anchor: "#load-table", lesson: "own-project", label: "לעריכה בטבלה" },
   "circuit-card": { component: "<ProjectCircuitCard", anchor: "#circuit-card", lesson: "hard-case-voltage-drop", label: "לכרטיס המעגל" },
 };
+/** Every other unit is filled in through its worksheets, in the lesson about the learner's own project. */
+function unitEditor(unit: string) {
+  const [sheet] = unitSheets(unit);
+  return UNIT_EDITORS[unit] ?? (sheet ? { component: "<ProjectSheet", anchor: `#sheet-${sheet.id}`, lesson: "own-project", label: "לגיליון" } : undefined);
+}
 
 type Params = Promise<{ track: string; module: string; lesson: string }>;
 
@@ -86,6 +92,12 @@ export default async function LessonPage({ params }: { params: Params }) {
     : [];
   // While a unit is being written its introduction opens the first lesson that exists.
   const opensUnit = lessons.find((l) => l.minutes !== null)?.here;
+
+  const onward = next
+    ? { href: `/tracks/${track.slug}/${module.slug}/${next.slug}`, title: next.title, unit: false }
+    : nextModule?.lessons[0]
+      ? { href: `/tracks/${track.slug}/${nextModule.slug}/${nextModule.lessons[0].slug}`, title: nextModule.label ? `יחידה ${nextModule.label}, ${nextModule.title}` : nextModule.title, unit: true }
+      : null;
 
   const content = (
     <>
@@ -153,7 +165,10 @@ export default async function LessonPage({ params }: { params: Params }) {
         )}
       </div>
 
-      {allowed && lesson && (
+      {inCourse && (
+        <CourseFooter path={path} completed={completed} next={onward} />
+      )}
+      {allowed && lesson && !inCourse && (
         <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6 dark:border-slate-800">
           {user ? (
             <LessonCompleteButton lessonPath={path} completed={completed} />
@@ -183,7 +198,7 @@ export default async function LessonPage({ params }: { params: Params }) {
   );
   if (!inCourse) return <article className="mx-auto max-w-3xl">{content}</article>;
 
-  const editor = UNIT_EDITORS[module.slug];
+  const editor = unitEditor(module.slug);
   const onPage = editor ? lesson.body.includes(editor.component) : false;
   const place: ShellPlace = {
     trackHref: `/tracks/${track.slug}`,
@@ -198,5 +213,37 @@ export default async function LessonPage({ params }: { params: Params }) {
     <ProjectProvider user={user.id} initial={await readProjectFile(user.id)}>
       <CourseShell place={place}>{content}</CourseShell>
     </ProjectProvider>
+  );
+}
+
+/** The end of a course lesson: one main button that finishes it and goes on, and the quieter ways out. */
+function CourseFooter({ path, completed, next }: { path: string; completed: boolean; next: { href: string; title: string; unit: boolean } | null }) {
+  const quiet = "inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline dark:text-brand-300";
+  return (
+    <footer className="mt-12 space-y-3 border-t border-slate-200 pt-6 dark:border-slate-800">
+      {next && (
+        <p>
+          <strong>{next.unit ? "היחידה הבאה:" : "השיעור הבא:"}</strong> {next.title}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {next && !completed ? (
+          <CompleteAndNextButton lessonPath={path} href={next.href} label={next.unit ? "סיימתי, ליחידה הבאה" : "סיימתי, לשיעור הבא"} />
+        ) : next ? (
+          <Link href={next.href} className={buttonClass("primary", "min-h-12 text-base")}>
+            {next.unit ? "ליחידה הבאה" : "לשיעור הבא"} ←
+          </Link>
+        ) : null}
+        {(completed || !next) && <LessonCompleteButton lessonPath={path} completed={completed} />}
+        {next && !completed && (
+          <Link href={next.href} className={quiet}>
+            הבא, בלי לסמן שסיימתי
+          </Link>
+        )}
+        <Link href={`/community/new?lesson=${encodeURIComponent(path)}`} className={quiet}>
+          שאלה על השיעור
+        </Link>
+      </div>
+    </footer>
   );
 }

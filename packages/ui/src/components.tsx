@@ -70,12 +70,12 @@ const calloutLabels: Record<CalloutType, string> = { tip: "טיפ", note: "הע�
 export function Callout({ type = "note", children }: { type?: CalloutType; children: ReactNode }) {
   const style = calloutStyles[type];
   return (
-    <aside aria-label={calloutLabels[type]} className={cn("my-6 flex gap-3 rounded-xl p-4 ring-1 [&>div>p]:my-0", style.className)}>
+    <div role="note" aria-label={calloutLabels[type]} className={cn("my-6 flex gap-3 rounded-xl p-4 ring-1 [&>div>p]:my-0", style.className)}>
       <span aria-hidden className="text-xl leading-7">
         {style.icon}
       </span>
       <div>{children}</div>
-    </aside>
+    </div>
   );
 }
 

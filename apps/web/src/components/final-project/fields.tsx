@@ -38,6 +38,7 @@ export function TextField({
   error,
   hint,
   numeric = true,
+  signed,
   className,
   autoFocus,
   disabled,
@@ -59,6 +60,8 @@ export function TextField({
   error?: string;
   hint?: ReactNode;
   numeric?: boolean;
+  /** The number may be negative; the decimal keypad of a phone has no minus sign. */
+  signed?: boolean;
   className?: string;
   autoFocus?: boolean;
   disabled?: boolean;
@@ -73,7 +76,7 @@ export function TextField({
       <input
         id={id}
         type="text"
-        inputMode={numeric ? "decimal" : undefined}
+        inputMode={numeric && !signed ? "decimal" : undefined}
         dir={numeric ? "ltr" : undefined}
         value={value}
         disabled={disabled}
@@ -122,6 +125,7 @@ export function SelectField<T extends string | number>({
   value,
   options,
   onChange,
+  onClear,
   hint,
   className,
   placeholder = "בחרו…",
@@ -132,6 +136,8 @@ export function SelectField<T extends string | number>({
   value: T | null;
   options: readonly { value: T; label: string }[];
   onChange: (v: T) => void;
+  /** Lets the learner take a choice back. */
+  onClear?: () => void;
   hint?: ReactNode;
   className?: string;
   placeholder?: string;
@@ -154,6 +160,7 @@ export function SelectField<T extends string | number>({
         onChange={(e) => {
           const hit = options.find((o) => String(o.value) === e.target.value);
           if (hit) onChange(hit.value);
+          else onClear?.();
         }}
         className={cn(controlClass, error ? errorClass : idleClass, value === null && "text-slate-600 dark:text-slate-400", disabled && "opacity-60")}
       >
@@ -162,6 +169,7 @@ export function SelectField<T extends string | number>({
             {placeholder}
           </option>
         )}
+        {value !== null && onClear && <option value={NOTHING}>ללא בחירה</option>}
         {options.map((o) => (
           <option key={String(o.value)} value={String(o.value)}>
             {o.label}

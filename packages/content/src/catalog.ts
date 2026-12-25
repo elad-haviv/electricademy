@@ -64,7 +64,16 @@ function unit(label: string, slug: string, title: string, deliverable: string, e
 
 /** Units of the final-project course, in design order: 15 core units and 4 extension units. */
 const FINAL_PROJECT_UNITS: Module[] = [
-  unit("0", "opening", "פתיחה: הפרויקט שלך", "הצעת פרויקט, נתוני פתיחה, רשימת תוצרים ולוח זמנים עד ההגשה.", { preview: true }),
+  unit("0", "opening", "פתיחה: הפרויקט שלך", "הצעת פרויקט, נתוני פתיחה, רשימת תוצרים ולוח זמנים עד ההגשה.", {
+    preview: true,
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: הצעת הפרויקט ולוח הזמנים" },
+      { slug: "hard-case", title: "המקרה הקשה: פרויקט גדול מדי ונתונים חסרים" },
+      { slug: "own-project", title: "הפרויקט שלך: ההצעה ולוח הזמנים" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
   unit("1", "loads", "טבלת עומסים ומקדמי ביקוש", "טבלת עומסים אחת לכל המתקן.", {
     preview: true,
     lessons: [
@@ -74,40 +83,164 @@ const FINAL_PROJECT_UNITS: Module[] = [
       { slug: "review", title: "ביקורת לפני הגשה" },
     ],
   }),
-  unit("2", "lighting", "תכנון תאורה ותאורת חירום", "חישוב תאורה ופריסת גופים לכל חלל."),
-  unit("3", "motors", "מנועים ומתנעים", "שיטת התנעה וזרם התנעה לכל מנוע."),
-  unit("4", "transformer", "גודל החיבור, בחירת השנאי והערכת גורם ההספק", "הספק השנאי, מתח הקצר שלו והערכה ראשונית של הקבלים."),
+  unit("2", "lighting", "תכנון תאורה ותאורת חירום", "חישוב תאורה ופריסת גופים לכל חלל.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: התאורה של אולם הייצור" },
+      { slug: "hard-case", title: "המקרה הקשה: חצי מהגופים, ותאורת חירום" },
+      { slug: "own-project", title: "הפרויקט שלך: תאורה ותאורת חירום" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("3", "motors", "מנועים ומתנעים", "שיטת התנעה וזרם התנעה לכל מנוע.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: טבלת המנועים של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: ההתנעה של המטחנה" },
+      { slug: "own-project", title: "הפרויקט שלך: טבלת המנועים" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("4", "transformer", "גודל החיבור, בחירת השנאי והערכת גורם ההספק", "הספק השנאי, מתח הקצר שלו והערכה ראשונית של הקבלים.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: השנאי של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: שני סטודנטים, שני שנאים" },
+      { slug: "own-project", title: "הפרויקט שלך: השנאי" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
   unit("5", "single-line", "חד־קווי עקרוני, חלוקת לוחות ושיטת הארקה", "חד־קווי עקרוני, עם פסי צבירה חיוניים ולא חיוניים.", {
     lessons: [
       { slug: "product", title: "התוצר והדוגמה: התרשים החד־קווי של המפעל" },
-      { slug: "hard-case", title: "המקרה הקשה: מה מוזן מהפסים החיוניים" },
-      { slug: "own-project", title: "הפרויקט שלך: חלוקת הלוחות" },
+      { slug: "hard-case", title: "המקרה הקשה: מה מוזן מהפסים החיוניים", public: false },
+      { slug: "own-project", title: "הפרויקט שלך: חלוקת הלוחות", public: false },
+      { slug: "review", title: "ביקורת לפני הגשה", public: false },
+    ],
+  }),
+  unit("6", "short-circuit", "זרמי קצר: השיטה והלוח הראשי", "עכבת השנאי, תרומת המנועים וזרם הקצר בלוח הראשי.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: הקצר שמגיע מהשנאי" },
+      { slug: "product-peak", title: "התוצר והדוגמה: המנועים, הסכום וזרם השיא" },
+      { slug: "hard-case", title: "המקרה הקשה: חישוב מהיר מול חישוב מלא" },
+      { slug: "own-project", title: "הפרויקט שלך: זרם הקצר" },
       { slug: "review", title: "ביקורת לפני הגשה" },
     ],
   }),
-  unit("6", "short-circuit", "זרמי קצר: השיטה והלוח הראשי", "עכבת השנאי, תרומת המנועים וזרם הקצר בלוח הראשי."),
   unit("7", "circuit-card", "כרטיס מעגל: הגנה, כבל וארבע בדיקות", "טבלת כבלים והגנות לכל מעגל במתקן, עם ארבע בדיקות לכל שורה.", {
     lessons: [
-      { slug: "product", title: "התוצר והדוגמה: כרטיס מעגל אחד מההתחלה ועד הסוף" },
-      { slug: "hard-case-loading", title: "המקרה הקשה: העמסה בתעלה חשופה לשמש על הגג" },
+      { slug: "product", title: "התוצר והדוגמה: כרטיס מעגל, מהזרם ועד החתך", public: false },
+      { slug: "product-faults", title: "התוצר והדוגמה: אותו כבל, בקצר ובתקלה", public: false },
+      { slug: "hard-case-loading", title: "המקרה הקשה: העמסה בתעלה חשופה לשמש על הגג", public: false },
+      { slug: "voltage-drop-rule", title: "מפל מתח: מה קובעת התקנה, ומה מחליט המתכנן" },
       { slug: "hard-case-voltage-drop", title: "המקרה הקשה: הזנה של 180 מטר" },
-      { slug: "hard-case-short-circuit", title: "המקרה הקשה: קצר בקצה הקו ועמידה תרמית" },
-      { slug: "hard-case-fault-loop", title: "המקרה הקשה: לולאת תקלה וזמן ניתוק" },
-      { slug: "own-project", title: "הפרויקט שלך: שאר המעגלים" },
+      { slug: "hard-case-short-circuit", title: "המקרה הקשה: קצר ליד הלוח ועמידה תרמית", public: false },
+      { slug: "hard-case-fault-loop", title: "המקרה הקשה: לולאת תקלה וזמן ניתוק", public: false },
+      { slug: "own-project", title: "הפרויקט שלך: שאר המעגלים", public: false },
+      { slug: "review", title: "ביקורת לפני הגשה", public: false },
+    ],
+  }),
+  unit("8", "switchgear", "ציוד מיתוג, כושר ניתוק ופסי צבירה", "כושר ניתוק לכל מפסק, טבלת לוח ופסי צבירה.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: הלוח הראשי של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: המרחק בין המבודדים" },
+      { slug: "own-project", title: "הפרויקט שלך: הלוח הראשי" },
       { slug: "review", title: "ביקורת לפני הגשה" },
     ],
   }),
-  unit("8", "switchgear", "ציוד מיתוג, כושר ניתוק ופסי צבירה", "כושר ניתוק לכל מפסק, טבלת לוח ופסי צבירה."),
-  unit("9", "earthing", "הגנה מפני חשמול והארקות", "שיטת ההגנה, הארקת יסוד, מפסקי מגן, והגנה מפני ברקים ומתחי יתר."),
-  unit("10", "selectivity", "סלקטיביות", "טבלת סלקטיביות לפי נתוני יצרן."),
-  unit("11", "power-factor", "שיפור גורם הספק: תכנון מפורט", "סוללת קבלים, דרגות, נגדי פריקה והגנות."),
-  unit("12", "substation", "תחנת הטרנספורמציה", "חדר התחנה, ציוד המתח הגבוה, הארקת התחנה והתיאום עם חברת החשמל."),
-  unit("13", "control", "בקרה", "טבלת כניסות ויציאות ותוכנית סולם."),
-  unit("14", "finish", "סיום: ביקורת עקביות, שרטוטים והכנה להגנה", "ספר מוכן להגשה: חד־קווי, מבטי לוחות, תוכניות מאור וכוח וכתב כמויות."),
-  unit("א", "ext-generator", "הרחבה: גיבוי בגנרטור", "העומסים החיוניים, הספק הגנרטור לפי התנעת מנועים, מחלף וזרם הקצר הנמוך של גנרטור."),
-  unit("ב", "ext-hv-switchgear", "הרחבה: מסדר מתח גבוה", "תאי המסדר, מנתק־נתיכים מול מפסק עם ממסרי הגנה, חיגורים ותיאום ההגנות."),
-  unit("ג", "ext-parallel-transformers", "הרחבה: שנאים במקביל", "תנאי החיבור, חלוקת העומס, מצמד פסים, וזרם קצר שכמעט מוכפל."),
-  unit("ד", "ext-ups-dc", "הרחבה: אל־פסק וזרם ישר", "זמן גיבוי, קיבולת מצברים, מפסקים לזרם ישר ו־110 וולט לפיקוד המסדר."),
+  unit("9", "earthing", "הגנה מפני חשמול והארקות", "שיטת ההגנה, הארקת יסוד, מפסקי מגן, והגנה מפני ברקים ומתחי יתר.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: הגנה מפני חשמול במפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: תקלה בבית המשאבות" },
+      { slug: "hard-case-surge", title: "המקרה הקשה: מגן מתח יתר ובקר רחוק" },
+      { slug: "own-project", title: "הפרויקט שלך: הארקות ומתחי יתר" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("10", "selectivity", "סלקטיביות", "טבלת סלקטיביות לפי נתוני יצרן.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: תקלה אחת, ארבעה מבטחים" },
+      { slug: "hard-case", title: "המקרה הקשה: הנתיך במתח הגבוה מול המפסק הראשי" },
+      { slug: "own-project", title: "הפרויקט שלך: טבלת הסלקטיביות" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("11", "power-factor", "שיפור גורם הספק: תכנון מפורט", "סוללת קבלים, דרגות, נגדי פריקה והגנות.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: סוללת הקבלים של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: לילה שקט והרמוניות" },
+      { slug: "own-project", title: "הפרויקט שלך: סוללת הקבלים" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("12", "substation", "תחנת הטרנספורמציה", "חדר התחנה, ציוד המתח הגבוה, הארקת התחנה והתיאום עם חברת החשמל.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: חדר השנאי של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: 35 מעלות בחוץ" },
+      { slug: "own-project", title: "הפרויקט שלך: חדר השנאי והתיאום" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("13", "control", "בקרה", "טבלת כניסות ויציאות ותוכנית סולם.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: הבקרה של בית המשאבות" },
+      { slug: "hard-case", title: "המקרה הקשה: מלחץ למספר בבקר" },
+      { slug: "own-project", title: "הפרויקט שלך: הבקרה" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("14", "finish", "סיום: ביקורת עקביות, שרטוטים והכנה להגנה", "ספר מוכן להגשה: חד־קווי, מבטי לוחות, תוכניות מאור וכוח וכתב כמויות.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: מה יש בספר מוכן" },
+      { slug: "hard-case", title: "המקרה הקשה: מנוע אחד השתנה" },
+      { slug: "own-project", title: "הפרויקט שלך: בדיקת עקביות וסגירה" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("א", "ext-generator", "הרחבה: גיבוי בגנרטור", "העומסים החיוניים, הספק הגנרטור לפי התנעת מנועים, מחלף וזרם הקצר הנמוך של גנרטור.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: הגנרטור של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: קצר בעבודת גנרטור" },
+      { slug: "own-project", title: "הפרויקט שלך: הגנרטור" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("ב", "ext-hv-switchgear", "הרחבה: מסדר מתח גבוה", "תאי המסדר, מנתק־נתיכים מול מפסק עם ממסרי הגנה, חיגורים ותיאום ההגנות.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: תאי המסדר והממסרים" },
+      { slug: "hard-case", title: "המקרה הקשה: הכיול המיידי של הממסר" },
+      { slug: "own-project", title: "הפרויקט שלך: המסדר" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("ג", "ext-parallel-transformers", "הרחבה: שנאים במקביל", "תנאי החיבור, חלוקת העומס, מצמד פסים, וזרם קצר שכמעט מוכפל.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: שני שנאים, עומס אחד" },
+      { slug: "hard-case", title: "המקרה הקשה: הלוח שנבנה לשנאי אחד" },
+      { slug: "own-project", title: "הפרויקט שלך: השנאים במקביל" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
+  unit("ד", "ext-ups-dc", "הרחבה: אל־פסק וזרם ישר", "זמן גיבוי, קיבולת מצברים, מפסקים לזרם ישר ו־110 וולט לפיקוד המסדר.", {
+    public: false,
+    lessons: [
+      { slug: "product", title: "התוצר והדוגמה: האל־פסק של המפעל" },
+      { slug: "hard-case", title: "המקרה הקשה: 110 וולט על הנייר" },
+      { slug: "own-project", title: "הפרויקט שלך: הגיבוי" },
+      { slug: "review", title: "ביקורת לפני הגשה" },
+    ],
+  }),
 ];
 
 export const FINAL_PROJECT_TRACK = "final-project";

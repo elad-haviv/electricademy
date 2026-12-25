@@ -2,13 +2,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { can } from "@electricademy/auth";
+import { FINAL_PROJECT_TRACK, getTrack, hasLesson, isLessonPublic, requiredFeature, type Module } from "@electricademy/content";
+import { SheetTable } from "@/components/final-project/SheetTable";
+import { sheetProgress, sheetRows, type SheetDef } from "@/lib/projectSheets";
+import { unitSheets } from "@/lib/sheetDefs";
+import { isAdmin } from "@/lib/visibility";
 import { loadRow, summarizeLoads, type LoadRowResult } from "@electricademy/calc";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
 import { Figure, Ltr } from "@/components/final-project/fields";
 import { num, plain } from "@/components/final-project/format";
 import { evaluateSaved } from "@/lib/circuitCard";
 import { formatDate } from "@/lib/labels";
-import { isCircuitStale, MAIN_BOARD_ID, panelLoads, subPanelIds, type ProjectLoad } from "@/lib/projectFile";
+import { isCircuitStale, MAIN_BOARD_ID, panelLoads, subPanelIds, type ProjectFileData, type ProjectLoad } from "@/lib/projectFile";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 
@@ -40,6 +45,18 @@ export default async function MyProjectPage() {
   const total = summarizeLoads(valid(data.loads));
   const main = summarizeLoads(valid(data.loads), { simultaneity: data.simultaneity });
   const circuits = Object.values(data.circuits);
+  const course = getTrack(FINAL_PROJECT_TRACK)!;
+  const admin = await isAdmin();
+  const sheetUnits = course.modules.flatMap((module) => {
+    const sheets = unitSheets(module.slug).map((def) => ({ def, progress: sheetProgress(def, data) }));
+    // A unit that is still being written has nowhere to fill its sheets in.
+    const editor = module.lessons.find((l) => l.slug === "own-project");
+    if (sheets.length === 0 || !editor || !(admin || isLessonPublic(course, module, editor)) || !hasLesson(course.slug, module.slug, editor.slug)) return [];
+    return [{ module, sheets, open: can(access, requiredFeature(course, module)) }];
+  });
+  // The page follows the order of the units; the load table and the circuit cards are units 1 and 7.
+  const place = (unit: string) => course.modules.findIndex((m) => m.slug === unit);
+  const unitsBetween = (after: number, before: number) => sheetUnits.filter(({ module }) => place(module.slug) > after && place(module.slug) < before);
   const staleCount = circuits.filter((c) => isCircuitStale(data, c)).length;
 
   return (
@@ -50,7 +67,7 @@ export default async function MyProjectPage() {
         subtitle="הנתונים והתוצאות של הפרויקט שלך. כל יחידה בקורס קוראת מכאן וכותבת לכאן."
         action={
           <div className="flex flex-wrap gap-2">
-            {(data.loads.length > 0 || circuits.length > 0) && (
+            {(data.loads.length > 0 || circuits.length > 0 || Object.keys(data.sheets).length > 0) && (
               <Link href="/my-project/print" className={buttonClass("secondary")}>
                 גרסה להדפסה
               </Link>
@@ -67,6 +84,8 @@ export default async function MyProjectPage() {
           <strong>לבדוק מחדש:</strong> טבלת העומסים השתנתה אחרי ששמרתם {staleCount === 1 ? "כרטיס מעגל אחד" : `${staleCount} כרטיסי מעגל`}. הכרטיסים מסומנים למטה.
         </p>
       )}
+
+      <SheetUnits units={unitsBetween(-1, place("loads"))} data={data} />
 
       <section aria-labelledby="loads-h" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
@@ -140,6 +159,8 @@ export default async function MyProjectPage() {
         )}
       </section>
 
+      <SheetUnits units={unitsBetween(place("loads"), place("circuit-card"))} data={data} />
+
       <section aria-labelledby="cards-h" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -189,11 +210,54 @@ export default async function MyProjectPage() {
             })}
           </ul>
         )}
+        <SheetUnits units={sheetUnits.filter(({ module }) => module.slug === "circuit-card")} data={data} title="הגיליונות של היחידה" />
       </section>
 
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        בשלב הזה התיק מכיל את טבלת העומסים ואת כרטיסי המעגל. שאר היחידות יתווספו לתיק כשייבנו.
-      </p>
+      <SheetUnits units={unitsBetween(place("circuit-card"), Infinity)} data={data} />
+    </div>
+  );
+}
+
+interface SheetUnit {
+  module: Module;
+  sheets: { def: SheetDef; progress: ReturnType<typeof sheetProgress> }[];
+  open: boolean;
+}
+
+/** The worksheets of some units, each unit folded with how much of it is filled in. */
+function SheetUnits({ units, data, title }: { units: SheetUnit[]; data: ProjectFileData; title?: string }) {
+  if (units.length === 0) return null;
+  return (
+    <div className="space-y-3">
+      {units.map(({ module, sheets, open }) => (
+        <details key={module.slug} className="rounded-(--radius-card) bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+          <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-3 px-4 py-2">
+            {title ? (
+              <h3 className="font-bold">{title}</h3>
+            ) : (
+              <h2 className="font-bold">
+                יחידה {module.label} · {module.title}
+              </h2>
+            )}
+            <span className="text-sm text-slate-600 dark:text-slate-400">{sheets.map(({ def, progress: p }) => (def.single ? (p.complete ? "מלא" : p.started ? "חלקי" : "ריק") : p.started ? `${p.complete}/${p.started} שורות מלאות` : "ריק")).join(" · ")}</span>
+          </summary>
+          <div className="space-y-5 border-t border-slate-200 p-4 dark:border-slate-800">
+            {sheets.map(({ def, progress: p }) => (
+              <div key={def.id} className="space-y-2">
+                {title ? <h4 className="font-bold">{def.title}</h4> : <h3 className="font-bold">{def.title}</h3>}
+                {p.started > 0 ? <SheetTable def={def} rows={sheetRows(data, def.id)} file={data} label={def.title} /> : <p className="text-sm">עוד לא מולא.</p>}
+              </div>
+            ))}
+            {open ? (
+              <Link href={`/tracks/final-project/${module.slug}/own-project`} className={buttonClass("secondary")}>
+                למילוי ולעריכה
+              </Link>
+            ) : (
+              <Badge tone="pro">קורס בתשלום</Badge>
+            )}
+          </div>
+        </details>
+      ))}
     </div>
   );
 }

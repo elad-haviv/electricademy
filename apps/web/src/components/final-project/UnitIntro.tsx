@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { buttonClass, cn } from "@electricademy/ui";
-import { mainCurrent, UNIT_GUIDES, unitTasks } from "@/lib/finalProjectUnits";
+import { mainCurrent, unitTasks } from "@/lib/finalProjectUnits";
+import { UNIT_GUIDES } from "@/lib/unitGuides";
 import { MAIN_BOARD_ID } from "@/lib/projectFile";
 import { OpenProjectButton } from "./CourseShell";
 import { Ltr } from "./fields";
@@ -46,7 +47,7 @@ export function UnitIntro({ unit, lessons }: { unit: string; lessons: UnitLesson
         <h3 className={heading}>מה יהיה לכם בסוף</h3>
         <p>{guide.result}</p>
       </div>
-      {unit !== "loads" && <Bring />}
+      {unit !== "loads" && unit !== "opening" && <Bring />}
       <div>
         <h3 className={heading}>
           {written.length === lessons.length ? `${lessons.length === 4 ? "ארבעה" : lessons.length} שיעורים, ${duration(written.reduce((sum, l) => sum + l.minutes!, 0))}` : `פתוח עכשיו: שיעור ${lessons.indexOf(written[0]!) + 1}`}
@@ -92,7 +93,7 @@ export function UnitIntro({ unit, lessons }: { unit: string; lessons: UnitLesson
         </ul>
       </div>
       <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60">
-        <h3 className={heading}>{unit === "loads" ? "זו היחידה הראשונה שלכם?" : "בלי היחידות שלפני"}</h3>
+        <h3 className={heading}>{unit === "loads" || unit === "opening" ? "זו היחידה הראשונה שלכם?" : "בלי היחידות שלפני"}</h3>
         <p>{guide.standalone}</p>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
