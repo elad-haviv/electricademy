@@ -6,6 +6,7 @@ import { getArticle } from "@/lib/edits/catalog";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx } from "@/components/Mdx";
 import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
+import { EditText } from "@/components/manage/EditText";
 import { PageTools } from "@/components/manage/PageTools";
 import { groupByCategory } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
@@ -34,12 +35,12 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
       </Link>
       <div className="mt-4 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
         {category && <Badge tone="brand">{category.name}</Badge>}
-        {formatDate(meta.date)} · {meta.author}
+        {formatDate(meta.date)} · {editor ? meta.author : <EditText kind="article" id={meta.slug} field="author">{meta.author}</EditText>}
         <HiddenBadge item={meta} />
       </div>
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{meta.title}</h1>
+      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{editor ? meta.title : <EditText kind="article" id={meta.slug} field="title">{meta.title}</EditText>}</h1>
       <PageTools kind="article" id={meta.slug} title={meta.title} editor={editor} />
-      <p className="mt-2 text-lg text-slate-600 dark:text-slate-400">{meta.summary}</p>
+      <p className="mt-2 text-lg text-slate-600 dark:text-slate-400">{editor ? meta.summary : <EditText kind="article" id={meta.slug} field="summary">{meta.summary}</EditText>}</p>
       <div className="mt-8">
         {editor ? <BodyEditorPage kind="article" id={meta.slug} /> : <Mdx source={body} />}
       </div>

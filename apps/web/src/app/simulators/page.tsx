@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { EditText, SiteText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { PageBanner } from "@/components/PageBanner";
 import { LEVEL_LABELS } from "@/lib/labels";
@@ -29,13 +30,13 @@ export default async function SimulatorsPage() {
     return (
       <Card key={s.slug} className="flex flex-col">
         <div className="flex flex-wrap items-center gap-2">
-          <Heading className="text-lg font-bold">{s.name}</Heading>
+          <Heading className="text-lg font-bold"><EditText kind="sim" id={s.slug} field="title">{s.name}</EditText></Heading>
           {s.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
           <Badge>{LEVEL_LABELS[s.level] ?? s.level}</Badge>
           <HiddenBadge item={s} />
           <ItemTools kind="sim" id={s.slug} title={s.name} />
         </div>
-        <p className="mt-2 flex-1 text-sm text-slate-600 dark:text-slate-400">{s.description}</p>
+        <p className="mt-2 flex-1 text-sm text-slate-600 dark:text-slate-400"><EditText kind="sim" id={s.slug} field="description">{s.description}</EditText></p>
         <div className="mt-4">
           {unlocked ? (
             <div className="flex flex-wrap items-center gap-3">
@@ -57,7 +58,7 @@ export default async function SimulatorsPage() {
   };
   return (
     <>
-      <PageBanner title="סימולטורים ולומדות" subtitle="לומדים בידיים: מודלים בתלת־ממד, תרגילי נוהל ותרחישי תקלות." image="/images/simulators.webp" />
+      <PageBanner title={<SiteText k="simulators.title" />} subtitle={<SiteText k="simulators.intro" />} image="/images/simulators.webp" />
       <div className="grid gap-4 md:grid-cols-2">
         {rest.map((s) => card(s, "h2"))}
       </div>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Pencil } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { cn } from "@electricademy/ui";
 import type { EditKind } from "@/lib/edits/keys";
 import { ItemDialog } from "./ItemDialog";
@@ -15,11 +15,11 @@ export function ItemButton({ kind, id, title, label, className }: { kind: EditKi
     <>
       <button
         type="button"
-        aria-label={label ? undefined : `עריכה: ${title}`}
+        aria-label={label ? undefined : `הגדרות: ${title}`}
         onClick={() => setOpen(true)}
         className={cn(manageButtonClass("outline"), !label && "w-11 px-0! shadow-sm", className)}
       >
-        <Pencil className="size-4 shrink-0" aria-hidden />
+        <Settings2 className="size-4 shrink-0" aria-hidden />
         {label}
       </button>
       {/* the button may sit in a heading or a list; the dialog must not */}

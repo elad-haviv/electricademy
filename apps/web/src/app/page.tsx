@@ -7,7 +7,8 @@ import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
 import { getCourses, getTracks, listArticles } from "@/lib/edits/catalog";
 import { seesHidden, visibleTo } from "@/lib/visibility";
-import { ItemTools, SiteText } from "@/components/manage/ItemTools";
+import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
+import { ItemTools } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { BlueGridWidget } from "@/components/home/BlueGridWidget";
 import { LabShowcase } from "@/components/home/LabShowcase";
@@ -61,7 +62,7 @@ export default async function HomePage() {
             <h1 className="text-4xl leading-[1.15] font-black tracking-tight drop-shadow-lg sm:text-5xl">
               <SiteText k="home.title-start" />{" "}
               <span className="underline decoration-spark-400 decoration-4 underline-offset-8">
-                <SiteText k="home.title-mark" plain />
+                <SiteText k="home.title-mark" />
               </span>{" "}
               <SiteText k="home.title-end" />
             </h1>
@@ -69,13 +70,14 @@ export default async function HomePage() {
               <SiteText k="home.intro" />
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <Link
+              <CardLink
                 href="/tracks/basics"
+                label="מסלול היסודות"
                 className="flex items-center gap-2 rounded-2xl border border-spark-300 bg-spark-400 px-6 py-3.5 text-base font-black text-slate-950 shadow-lg shadow-spark-500/25 transition-colors hover:bg-spark-300"
               >
-                <SiteText k="home.start" plain />
+                <SiteText k="home.start" />
                 <ChevronLeft className="size-5" aria-hidden />
-              </Link>
+              </CardLink>
               <Link
                 href="/tracks"
                 className="rounded-2xl border-2 border-white/30 bg-white/10 px-6 py-3.5 text-base font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
@@ -130,8 +132,9 @@ export default async function HomePage() {
           </div>
           {articles.map((a) => (
             <div key={a.slug} className="relative">
-            <Link
+            <CardLink
               href={`/articles/${a.slug}`}
+              label={a.title}
               className="group block overflow-hidden rounded-2xl border-2 border-slate-200/90 bg-white p-6 shadow-xs transition-all hover:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
             >
               {a.image && (
@@ -142,23 +145,23 @@ export default async function HomePage() {
               <p className="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                 <time dateTime={a.date}>{formatDate(a.date)}</time>
                 <span aria-hidden>·</span>
-                <span>{a.author}</span>
+                <span><EditText kind="article" id={a.slug} field="author">{a.author}</EditText></span>
                 <HiddenBadge item={a} />
               </p>
-              <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300">{a.title}</h3>
-              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{a.summary}</p>
+              <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300"><EditText kind="article" id={a.slug} field="title">{a.title}</EditText></h3>
+              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600 has-[[data-inline-text]]:line-clamp-none dark:text-slate-400"><EditText kind="article" id={a.slug} field="summary">{a.summary}</EditText></p>
               <p className="mt-4 flex items-center justify-end gap-1 border-t border-slate-100 pt-3 text-xs font-extrabold text-amber-700 dark:border-slate-800 dark:text-spark-300">
                 לקריאת המאמר
                 <ChevronLeft className="size-4" aria-hidden />
               </p>
-            </Link>
+            </CardLink>
             <ItemTools kind="article" id={a.slug} title={a.title} className="absolute end-3 top-3 z-10" />
             </div>
           ))}
           {articles.length === 0 && <p className="text-slate-500 dark:text-slate-400">מאמרים חדשים בדרך.</p>}
         </div>
 
-        <Link href="/community" className="group relative isolate flex min-h-96 flex-col justify-end overflow-hidden rounded-2xl bg-[#0d1a4a] p-6 text-white lg:col-span-5">
+        <CardLink href="/community" label="קהילה" className="group relative isolate flex min-h-96 flex-col justify-end overflow-hidden rounded-2xl bg-[#0d1a4a] p-6 text-white lg:col-span-5">
           <Image
             src="/images/community.webp"
             alt=""
@@ -174,13 +177,13 @@ export default async function HomePage() {
             <span className="text-sm font-bold text-brand-100">קהילת לומדים ואנשי מקצוע</span>
           </span>
           <h2 className="text-2xl font-black">
-            <SiteText k="home.community-title" plain />
+            <SiteText k="home.community-title" />
           </h2>
-          <p className="mt-2 text-brand-100"><SiteText k="home.community-text" plain /></p>
+          <p className="mt-2 text-brand-100"><SiteText k="home.community-text" /></p>
           <span className="mt-5 block rounded-xl bg-spark-400 py-3 text-center text-sm font-extrabold text-slate-950 transition-colors group-hover:bg-spark-300">
             הצטרפות לקהילה (ללא עלות)
           </span>
-        </Link>
+        </CardLink>
       </section>
     </div>
   );
