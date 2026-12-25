@@ -8,7 +8,7 @@ import { circuitSchema, draftSchema, electricalChange, loadSchema, MAIN_BOARD_ID
 import { sheetSchema } from "./projectSheets";
 import { SHEETS } from "./sheetDefs";
 import { readProjectFile, writeProjectFile } from "./projectFileStore";
-import { getCurrentAccess, getSessionUser } from "./session";
+import { getCurrentAccess, getWriter } from "./session";
 
 export type SaveResult =
   | { ok: true; state: ProjectFileState }
@@ -30,7 +30,7 @@ function firstIssue(error: z.ZodError): string {
 
 /** Saves the load table (unit 1). Open to every signed-in user, like the unit itself. */
 export async function saveLoadTable(input: z.input<typeof loadsInput>): Promise<SaveResult> {
-  const user = await getSessionUser();
+  const user = await getWriter();
   if (!user) return { ok: false, error: "signed-out", message: "כדי לשמור את הטבלה צריך להתחבר" };
   if (!can(await getCurrentAccess(), "final_project.preview")) return { ok: false, error: "locked", message: "אין גישה ליחידה" };
   const parsed = loadsInput.safeParse(input);
@@ -65,7 +65,7 @@ const circuitInput = z.object({
 
 /** Saves one circuit card (unit 7). Needs the course itself: Pro or the course's own purchase. */
 export async function saveCircuitCard(input: z.input<typeof circuitInput>): Promise<SaveResult> {
-  const user = await getSessionUser();
+  const user = await getWriter();
   if (!user) return { ok: false, error: "signed-out", message: "כדי לשמור את הכרטיס צריך להתחבר" };
   if (!can(await getCurrentAccess(), "final_project")) return { ok: false, error: "locked", message: "היחידה הזאת היא חלק מהקורס בתשלום" };
   const parsed = circuitInput.safeParse(input);
@@ -101,7 +101,7 @@ const sheetInput = z.object({
 
 /** Saves one worksheet. The opening unit's sheets are open like the unit itself; the others need the course. */
 export async function saveSheet(input: z.input<typeof sheetInput>): Promise<SaveResult> {
-  const user = await getSessionUser();
+  const user = await getWriter();
   if (!user) return { ok: false, error: "signed-out", message: "כדי לשמור את הגיליון צריך להתחבר" };
   const parsed = sheetInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid", message: firstIssue(parsed.error) };

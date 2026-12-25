@@ -12,19 +12,28 @@ import { sizeText } from "./upload";
 /** The media library's own page: the files, and what can be done with each. */
 export function MediaManager() {
   const [open, setOpen] = useState<Picked | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [turn, setTurn] = useState(0);
   return (
     <>
       <MediaLibrary turn={turn} onOpen={setOpen} />
       {open && (
-        <Modal title={open.name} size="lg" className="max-h-[92dvh]" onClose={() => setOpen(null)}>
+        <Modal title={open.name} size="lg" className="max-h-[92dvh]" onClose={() => {
+            if (dirty && !leaving) return setLeaving(true);
+            setOpen(null);
+            setDirty(false);
+            setLeaving(false);
+          }}>
           <div className="space-y-4 overflow-y-auto px-5 pb-5">
+            {leaving && dirty && <StatusLine message={{ text: "השינויים עוד לא נשמרו. סגירה נוספת תבטל אותם.", error: true }} />}
             {open.kind === "video" ? <video src={open.src} controls preload="metadata" className="max-h-72 w-full rounded-xl" /> : <MediaThumb kind={open.kind} src={open.src} className="h-64 w-full rounded-xl" />}
             <CopyAddress src={open.src} />
             {open.item ? (
               <Details
                 key={open.item.id}
                 item={open.item}
+                onDirty={setDirty}
                 onChanged={() => setTurn((t) => t + 1)}
                 onDeleted={() => {
                   setOpen(null);
@@ -64,12 +73,15 @@ function CopyAddress({ src }: { src: string }) {
   );
 }
 
-function Details({ item, onChanged, onDeleted }: { item: MediaItem; onChanged: () => void; onDeleted: () => void }) {
+function Details({ item, onDirty, onChanged, onDeleted }: { item: MediaItem; onDirty: (dirty: boolean) => void; onChanged: () => void; onDeleted: () => void }) {
   const [name, setName] = useState(item.name);
   const [alt, setAlt] = useState(item.alt);
   const [used, setUsed] = useState<{ title: string; href: string }[] | null>(null);
   const [sure, setSure] = useState(false);
   const { busy, message, act } = useAction();
+  const [stored, setStored] = useState({ name: item.name, alt: item.alt });
+  const dirty = name !== stored.name || alt !== stored.alt;
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
   useEffect(() => {
     let here = true;
     void call(() => getMediaUsage(item.id)).then((r) => here && r.ok && setUsed(r.used));
@@ -95,7 +107,10 @@ function Details({ item, onChanged, onDeleted }: { item: MediaItem; onChanged: (
         className="space-y-3"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (await act(() => describeMedia(item.id, name, alt), "נשמר.")) onChanged();
+          if (await act(() => describeMedia(item.id, name, alt), "נשמר.")) {
+            setStored({ name, alt });
+            onChanged();
+          }
         }}
       >
         <label className="block space-y-1.5 text-sm font-bold">

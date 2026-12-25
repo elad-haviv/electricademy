@@ -11,46 +11,57 @@ export type EditMap = ReadonlyMap<string, ContentEdit>;
  * has hidden does not come back. A server that never read any does not know what is hidden: everything is
  * (`known: false`).
  */
-const memory = globalThis as unknown as { __contentEdits?: { fields: EditMap; bodies: Map<string, ContentEdit | null> } };
+const memory = globalThis as unknown as { __contentFields?: { edits: EditMap; bodyKeys: ReadonlySet<string> }; __contentBodies?: Map<string, ContentEdit> };
 
 /** Every edit but the texts of the lessons and articles, which are read one at a time. */
-export const readEdits = cache(async (): Promise<{ edits: EditMap; known: boolean }> => {
+export const readEdits = cache(async (): Promise<{ edits: EditMap; /** Texts that have an edit. */ bodyKeys: ReadonlySet<string>; known: boolean }> => {
   try {
-    const rows = await getDb().select().from(contentEdits).where(notLike(contentEdits.key, "%#body"));
-    const fields: EditMap = new Map(rows.map((r) => [r.key, r]));
-    memory.__contentEdits = { fields, bodies: memory.__contentEdits?.bodies ?? new Map() };
-    return { edits: fields, known: true };
+    const [rows, bodies] = await Promise.all([
+      getDb().select().from(contentEdits).where(notLike(contentEdits.key, "%#body")),
+      getDb().select({ key: contentEdits.key }).from(contentEdits).where(like(contentEdits.key, "%#body")),
+    ]);
+    const last = { edits: new Map(rows.map((r) => [r.key, r])), bodyKeys: new Set(bodies.map((r) => r.key)) };
+    memory.__contentFields = last;
+    return { ...last, known: true };
   } catch (error) {
     console.error("[edits] could not read the edits", error);
-    const last = memory.__contentEdits?.fields;
-    return last ? { edits: last, known: true } : { edits: new Map(), known: false };
+    const last = memory.__contentFields;
+    return last ? { ...last, known: true } : { edits: new Map(), bodyKeys: new Set(), known: false };
   }
 });
 
-/** One edit, straight from the database; for a text also the last one that was read, when the database is down. */
+/**
+ * One edit; a text comes straight from the database, or as it was last read when the database is down. A text that
+ * is known to have an edit and was never read is an error and not the repository's version: what the owner took out
+ * of a page must not come back.
+ */
 export const readEdit = cache(async (key: string): Promise<ContentEdit | undefined> => {
-  if (!key.endsWith("#body")) return (await readEdits()).edits.get(key);
-  const bodies = (memory.__contentEdits ??= { fields: new Map(), bodies: new Map() }).bodies;
+  const { edits, bodyKeys, known } = await readEdits();
+  if (!key.endsWith("#body")) return edits.get(key);
+  if (known && !bodyKeys.has(key)) return undefined;
+  const bodies = (memory.__contentBodies ??= new Map());
   try {
     const [row] = await getDb().select().from(contentEdits).where(eq(contentEdits.key, key)).limit(1);
-    bodies.set(key, row ?? null);
+    if (row) bodies.set(key, row);
     return row;
   } catch (error) {
+    const last = bodies.get(key);
+    if (!last) throw error;
     console.error("[edits] could not read a text", error);
-    return bodies.get(key) ?? undefined;
+    return last;
   }
 });
 
 export const listBodyEdits = cache(() => getDb().select().from(contentEdits).where(like(contentEdits.key, "%#body")));
 
 export type EditChange =
-  /** On the site now. A draft of the same field is done with. */
-  | { action: "publish"; value: unknown; base: unknown }
+  /** On the site now. `draftDone`: what was saved came out of the draft, so the draft goes. */
+  | { action: "publish"; value: unknown; base: unknown; draftDone?: boolean }
   /** Kept for later. */
   | { action: "draft"; value: unknown; base: unknown }
   /** Drop the draft. */
   | { action: "discard" }
-  /** Back to the repository's version. */
+  /** Back to the repository's version. A draft stays. */
   | { action: "reset" };
 
 /**
@@ -64,8 +75,11 @@ export async function writeEdit(key: string, change: EditChange, revision: numbe
     const next = {
       value: change.action === "publish" ? change.value : change.action === "reset" ? null : (row?.value ?? null),
       base: change.action === "publish" ? change.base : change.action === "reset" ? null : (row?.base ?? null),
-      draft: change.action === "draft" ? change.value : null,
-      draftBase: change.action === "draft" ? change.base : null,
+      ...(change.action === "draft"
+        ? { draft: change.value, draftBase: change.base }
+        : change.action === "discard" || (change.action === "publish" && change.draftDone)
+          ? { draft: null, draftBase: null }
+          : { draft: row?.draft ?? null, draftBase: row?.draftBase ?? null }),
       revision: revision + 1,
       updatedAt: new Date(),
     };
@@ -79,6 +93,7 @@ export async function writeEdit(key: string, change: EditChange, revision: numbe
       action: change.action,
       before: (ofDraft ? row?.draft : row?.value) ?? null,
       after: "value" in change ? change.value : null,
+      beforeBase: (ofDraft ? row?.draftBase : row?.base) ?? null,
       actorId,
     });
     return saved[0].revision;

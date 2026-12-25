@@ -121,6 +121,11 @@ body[data-exam-focus] [data-edit-bar] {
   display: none;
 }
 
+/* In the visual editor every cell shows, so that an empty table can be seen and filled. */
+.ProseMirror.prose-content :is(th, td):not(.lesson-widget *) {
+  @apply border border-slate-300 dark:border-slate-600;
+}
+
 /* Long-form lesson/article typography. Interactive widgets inside a lesson (class "lesson-widget")
    are skipped, so their own spacing, lists and links are not restyled as prose. */
 .prose-content {

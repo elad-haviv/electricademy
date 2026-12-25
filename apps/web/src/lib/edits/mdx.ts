@@ -395,7 +395,8 @@ export function fromDoc(doc: DocNode, current: string, known: readonly string[])
   const source = (ref: unknown) => pieces.get(String(ref)) ?? refuse("אחד הרכיבים בעמוד השתנה בינתיים. צריך לרענן את העמוד ולנסות שוב.");
 
   const blocks = clean(doc).content ?? [];
-  const out = blocks.map((block) => {
+  const out = blocks.map((written) => {
+    const block = clean(forTable(written));
     const kept = untouched.get(JSON.stringify(block));
     if (kept !== undefined) return kept;
     const text = blockSource(block, source);
@@ -406,7 +407,7 @@ export function fromDoc(doc: DocNode, current: string, known: readonly string[])
     } catch {
       // not MDX at all
     }
-    if (again.length !== 1 || !same(again[0]!, clean(forTable(block)))) {
+    if (again.length !== 1 || !same(again[0]!, block)) {
       refuse(`לא הצלחנו לשמור את הקטע "${plain(block).trim().slice(0, 60)}". אפשר לנסות לכתוב אותו קצת אחרת.`);
     }
     return text;
@@ -417,21 +418,27 @@ export function fromDoc(doc: DocNode, current: string, known: readonly string[])
   return `${result}\n`;
 }
 
-/** As a table is written: one paragraph in a cell, every row as wide as the first, and alignment by column. */
+/**
+ * As a table is written: a first row of headings, one paragraph in a cell, every row as wide as the widest, and
+ * alignment by column. A table that was pasted, or a list inside a cell, becomes that.
+ */
 function forTable(n: DocNode): DocNode {
-  if (n.type !== "table") return n;
-  const head = n.content?.[0]?.content ?? [];
+  if (n.type !== "table") return n.content ? { ...n, content: n.content.map(forTable) } : n;
+  const rows = (n.content ?? []).filter((row) => row.content?.length);
+  const head = rows[0]?.content ?? [];
+  const width = Math.max(0, ...rows.map((row) => row.content!.length));
+  const lines = (x: DocNode): DocNode[] => (x.type === "paragraph" || x.type === "heading" ? (x.content?.length ? [x] : []) : (x.content ?? []).flatMap(lines));
   return {
     ...n,
-    content: n.content?.map((row) => ({
+    content: rows.map((row, r) => ({
       ...row,
-      content: row.content?.map((cell, c) => ({
-        ...cell,
+      content: Array.from({ length: width }, (_, c) => ({
+        type: r === 0 ? "tableHeader" : "tableCell",
         attrs: { align: head[c]?.attrs?.align ?? null },
         content: [
           {
             type: "paragraph",
-            content: (cell.content ?? []).filter((p) => p.content?.length).flatMap((p, i) => (i ? [{ type: "text", text: " " }, ...p.content!] : p.content!)),
+            content: (row.content![c]?.content ?? []).flatMap(lines).flatMap((p, i) => (i ? [{ type: "text", text: " " }, ...p.content!] : p.content!)),
           },
         ],
       })),

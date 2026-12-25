@@ -13,7 +13,9 @@ import { saveBody, undoLast } from "@/lib/edits/actions";
 import { editKey } from "@/lib/edits/keys";
 import type { DocNode } from "@/lib/edits/mdx";
 import { clearBackup, readBackup, writeBackup, type Backup } from "./backup";
-import { BlockKeys, CalloutNode, Chip, EditorContext, Locked, MediaNode, moveBlock } from "./editorNodes";
+import { cleanPaste } from "./cleanPaste";
+import { BlockKeys, blockName, CalloutNode, Chip, EditorContext, Locked, MediaNode, moveBlock } from "./editorNodes";
+import { ItemButton } from "./ItemButton";
 import { MediaPicker, type MediaAttrs } from "./MediaPicker";
 import { NoteDialog } from "./NoteDialog";
 import { call, iconButtonClass, ManageButton, manageButtonClass, manageField, StatusLine, type Message } from "./ui";
@@ -22,7 +24,11 @@ export interface BodyEditorProps {
   kind: "lesson" | "article";
   id: string;
   href: string;
+  title: string;
+  isPublic: boolean;
   doc: DocNode;
+  /** The repository's text that the document came from. */
+  base: string;
   rendered: Record<string, ReactNode>;
   names: Record<string, string>;
   revision: number;
@@ -47,48 +53,46 @@ const EXTENSIONS = [
   CalloutNode,
 ];
 
-/** Word, Google Docs and other sites: the words and their structure come in, their looks stay out. */
-function cleanPaste(html: string): { html: string; images: number } {
-  const page = new DOMParser().parseFromString(html, "text/html");
-  const images = page.querySelectorAll("img").length;
-  page.querySelectorAll("img,style,script,meta,link").forEach((el) => el.remove());
-  page.querySelectorAll("[colspan],[rowspan]").forEach((el) => {
-    el.removeAttribute("colspan");
-    el.removeAttribute("rowspan");
-  });
-  const rename = (from: string, to: string) =>
-    page.querySelectorAll(from).forEach((el) => {
-      const next = page.createElement(to);
-      next.append(...el.childNodes);
-      el.replaceWith(next);
-    });
-  rename("h1", "h2");
-  rename("h5,h6", "h4");
-  return { html: page.body.innerHTML, images };
+const textOf = (n: JSONContent): string => (n.text ?? "") + (n.content ?? []).map(textOf).join(" ");
+interface Changes {
+  gone: string[];
+  added: string[];
+  /** Locked pieces and media that are no longer there. */
+  blocks: string[];
 }
 
-const textOf = (n: JSONContent): string => (n.text ?? "") + (n.content ?? []).map(textOf).join(" ");
-/** The numbers that are in one text more than in the other. */
-function numberChanges(before: JSONContent, after: JSONContent): { gone: string[]; added: string[] } {
+function without(a: string[], b: string[]): string[] {
+  const left = [...b];
+  return a.filter((x) => {
+    const i = left.indexOf(x);
+    if (i >= 0) left.splice(i, 1);
+    return i < 0;
+  });
+}
+
+/** What a save would change that is easy to miss: numbers, and pieces that cannot be typed back. */
+function compare(before: JSONContent, after: JSONContent, names: Record<string, string>): Changes {
   const numbers = (n: JSONContent) => textOf(n).match(/\d+(?:[.,/]\d+)*/g) ?? [];
-  const without = (a: string[], b: string[]) => {
-    const left = [...b];
-    return a.filter((x) => {
-      const i = left.indexOf(x);
-      if (i >= 0) left.splice(i, 1);
-      return i < 0;
-    });
-  };
+  const pieces = (n: JSONContent): string[] => [
+    ...(n.type === "locked" || n.type === "chip" ? [String(n.attrs?.ref)] : n.type === "media" ? [String(n.attrs?.src)] : []),
+    ...(n.content ?? []).flatMap(pieces),
+  ];
+  const count = new Map<string, number>();
+  for (const ref of without(pieces(before), pieces(after))) {
+    const name = ref.startsWith("/") ? "קובץ מדיה" : blockName(names[ref]);
+    count.set(name, (count.get(name) ?? 0) + 1);
+  }
   const [a, b] = [numbers(before), numbers(after)];
-  return { gone: without(a, b), added: without(b, a) };
+  return { gone: without(a, b), added: without(b, a), blocks: [...count].map(([name, n]) => (n === 1 ? name : `${name} (${n})`)) };
 }
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 
-export function BodyEditor({ kind, id, href, doc, rendered, names, revision: firstRevision, isDraft }: BodyEditorProps) {
+export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBase, rendered, names, revision: firstRevision, isDraft }: BodyEditorProps) {
   const router = useRouter();
   const backupId = `${kind}:${id}`;
   const revision = useRef(firstRevision);
+  const base = useRef(firstBase);
   /** The text on the site, to tell which numbers a save would change. */
   const saved = useRef<JSONContent | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -96,11 +100,13 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
   const [draft, setDraft] = useState(isDraft);
   const [message, setMessage] = useState<Message | null>(null);
   const [found, setFound] = useState<Backup | null>(() => readBackup(backupId));
-  const [asking, setAsking] = useState<"leave" | { gone: string[]; added: string[] } | null>(null);
+  const [asking, setAsking] = useState<{ leaveTo: string } | Changes | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [media, setMedia] = useState<{ pos: number; attrs: MediaAttrs } | "new" | null>(null);
+  const [media, setMedia] = useState<{ pos: number; attrs: MediaAttrs } | { files?: File[] } | null>(null);
   const saveDraft = useRef(() => {});
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Writes what is still waiting for a pause in the typing. */
+  const flush = useRef<(() => void) | null>(null);
 
   const keys = useMemo(() => BlockKeys.configure({ onSave: () => saveDraft.current() }), []);
   const editor = useEditor({
@@ -115,9 +121,22 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
         "aria-multiline": "true",
         "aria-label": kind === "lesson" ? "עריכת גוף השיעור" : "עריכת גוף המאמר",
       },
+      handlePaste: (_view, event) => {
+        const files = [...(event.clipboardData?.files ?? [])];
+        if (!files.length || event.clipboardData?.types.includes("text/html")) return false;
+        setMedia({ files });
+        return true;
+      },
+      handleDrop: (_view, event) => {
+        const files = [...(event.dataTransfer?.files ?? [])];
+        if (!files.length) return false;
+        setMedia({ files });
+        return true;
+      },
       transformPastedHTML: (html) => {
         const clean = cleanPaste(html);
-        if (clean.images) setMessage({ text: `${clean.images === 1 ? "תמונה אחת לא הודבקה" : `${clean.images} תמונות לא הודבקו`}. אפשר להוסיף אותן דרך "מדיה".` });
+        // after the paste itself, which clears the message
+        if (clean.images) setTimeout(() => setMessage({ text: `${clean.images === 1 ? "תמונה אחת לא הודבקה" : `${clean.images} תמונות לא הודבקו`}. אפשר להוסיף אותן דרך "הוספת מדיה".` }));
         return clean.html;
       },
     },
@@ -125,7 +144,12 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
       setDirty(true);
       setMessage(null);
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => writeBackup(backupId, e.getJSON()), 600);
+      flush.current = () => {
+        clearTimeout(timer.current);
+        flush.current = null;
+        writeBackup(backupId, { doc: e.getJSON(), base: base.current, revision: revision.current });
+      };
+      timer.current = setTimeout(() => flush.current?.(), 600);
     },
   });
 
@@ -138,22 +162,41 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => flush.current?.(), []);
+  // what was found waits for an answer: typing now would take its place
+  useEffect(() => editor.setEditable(!found, false), [editor, found]);
+  // a link of the site does not unload the page, so the browser does not ask
+  useEffect(() => {
+    if (!dirty) return;
+    const ask = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || e.ctrlKey || e.metaKey || e.button !== 0 || editor.view.dom.contains(link)) return;
+      if (link.origin !== window.location.origin) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setAsking({ leaveTo: link.pathname + link.search + link.hash });
+    };
+    document.addEventListener("click", ask, true);
+    return () => document.removeEventListener("click", ask, true);
+  }, [dirty, editor]);
 
   async function save(mode: "publish" | "draft", sure = false) {
-    if (busy) return;
+    if (busy || found) return;
     // plain objects: ProseMirror's attributes have no prototype, and those do not pass to a server action
     const now = JSON.parse(JSON.stringify(editor.getJSON())) as JSONContent;
     if (mode === "publish" && !sure && saved.current) {
-      const changes = numberChanges(saved.current, now);
-      if (changes.gone.length || changes.added.length) return setAsking(changes);
+      const changes = compare(saved.current, now, names);
+      if (changes.gone.length || changes.added.length || changes.blocks.length) return setAsking(changes);
     }
     setAsking(null);
     setBusy(true);
     setMessage({ text: "שומר..." });
     // straight to the browser first: whatever happens next, the text is kept
-    writeBackup(backupId, now);
-    const r = await call(() => saveBody({ kind, id, doc: now, revision: revision.current, mode }));
+    clearTimeout(timer.current);
+    flush.current = null;
+    const kept = { base: base.current, revision: revision.current };
+    writeBackup(backupId, { doc: now, ...kept });
+    const r = await call(() => saveBody({ kind, id, doc: now, base: base.current, revision: revision.current, mode }));
     setBusy(false);
     if (!r.ok) {
       return setMessage({
@@ -179,7 +222,8 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
     // typed while it was being saved
     const more = JSON.stringify(editor.getJSON()) !== JSON.stringify(now);
     clearTimeout(timer.current);
-    if (more) writeBackup(backupId, editor.getJSON());
+    flush.current = null;
+    if (more) writeBackup(backupId, { doc: editor.getJSON(), base: base.current, revision: r.revision });
     else clearBackup(backupId);
     setDirty(more);
     setDraft(mode === "draft");
@@ -188,8 +232,10 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
       mode === "draft"
         ? { text: `נשמר כטיוטה ב-${time(Date.now())}. באתר עוד לא השתנה דבר.` }
         : {
-            text: `נשמר באתר ב-${time(Date.now())}.`,
+            text: `נשמר ${isPublic ? "באתר " : ""}ב-${time(Date.now())}.${isPublic ? "" : " העמוד עדיין מוסתר מהמבקרים."}`,
             action: (
+              <>
+              {!isPublic && <ItemButton kind={kind} id={id} title={title} label="פרסום..." />}
               <button
                 type="button"
                 className="min-h-11 underline"
@@ -201,6 +247,7 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
               >
                 החזרת הנוסח הקודם
               </button>
+              </>
             ),
           },
     );
@@ -209,9 +256,8 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
     saveDraft.current = () => void save("draft");
   });
 
-  const leave = () => {
-    clearTimeout(timer.current);
-    router.push(href);
+  const leave = (to: string) => {
+    router.push(to);
   };
   const onMedia = useCallback((pos: number, attrs: Record<string, unknown>) => setMedia({ pos, attrs: attrs as unknown as MediaAttrs }), []);
   const context = useMemo(() => ({ rendered, names, onNote: setNote, onMedia }), [rendered, names, onMedia]);
@@ -222,8 +268,10 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
         {found && (
           <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-700">
             נמצאו במכשיר הזה שינויים שלא נשמרו, מ-{new Date(found.at).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })}.
+            {found.revision !== firstRevision && " מאז נשמר נוסח אחר של העמוד, והמשך עריכה יחליף אותו."}
             <ManageButton
               onClick={() => {
+                base.current = found.base;
                 editor.commands.setContent(found.doc, { emitUpdate: true });
                 setFound(null);
               }}
@@ -242,7 +290,7 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
           </div>
         )}
         {draft && <p className="text-sm font-semibold text-violet-800 dark:text-violet-200">זאת טיוטה. מבקרים רואים את הנוסח הקודם עד &quot;שמירה באתר&quot;.</p>}
-        <Toolbar editor={editor} onMedia={() => setMedia("new")} />
+        <Toolbar editor={editor} onMedia={() => setMedia({})} />
         <EditorContent editor={editor} />
         {Object.keys(names).length > 0 && (
         <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -258,7 +306,7 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
         className="fixed inset-x-0 bottom-0 z-[35] border-t border-violet-300 bg-white px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-lg dark:border-violet-700 dark:bg-slate-900"
       >
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
-          {asking === "leave" ? (
+          {asking && "leaveTo" in asking ? (
             <>
               <span className="me-auto text-sm font-bold">לצאת בלי לשמור?</span>
               <ManageButton data-autofocus onClick={() => setAsking(null)}>
@@ -267,9 +315,11 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
               <ManageButton
                 look="quiet"
                 onClick={() => {
+                  flush.current = null;
+                  clearTimeout(timer.current);
                   clearBackup(backupId);
                   setDirty(false);
-                  leave();
+                  leave(asking.leaveTo);
                 }}
               >
                 יציאה בלי שמירה
@@ -278,7 +328,8 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
           ) : asking ? (
             <>
               <span role="alert" className="me-auto text-sm font-bold">
-                השתנו מספרים בטקסט.{" "}
+                {asking.blocks.length > 0 && <>יימחקו מהעמוד: {asking.blocks.join(", ")}. </>}
+                {(asking.gone.length > 0 || asking.added.length > 0) && "השתנו מספרים בטקסט. "}
                 {asking.gone.length > 0 && (
                   <>
                     ירדו: <bdi>{asking.gone.slice(0, 12).join(", ")}</bdi>.{" "}
@@ -298,13 +349,13 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
           ) : (
             <>
               <StatusLine className="me-auto" message={message ?? (dirty ? { text: "יש שינויים שלא נשמרו" } : null)} />
-              <ManageButton look="quiet" className="px-2!" onClick={() => (dirty ? setAsking("leave") : leave())}>
-                {dirty ? "ביטול" : "סיום"}
+              <ManageButton look="quiet" className="px-2!" onClick={() => (dirty ? setAsking({ leaveTo: href }) : leave(href))}>
+                {dirty ? "יציאה" : "סיום"}
               </ManageButton>
-              <ManageButton className="px-3!" disabled={busy || !dirty} onClick={() => save("draft")}>
+              <ManageButton className="px-3!" disabled={busy || !dirty || !!found} onClick={() => save("draft")}>
                 שמירה כטיוטה
               </ManageButton>
-              <ManageButton look="solid" className="px-3!" disabled={busy || (!dirty && !draft)} onClick={() => save("publish")}>
+              <ManageButton look="solid" className="px-3!" disabled={busy || (!dirty && !draft) || !!found} onClick={() => save("publish")}>
                 שמירה באתר
               </ManageButton>
             </>
@@ -316,10 +367,11 @@ export function BodyEditor({ kind, id, href, doc, rendered, names, revision: fir
       {media && (
         <MediaPicker
           details
-          edit={media === "new" ? undefined : media.attrs}
+          edit={"attrs" in media ? media.attrs : undefined}
+          files={"files" in media ? media.files : undefined}
           onClose={() => setMedia(null)}
           onPick={(attrs) => {
-            if (media === "new") editor.chain().focus().insertContent({ type: "media", attrs }).run();
+            if (!("attrs" in media)) editor.chain().focus().insertContent({ type: "media", attrs }).run();
             else editor.chain().focus().setNodeSelection(media.pos).updateAttributes("media", attrs).run();
             setMedia(null);
           }}
@@ -425,7 +477,7 @@ function Toolbar({ editor, onMedia }: { editor: Editor; onMedia: () => void }) {
       className={cn(
         "flex items-center gap-0.5 bg-white p-1 shadow-md ring-1 ring-violet-300 dark:bg-slate-900 dark:ring-violet-700",
         keyboard ? "fixed inset-x-0 z-40 overflow-x-auto" : "sticky top-16 z-20 flex-wrap rounded-xl",
-        keyboard > 0 && more && "flex-wrap",
+        keyboard > 0 && (more || s.table) && "flex-wrap",
       )}
     >
       <Tool label="ביטול פעולה" disabled={!s.undo} onClick={() => chain().undo().run()}>
@@ -481,7 +533,7 @@ function Toolbar({ editor, onMedia }: { editor: Editor; onMedia: () => void }) {
         <MoreHorizontal className={icon} aria-hidden />
       </Tool>
       {s.table && (
-        <div role="group" aria-label="טבלה" className="flex w-full flex-wrap gap-1 border-t border-slate-200 pt-1 dark:border-slate-700">
+        <div role="group" aria-label="טבלה" className="flex w-full gap-1 overflow-x-auto border-t border-slate-200 pt-1 dark:border-slate-700">
           {(
             [
               ["הוספת שורה", () => chain().addRowAfter().run()],

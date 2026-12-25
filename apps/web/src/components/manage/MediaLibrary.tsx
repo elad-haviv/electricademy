@@ -30,7 +30,7 @@ const FILTERS = { all: "הכול", image: "תמונות", video: "סרטונים
 let nextId = 0;
 
 /** The files of the media library and the site's own pictures, with search and upload. The page and the picker share it. */
-export function MediaLibrary({ only, onOpen, turn = 0, onUploading }: { only?: "image"; onOpen: (m: Picked) => void; /** Change it to read the library again. */ turn?: number; onUploading?: (busy: boolean) => void }) {
+export function MediaLibrary({ only, files, onOpen, turn = 0, onUploading }: { files?: File[]; only?: "image"; onOpen: (m: Picked) => void; /** Change it to read the library again. */ turn?: number; onUploading?: (busy: boolean) => void }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [site, setSite] = useState<{ src: string; name: string }[]>([]);
   const [error, setError] = useState("");
@@ -80,6 +80,14 @@ export function MediaLibrary({ only, onOpen, turn = 0, onUploading }: { only?: "
     // one file was chosen in order to use it, so go on with it
     if (jobs.length === 1 && last) onOpen(pickOf(last));
   }
+
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!files?.length || sent.current) return;
+    sent.current = true;
+    // after the first paint: the upload shows itself in the list
+    setTimeout(() => void send(files), 0);
+  });
 
   const words = query.trim().toLowerCase();
   const found = (items ?? []).filter(

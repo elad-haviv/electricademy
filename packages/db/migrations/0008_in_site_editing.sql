@@ -26,6 +26,7 @@ CREATE TABLE "content_revision" (
 	"action" text NOT NULL,
 	"before" jsonb,
 	"after" jsonb,
+	"before_base" jsonb,
 	"actor_id" text,
 	"created_at" timestamp DEFAULT now() NOT NULL
 );
@@ -47,4 +48,6 @@ ALTER TABLE "thread" ADD COLUMN "hidden_at" timestamp;--> statement-breakpoint
 ALTER TABLE "content_revision" ADD CONSTRAINT "content_revision_actor_id_user_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "content_revision_key_idx" ON "content_revision" USING btree ("key");--> statement-breakpoint
 CREATE INDEX "content_revision_created_idx" ON "content_revision" USING btree ("created_at");--> statement-breakpoint
-CREATE INDEX "media_file_created_idx" ON "media_file" USING btree ("created_at");
+CREATE INDEX "media_file_created_idx" ON "media_file" USING btree ("created_at");--> statement-breakpoint
+-- uncompressed, so that a part of a film is read without the rest of it
+ALTER TABLE "media_file" ALTER COLUMN "bytes" SET STORAGE EXTERNAL;

@@ -32,10 +32,10 @@ export function ManageMenu({ editing, attention }: { editing: boolean; attention
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={manageButtonClass("outline", "max-[400px]:w-11 max-[400px]:px-0! px-3!")}
+        className={manageButtonClass("outline", "max-[374px]:w-11 max-[374px]:px-0! px-3!")}
       >
         <Wrench className="size-5 md:max-2xl:hidden" aria-hidden />
-        <span className="max-[400px]:sr-only">ניהול</span>
+        <span className="max-[374px]:sr-only">ניהול</span>
         {attention > 0 && <span className="size-2.5 shrink-0 rounded-full bg-rose-600" title="יש דברים שמחכים לך" />}
       </button>
       {open && (

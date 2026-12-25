@@ -77,7 +77,7 @@ export function ContentTable({ rows }: { rows: ContentRow[] }) {
           ))}
         </select>
       </div>
-      <div className="flex min-h-11 flex-wrap items-center gap-2">
+      <div className="sticky top-16 z-10 -mx-2 flex min-h-11 flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-2 py-1 dark:bg-slate-950">
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
           <input
             type="checkbox"

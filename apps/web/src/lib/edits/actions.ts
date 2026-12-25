@@ -8,10 +8,11 @@ import { contentRequests, getDb, givePro, posts, revokePro, threads } from "@ele
 import { EDIT_COOKIE, VIEW_COOKIE, viewMode } from "../manageMode";
 import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem } from "../media";
 import { canManage, getSignedInUser } from "../session";
-import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, type ItemInfo } from "./info";
-import { articleMetaSchema, EDIT_KINDS, editKey, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
+import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
+import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
+import { resolveField } from "./resolve";
 import { DocError, fromDoc, mergeBody, type DocNode } from "./mdx";
-import { listHistory, readEdits, readRevision, writeEdit, type EditChange } from "./store";
+import { listHistory, readEdit, readEdits, readRevision, writeEdit, type EditChange } from "./store";
 
 /**
  * Everything the owner does from inside the site. Each function is reachable by a direct POST, so each one checks
@@ -60,7 +61,7 @@ export async function saveField(input: { key: string; value: unknown; revision: 
     const base = await baseItem(key.kind, key.id);
     if (!base || base[key.field] === undefined) return { ok: false, error: "הפריט לא נמצא" };
     const value = VALUE_SCHEMAS[key.field].parse(p.value);
-    return write(p.key, { action: p.mode, value, base: base[key.field] ?? null }, p.revision, userId);
+    return write(p.key, { action: p.mode, value, base: base[key.field] ?? null, draftDone: true }, p.revision, userId);
   });
 }
 
@@ -97,8 +98,10 @@ async function setPublicity(kind: EditKind, id: string, value: boolean, userId: 
   const base = await baseItem(kind, id);
   if (typeof base?.public !== "boolean") return { ok: false, error: "הפריט לא נמצא" };
   const key = editKey(kind, id, "public");
-  const current = (await readEdits()).edits.get(key)?.revision ?? 0;
-  return write(key, { action: "publish", value, base: base.public }, at ?? current, userId);
+  const edit = (await readEdits()).edits.get(key);
+  // nothing to change, and nothing to write in the history
+  if (at === undefined && resolveField(edit, base.public).value === value) return { ok: true, revision: edit?.revision ?? 0 };
+  return write(key, { action: "publish", value, base: base.public }, at ?? edit?.revision ?? 0, userId);
 }
 
 /** Publishes or hides an item, and with it the course or the track that shows the same content. */
@@ -146,8 +149,12 @@ const docSchema = z.custom<DocNode>((v) => {
 
 const bodyKey = z.object({ kind: z.enum(["lesson", "article"]), id: z.string().max(200) });
 
-/** Saves a text from the visual editor. The document holds no code: see ./mdx. */
-export async function saveBody(input: { kind: "lesson" | "article"; id: string; doc: unknown; revision: number; mode: "publish" | "draft" }): Promise<Result<{ revision: number }>> {
+/**
+ * Saves a text from the visual editor. The document holds no code: see ./mdx. `base` is the repository's text that the
+ * editor was opened on: a change made there since then is merged in and not lost. It only decides what counts as
+ * changed; nothing of it reaches the page.
+ */
+export async function saveBody(input: { kind: "lesson" | "article"; id: string; doc: unknown; base: string; revision: number; mode: "publish" | "draft" }): Promise<Result<{ revision: number }>> {
   return manager(async (userId) => {
     const { kind, id } = bodyKey.parse(input);
     const state = await editorState(kind, id);
@@ -155,7 +162,7 @@ export async function saveBody(input: { kind: "lesson" | "article"; id: string; 
     if (state.revision !== revision.parse(input.revision)) return STALE;
     if (state.conflicts.length && input.mode === "publish") return { ok: false, error: "קודם צריך לבחור נוסח בקטעים שהשתנו." };
     const text = fromDoc(docSchema.parse(input.doc), state.text, [state.base, state.published]);
-    return write(editKey(kind, id, "body"), { action: z.enum(["publish", "draft"]).parse(input.mode), value: text, base: state.base }, state.revision, userId);
+    return write(editKey(kind, id, "body"), { action: z.enum(["publish", "draft"]).parse(input.mode), value: text, base: z.string().max(1_000_000).parse(input.base), draftDone: true }, state.revision, userId);
   });
 }
 
@@ -176,29 +183,47 @@ export async function resolveConflicts(input: { kind: "lesson" | "article"; id: 
 
 /** Puts back what was there before a change. That is a change too, so it can be undone as well. */
 export async function undoChange(id: number): Promise<Result<{ revision: number }>> {
-  return manager(async (userId) => {
-    const row = await readRevision(z.number().int().positive().parse(id));
-    const key = row && parseKey(row.key);
-    if (!row || !key) return { ok: false, error: "השינוי לא נמצא" };
-    const base = await baseItem(key.kind, key.id);
-    if (!base && key.field !== "created") return { ok: false, error: "הפריט כבר לא באתר" };
-    const at = key.field === "body" ? (await editorState(key.kind as "lesson", key.id))?.revision : (await readEdits()).edits.get(row.key)?.revision;
-    const ofDraft = row.action === "draft" || row.action === "discard";
-    const change: EditChange =
-      row.before === null
-        ? { action: ofDraft ? "discard" : "reset" }
-        : { action: ofDraft ? "draft" : "publish", value: row.before, base: base?.[key.field] ?? null };
-    return write(row.key, change, at ?? 0, userId);
-  });
+  return manager((userId) => undo(z.number().int().positive().parse(id), userId));
+}
+
+async function undo(id: number, userId: string): Promise<Result<{ revision: number }>> {
+  const row = await readRevision(id);
+  const key = row && parseKey(row.key);
+  if (!row || !key) return { ok: false, error: "השינוי לא נמצא" };
+  const base = await baseItem(key.kind, key.id);
+  if (!base && key.field !== "created") return { ok: false, error: "הפריט כבר לא באתר" };
+  if (key.field === "created" && row.before === null) return takeDown(key.id, userId);
+  if (key.field === "public") {
+    // the course that was published with its track, or the track that was hidden with its course
+    const twin = twinOf(key.kind, key.id);
+    const [last] = twin ? (await listHistory({ key: editKey(twin.kind, twin.id, "public") })).rows : [];
+    if (twin && last && last.id < row.id && row.createdAt.getTime() - last.at.getTime() < 10_000 && last.after === row.after) {
+      const done = await undo(last.id, userId);
+      if (!done.ok) return done;
+    }
+    const target = typeof row.before === "boolean" ? row.before : base!.public === true;
+    const partner = publicPartner(key.kind, key.id, target);
+    if (partner) {
+      const done = await setPublicity(partner.kind, partner.id, target, userId);
+      if (!done.ok) return done;
+    }
+  }
+  const at = key.field === "body" ? (await readEdit(row.key))?.revision : (await readEdits()).edits.get(row.key)?.revision;
+  const ofDraft = row.action === "draft" || row.action === "discard";
+  const change: EditChange =
+    row.before === null
+      ? { action: ofDraft ? "discard" : "reset" }
+      : { action: ofDraft ? "draft" : "publish", value: row.before, base: row.beforeBase ?? base?.[key.field] ?? null };
+  return write(row.key, change, at ?? 0, userId);
 }
 
 /** Undoes the last change of a field, for the "ביטול" button right after a save. */
 export async function undoLast(key: string, at: number): Promise<Result<{ revision: number }>> {
-  if (!(await canManage())) return SIGNED_OUT;
-  const [last] = (await listHistory({ key: z.string().max(300).parse(key) })).rows;
-  const now = key.endsWith("#body") ? null : (await readEdits()).edits.get(key)?.revision;
-  if (!last || (now !== null && now !== at)) return STALE;
-  return undoChange(last.id);
+  return manager(async (userId) => {
+    const [last] = (await listHistory({ key: z.string().max(300).parse(key) })).rows;
+    if (!last || (await readEdit(key))?.revision !== at) return STALE;
+    return undo(last.id, userId);
+  });
 }
 
 /* ───────────── New articles ───────────── */
@@ -216,23 +241,36 @@ export async function createArticle(input: { title: string; summary: string; slu
     const { slug, ...meta } = newArticle.parse(input);
     if (await baseItem("article", slug)) return { ok: false, error: "כבר יש מאמר בכתובת הזאת. צריך לבחור כתובת אחרת." };
     const key = editKey("article", slug, "created");
+    // what is left of an older article at the same address stays in the history only
+    for (const field of FIELDS.article) {
+      const old = editKey("article", slug, field);
+      const row = await readEdit(old);
+      if (field === "created" || !row) continue;
+      if (row.draft !== null) await writeEdit(old, { action: "discard" }, row.revision, userId);
+      if (row.value !== null) await writeEdit(old, { action: "reset" }, row.revision + (row.draft === null ? 0 : 1), userId);
+    }
     const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
     const value = articleMetaSchema.parse({ ...meta, date, author: "צוות Electricademy" });
     const saved = await write(key, { action: "publish", value, base: null }, (await readEdits()).edits.get(key)?.revision ?? 0, userId);
-    return saved.ok ? { ok: true, href: `/articles/${slug}?edit=1` } : saved;
+    if (!saved.ok) return saved;
+    // the article's page then carries the buttons that publish it
+    (await cookies()).set(EDIT_COOKIE, "1", cookie);
+    return { ok: true, href: `/articles/${slug}?edit=1` };
   });
 }
 
 /** Removes an article that was created on the site. Its text stays in the history and can be brought back. */
 export async function removeArticle(slug: string): Promise<Result<{ revision: number }>> {
-  return manager(async (userId) => {
-    const key = editKey("article", z.string().max(100).parse(slug), "created");
-    const edit = (await readEdits()).edits.get(key);
-    if (!edit?.value) return { ok: false, error: "אפשר למחוק רק מאמר שנוצר באתר" };
-    // back to hidden, so that an article brought back is not suddenly public
-    await setPublicity("article", slug, false, userId);
-    return write(key, { action: "reset" }, edit.revision, userId);
-  });
+  return manager((userId) => takeDown(z.string().max(100).parse(slug), userId));
+}
+
+async function takeDown(slug: string, userId: string): Promise<Result<{ revision: number }>> {
+  const key = editKey("article", slug, "created");
+  const edit = (await readEdits()).edits.get(key);
+  if (!edit?.value) return { ok: false, error: "אפשר למחוק רק מאמר שנוצר באתר" };
+  // back to hidden, so that an article brought back is not suddenly public
+  await setPublicity("article", slug, false, userId);
+  return write(key, { action: "reset" }, edit.revision, userId);
 }
 
 /* ───────────── What the owner is shown ───────────── */

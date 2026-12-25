@@ -1,6 +1,7 @@
 import { findCourse, getCourseAccess } from "@/lib/courses/access";
 import { emptyState, MAX_STATE_BYTES, sanitizeState } from "@/lib/courses/progress";
 import { loadProgress, ownerTag, saveProgress } from "@/lib/courses/progressStore";
+import { getViewMode } from "@/lib/session";
 
 /**
  * The learner's progress in a course app, kept in their account so a phone and a computer show the same.
@@ -38,6 +39,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ course: str
   // a page on another site must not be able to write into a signed-in learner's progress
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin") return fail(403, "הבקשה לא תקינה.");
+  if (await getViewMode()) return fail(403, "בתצוגת מבקר שום דבר לא נשמר.");
   const who = await learner((await ctx.params).course);
   if (who.error) return who.error;
 

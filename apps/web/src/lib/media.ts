@@ -1,10 +1,10 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { getDb, mediaFiles } from "@electricademy/db";
 import { listArticles, getTracks } from "./edits/catalog";
-import { itemHref, itemTitle } from "./edits/info";
+import { itemHref, itemTitle, repositoryTexts } from "./edits/info";
 import { parseKey } from "./edits/keys";
 import { editsHolding } from "./edits/store";
 import { sniff } from "./mediaTypes";
@@ -44,9 +44,17 @@ export async function listMedia(): Promise<MediaItem[]> {
   return (await getDb().select(columns).from(mediaFiles).orderBy(desc(mediaFiles.createdAt))).map(toItem);
 }
 
-export async function readMedia(id: string) {
-  const [row] = await getDb().select().from(mediaFiles).where(eq(mediaFiles.id, id)).limit(1);
+/** What is known about a file, without its bytes. */
+export async function findMedia(id: string) {
+  const [row] = await getDb().select({ name: mediaFiles.name, mime: mediaFiles.mime, size: mediaFiles.size }).from(mediaFiles).where(eq(mediaFiles.id, id)).limit(1);
   return row ?? null;
+}
+
+/** Part of a file, so that a film is never in memory as a whole. */
+export async function readMediaPart(id: string, start: number, length: number): Promise<Buffer> {
+  const [row] = await getDb().select({ part: sql<Buffer>`substring(${mediaFiles.bytes} from ${start + 1}::int for ${length}::int)` }).from(mediaFiles).where(eq(mediaFiles.id, id)).limit(1);
+  if (!row) throw new Error("The file is gone");
+  return row.part;
 }
 
 /** Stores an uploaded file, or returns why not. The type is read from the bytes, never from what the browser says. */
@@ -72,6 +80,8 @@ export async function mediaUsage(id: string): Promise<{ title: string; href: str
     const key = parseKey(k);
     if (key) out.set(itemHref(key.kind, key.id), await itemTitle(key.kind, key.id));
   }
+  // a text that was brought back into the repository
+  for (const { kind, id: item, body } of repositoryTexts()) if (body.includes(mediaSrc(id))) out.set(itemHref(kind, item), await itemTitle(kind, item));
   return [...out].map(([href, title]) => ({ href, title }));
 }
 
@@ -82,6 +92,8 @@ export async function removeMedia(id: string): Promise<{ used: { title: string; 
   await getDb().delete(mediaFiles).where(eq(mediaFiles.id, id));
   return null;
 }
+
+const FOLDERS: Record<string, string> = { airfield: "תאורת שדות תעופה", articles: "מאמרים", courses: "קורסים", labs: "מעבדות", legislation: "חוק ותקנות", tracks: "מסלולים" };
 
 /** The site's own pictures, from public/images. They come with the code: they can be picked and not changed. */
 export async function listSitePictures(): Promise<{ src: string; name: string }[]> {
@@ -96,7 +108,7 @@ export async function listSitePictures(): Promise<{ src: string; name: string }[
       .filter((e) => e.isFile() && /\.(webp|png|jpe?g)$/.test(e.name))
       .map((e) => `/images/${path.relative(base, path.join(e.parentPath, e.name)).split(path.sep).join("/")}`)
       .sort()
-      .map((src) => ({ src, name: covers.get(src) ?? src.slice("/images/".length) }));
+      .map((src) => ({ src, name: covers.get(src) ?? `${FOLDERS[src.split("/")[2] ?? ""] ?? "האתר"}: ${src.split("/").at(-1)}` }));
   } catch (error) {
     console.error("[media] could not list the site's pictures", error);
     return [];

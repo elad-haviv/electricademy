@@ -8,7 +8,7 @@ import { adminMetadata, managersOnly } from "@/lib/adminPage";
 export const dynamic = "force-dynamic";
 export const generateMetadata = adminMetadata("הערות ל-Claude");
 
-const STATUS = { open: "פתוחה", in_progress: "בעבודה", waiting: "מחכה לתשובה שלך", closed: "סגורה" };
+const STATUS = { open: "פתוחה", in_progress: "בעבודה", waiting: "מחכה לתשובה שלך", closed: "טופלה" };
 const when = new Intl.DateTimeFormat("he-IL", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Jerusalem" });
 
 export default async function NotesPage() {

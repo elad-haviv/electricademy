@@ -36,7 +36,7 @@ const NAMES: Record<string, string> = {
   text: "קטע מיוחד",
   ProjectSheet: "גיליון בתיק הפרויקט",
 };
-const nameOf = (name: string | undefined) => NAMES[name ?? ""] ?? "רכיב של האתר";
+export const blockName = (name: string | undefined) => NAMES[name ?? ""] ?? "רכיב של האתר";
 
 /* ───────────── Moving blocks ───────────── */
 
@@ -77,7 +77,7 @@ function BlockBar({ editor, getPos, node, deleteNode, selected, label, children 
     <div
       contentEditable={false}
       className={cn(
-        "absolute -top-5 end-2 z-10 items-center rounded-xl bg-white shadow-md ring-1 ring-violet-600 dark:bg-slate-900 dark:ring-violet-400",
+        "absolute bottom-full end-2 z-10 items-center rounded-xl bg-white shadow-md ring-1 ring-violet-600 dark:bg-slate-900 dark:ring-violet-400",
         selected ? "flex" : "hidden group-focus-within/block:flex group-hover/block:flex",
       )}
     >
@@ -133,7 +133,7 @@ const outline = (selected: boolean) =>
 function LockedView(props: ReactNodeViewProps) {
   const { rendered, names, onNote } = useContext(EditorContext);
   const ref = String(props.node.attrs.ref);
-  const name = nameOf(names[ref]);
+  const name = blockName(names[ref]);
   return (
     <NodeViewWrapper className={outline(props.selected)} data-locked={name} role="group" aria-label={`${name}, בלוק נעול`}>
       <BlockBar
@@ -145,8 +145,11 @@ function LockedView(props: ReactNodeViewProps) {
           className={iconButtonClass}
           aria-label="הערה ל-Claude על הבלוק הזה"
           onClick={(e) => {
+            const words: string[] = [];
             const block = e.currentTarget.closest("[data-locked]")?.querySelector("[data-look]");
-            onNote(`${name}: ${(block?.textContent ?? "").replace(/\s+/g, " ").trim()}`.slice(0, 2000));
+            const texts = block && document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+            while (texts?.nextNode()) words.push(texts.currentNode.nodeValue ?? "");
+            onNote(`${name}: ${words.join(" ").replace(/\s+/g, " ").trim()}`.slice(0, 2000));
           }}
         >
           <MessageSquarePlus className="size-4" aria-hidden />
@@ -180,7 +183,7 @@ export const Locked = Node.create({
 function ChipView({ node, selected }: ReactNodeViewProps) {
   const { rendered, names } = useContext(EditorContext);
   const ref = String(node.attrs.ref);
-  const name = nameOf(names[ref]);
+  const name = blockName(names[ref]);
   return (
     <NodeViewWrapper
       as="span"

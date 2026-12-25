@@ -52,6 +52,9 @@ export const getSessionUser = cache(async (): Promise<{ id: string; name: string
   return mode === null ? user : mode === "anonymous" ? null : SAMPLE_VISITOR;
 });
 
+/** The account that something may be saved under. null when signed out, and in "visitor view", which only shows. */
+export const getWriter = cache(async () => ((await getViewMode()) ? null : getSessionUser()));
+
 export const getCurrentAccess = cache(async (): Promise<Access> => {
   const mode = await getViewMode();
   if (mode === "free" || mode === "pro") return { plan: mode, entitlements: new Set() };

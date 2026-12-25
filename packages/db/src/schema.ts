@@ -415,6 +415,8 @@ export const contentRevisions = pgTable(
     /** The published value before and after; for a draft, the draft. null = the repository's version. */
     before: jsonb("before").$type<unknown>(),
     after: jsonb("after").$type<unknown>(),
+    /** The repository's version that went with `before`, so that undo meets later changes there like any edit. */
+    beforeBase: jsonb("before_base").$type<unknown>(),
     actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },

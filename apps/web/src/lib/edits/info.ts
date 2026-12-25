@@ -48,6 +48,15 @@ export async function baseItem(kind: EditKind, id: string): Promise<Partial<Reco
   }
 }
 
+/** Every text in the repository. */
+export function repositoryTexts(): { kind: EditKind; id: string; body: string }[] {
+  const lessons = repo.TRACKS.flatMap((t) => t.modules.flatMap((m) => m.lessons.map((l) => ({ id: `${t.slug}/${m.slug}/${l.slug}`, doc: repo.getLesson(t.slug, m.slug, l.slug) }))));
+  return [
+    ...lessons.flatMap(({ id, doc }) => (doc ? [{ kind: "lesson" as const, id, body: doc.body }] : [])),
+    ...repo.listArticles().map((a) => ({ kind: "article" as const, id: a.slug, body: repo.getArticle(a.slug)?.body ?? "" })),
+  ];
+}
+
 /** The item's page, or where a text of the site shows. */
 export function itemHref(kind: EditKind, id: string): string {
   if (kind === "module") return `/tracks/${id.split("/")[0]}#module-${id.split("/")[1]}`;
@@ -130,6 +139,12 @@ export async function itemInfo(kind: EditKind, id: string): Promise<ItemInfo | n
 }
 
 const lessonsText = (n: number) => (n === 1 ? "שיעור כתוב אחד" : `${n} שיעורים כתובים`);
+
+/** The other one of a track and the course it is made of. */
+export function twinOf(kind: EditKind, id: string): { kind: EditKind; id: string } | null {
+  const track = repo.TRACKS.find((t) => t.course && (kind === "track" ? t.slug : kind === "course" ? t.course : null) === id);
+  return !track ? null : kind === "track" ? { kind: "course", id: track.course! } : { kind: "track", id: track.slug };
+}
 
 /** A course and the track that is made of it: the track shows the course's screens, so it cannot be public alone. */
 export function publicPartner(kind: EditKind, id: string, publish: boolean): { kind: EditKind; id: string } | null {

@@ -3,6 +3,9 @@ import type { JSONContent } from "@tiptap/core";
 /** What the owner typed in the visual editor and did not save yet, kept in this browser (lib/consent/registry.ts). */
 export interface Backup {
   doc: JSONContent;
+  /** The repository's text and the revision it was opened on. */
+  base: string;
+  revision: number;
   at: number;
 }
 
@@ -29,7 +32,7 @@ function writeAll(all: Record<string, Backup>) {
 }
 
 export const readBackup = (id: string): Backup | null => readAll()[id] ?? null;
-export const writeBackup = (id: string, doc: JSONContent) => writeAll({ ...readAll(), [id]: { doc, at: Date.now() } });
+export const writeBackup = (id: string, backup: Omit<Backup, "at">) => writeAll({ ...readAll(), [id]: { ...backup, at: Date.now() } });
 export function clearBackup(id: string) {
   const all = readAll();
   delete all[id];

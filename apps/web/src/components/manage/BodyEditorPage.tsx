@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { MdxPiece } from "@/components/Mdx";
-import { editorState, itemHref } from "@/lib/edits/info";
+import { editorState, itemHref, itemInfo } from "@/lib/edits/info";
 import { toDoc } from "@/lib/edits/mdx";
 import { BodyEditorLoader } from "./BodyEditorLoader";
 import { ConflictChooser } from "./ConflictChooser";
@@ -13,6 +13,7 @@ export async function BodyEditorPage({ kind, id }: { kind: "lesson" | "article";
   if (state.conflicts.length) {
     return <ConflictChooser key={state.revision} kind={kind} id={id} href={href} revision={state.revision} conflicts={state.conflicts} />;
   }
+  const info = await itemInfo(kind, id);
   const { doc, pieces } = toDoc(state.text);
   const rendered: Record<string, ReactNode> = Object.fromEntries(pieces.map((p) => [p.ref, <MdxPiece key={p.ref} source={p.source} inline={p.inline} />]));
   return (
@@ -20,7 +21,10 @@ export async function BodyEditorPage({ kind, id }: { kind: "lesson" | "article";
       kind={kind}
       id={id}
       href={href}
+      title={info?.title ?? ""}
+      isPublic={info?.publicity?.value ?? true}
       doc={doc}
+      base={state.base}
       rendered={rendered}
       names={Object.fromEntries(pieces.map((p) => [p.ref, p.name]))}
       revision={state.revision}

@@ -3,7 +3,8 @@ import { SectionHeading } from "@electricademy/ui";
 import { UndoButton } from "@/components/manage/UndoButton";
 import { manageButtonClass } from "@/components/manage/styles";
 import { adminMetadata, managersOnly } from "@/lib/adminPage";
-import { itemHref, itemTitle } from "@/lib/edits/info";
+import { splitBlocks } from "@/lib/edits/mdx";
+import { baseItem, itemHref, itemTitle } from "@/lib/edits/info";
 import { FIELD_LABELS, KIND_LABELS, parseKey, type EditField } from "@/lib/edits/keys";
 import { listHistory } from "@/lib/edits/store";
 
@@ -13,11 +14,16 @@ export const generateMetadata = adminMetadata("היסטוריית שינויים
 const ACTIONS: Record<string, string> = { publish: "נשמר באתר", draft: "נשמרה טיוטה", discard: "נמחקה טיוטה", reset: "חזר לנוסח המקורי" };
 const when = new Intl.DateTimeFormat("he-IL", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Jerusalem" });
 
+/** The first places that differ between two texts, so that a line of the history says what was changed. */
+function changed(before: string, after: string): [string, string] {
+  const [a, b] = [splitBlocks(before), splitBlocks(after)];
+  const only = (x: string[], y: string[]) => x.filter((block) => !y.includes(block)).join(" … ").slice(0, 600) || "אין כאן קטע אחר";
+  return [only(a, b), only(b, a)];
+}
+
 function show(field: EditField | undefined, value: unknown): string {
   if (value === null || value === undefined) return "הנוסח המקורי";
   if (field === "public") return value ? "ציבורי" : "לא ציבורי";
-  if (field === "body") return `תוכן של ${String(value).split(/\s+/).length} מילים`;
-  if (field === "order") return (value as string[]).join(", ");
   if (field === "created") return (value as { title: string }).title;
   return String(value) || "ריק";
 }
@@ -30,7 +36,16 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   const list = await Promise.all(
     rows.map(async (r) => {
       const key = parseKey(r.key);
-      return { ...r, k: key, title: key ? await itemTitle(key.kind, key.id) : r.key };
+      const title = key ? await itemTitle(key.kind, key.id) : r.key;
+      const base = key && (r.before === null || r.after === null) ? (await baseItem(key.kind, key.id))?.[key.field] : null;
+      let texts: [string, string] = [show(key?.field, r.before), show(key?.field, r.after)];
+      if (key?.field === "body") texts = changed(String(r.before ?? base ?? ""), String(r.after ?? base ?? ""));
+      if (key?.field === "order") {
+        const kind = key.kind === "track" ? "module" : "lesson";
+        const names = (order: unknown) => Promise.all(((order ?? base ?? []) as string[]).map((slug) => itemTitle(kind, `${key.id}/${slug}`)));
+        texts = [(await names(r.before)).join(", "), (await names(r.after)).join(", ")];
+      }
+      return { ...r, k: key, title, texts };
     }),
   );
   return (
@@ -62,10 +77,10 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
               </span>
             </p>
             <p className="line-clamp-3 text-sm leading-6">
-              <b>לפני:</b> {show(r.k?.field, r.before)}
+              <b>לפני:</b> {r.texts[0]}
             </p>
             <p className="line-clamp-3 text-sm leading-6">
-              <b>אחרי:</b> {show(r.k?.field, r.after)}
+              <b>אחרי:</b> {r.texts[1]}
             </p>
             {r.k && <UndoButton id={r.id} />}
           </li>

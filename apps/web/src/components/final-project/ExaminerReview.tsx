@@ -1,7 +1,5 @@
-// the questions sit in a component that is not edited from the site, so the repository's text is the right one
-// eslint-disable-next-line no-restricted-imports
-import { FINAL_PROJECT_TRACK, getLesson, isLessonPublic, lessonPath } from "@electricademy/content";
-import { getTrack } from "@/lib/edits/catalog";
+import { FINAL_PROJECT_TRACK, isLessonPublic, lessonPath } from "@electricademy/content";
+import { getLesson, getTrack } from "@/lib/edits/catalog";
 import { seesHidden } from "@/lib/visibility";
 import { ExaminerDeck, type DeckQuestion } from "./ExaminerDeck";
 
@@ -9,10 +7,10 @@ import { ExaminerDeck, type DeckQuestion } from "./ExaminerDeck";
 export async function ExaminerReview() {
   const track = (await getTrack(FINAL_PROJECT_TRACK))!;
   const admin = await seesHidden();
-  const questions = track.modules.flatMap((module) =>
-    module.lessons.flatMap((ref): DeckQuestion[] => {
-      if (!admin && !isLessonPublic(track, module, ref)) return [];
-      const body = getLesson(track.slug, module.slug, ref.slug)?.body ?? "";
+  const lessons = track.modules.flatMap((unit) => unit.lessons.filter((ref) => admin || isLessonPublic(track, unit, ref)).map((ref) => ({ unit, ref })));
+  const found = await Promise.all(
+    lessons.map(async ({ unit: module, ref }): Promise<DeckQuestion[]> => {
+      const body = (await getLesson(track.slug, module.slug, ref.slug))?.body ?? "";
       const block = body.match(/<ExaminerQuestions[\s\S]*?\/>\n/)?.[0];
       const unit = block?.match(/unit="([^"]+)"/)?.[1];
       if (!block || !unit) return [];
@@ -24,5 +22,5 @@ export async function ExaminerReview() {
       }));
     }),
   );
-  return <ExaminerDeck questions={questions} />;
+  return <ExaminerDeck questions={found.flat()} />;
 }

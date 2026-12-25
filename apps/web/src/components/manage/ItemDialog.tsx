@@ -16,7 +16,9 @@ import { call, iconButtonClass, ManageButton, manageButtonClass, manageField, St
 export function ItemDialog({ kind, id, title, onClose }: { kind: EditKind; id: string; title: string; onClose: () => void }) {
   const [info, setInfo] = useState<ItemInfo | null>(null);
   const [error, setError] = useState("");
-  const [dirty, setDirty] = useState(false);
+  const [fieldsDirty, setDirty] = useState(false);
+  const [orderDirty, setOrderDirty] = useState(false);
+  const dirty = fieldsDirty || orderDirty;
   const [leaving, setLeaving] = useState(false);
   // a new number loads the item again, after something in it was saved
   const [turn, setTurn] = useState(0);
@@ -52,7 +54,7 @@ export function ItemDialog({ kind, id, title, onClose }: { kind: EditKind; id: s
           <>
             {info.publicity && <Publicity info={info} onSaved={reload} />}
             <Fields info={info} onDirty={setDirty} onSaved={reload} />
-            {info.order && <Order key={`order-${info.order.revision}`} info={info} onSaved={reload} />}
+            {info.order && <Order info={info} onDirty={setOrderDirty} onSaved={reload} />}
             <Extras info={info} onClose={onClose} />
           </>
         )}
@@ -260,13 +262,29 @@ function Fields({ info, onDirty, onSaved }: { info: ItemInfo; onDirty: (dirty: b
   );
 }
 
-function Order({ info, onSaved }: { info: ItemInfo; onSaved: () => void }) {
+function Order({ info, onDirty, onSaved }: { info: ItemInfo; onDirty: (dirty: boolean) => void; onSaved: () => void }) {
   const o = info.order!;
-  const [items, setItems] = useState(o.items);
+  /** The order on the screen, once something was moved. */
+  const [moved, setItems] = useState<typeof o.items | null>(null);
+  const items = moved ?? o.items;
   const [dragged, setDragged] = useState<number | null>(null);
   const [said, setSaid] = useState("");
-  const { busy, message, act } = useAction();
+  const { busy, message, setMessage, act } = useAction();
   const dirty = items.some((i, n) => i.slug !== o.items[n]?.slug);
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+
+  const key = editKey(info.kind, info.id, "order");
+  async function save() {
+    const done = await act(() => saveField({ key, value: items.map((i) => i.slug), revision: o.revision, mode: "publish" }), () => null);
+    if (!done) return;
+    onSaved();
+    setMessage({ text: "הסדר נשמר.", action: <Undo onUndo={() => undo(done.revision)} /> });
+  }
+  async function undo(revision: number) {
+    if (!(await act(() => undoLast(key, revision), "בוטל."))) return;
+    setItems(null);
+    onSaved();
+  }
 
   function move(from: number, to: number) {
     if (to < 0 || to >= items.length || from === to) return;
@@ -297,8 +315,15 @@ function Order({ info, onSaved }: { info: ItemInfo; onSaved: () => void }) {
             className={cn("flex items-center gap-1 bg-white dark:bg-slate-900", dragged === i && "opacity-60")}
           >
             <GripVertical className="hidden size-4 shrink-0 cursor-grab text-slate-500 sm:block" aria-hidden />
+            <select aria-label={`מקום: ${item.title}`} value={i} onChange={(e) => move(i, Number(e.target.value))} className="h-11 rounded-lg bg-transparent px-1 text-sm font-semibold dark:bg-slate-900">
+              {items.map((_, n) => (
+                <option key={n} value={n}>
+                  {n + 1}
+                </option>
+              ))}
+            </select>
             <span className="min-w-0 flex-1 px-2 text-sm font-semibold">
-              {i + 1}. {item.title}
+              {item.title}
             </span>
             <button type="button" className={iconButtonClass} disabled={i === 0} aria-label={`הזזה למעלה: ${item.title}`} onClick={() => move(i, i - 1)}>
               <ArrowUp className="size-4" aria-hidden />
@@ -316,7 +341,7 @@ function Order({ info, onSaved }: { info: ItemInfo; onSaved: () => void }) {
         <ManageButton
           look="solid"
           disabled={!dirty || busy}
-          onClick={async () => (await act(() => saveField({ key: editKey(info.kind, info.id, "order"), value: items.map((i) => i.slug), revision: o.revision, mode: "publish" }), "הסדר נשמר.")) && onSaved()}
+          onClick={save}
         >
           שמירת הסדר
         </ManageButton>

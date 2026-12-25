@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { dropEdit, keepMine } from "@/lib/edits/actions";
@@ -21,6 +22,7 @@ export function AttentionList({ items }: { items: Attention[] }) {
 
 function Row({ item }: { item: Attention }) {
   const router = useRouter();
+  const [sure, setSure] = useState(false);
   const { busy, message, act } = useAction();
   const drop = (what: "discard" | "reset") => async () => (await act(() => dropEdit(item.key, what, item.revision), "בוצע")) && router.refresh();
   return (
@@ -64,8 +66,8 @@ function Row({ item }: { item: Attention }) {
           )
         )}
         {item.kind === "draft" && (
-          <ManageButton look="quiet" disabled={busy} onClick={drop("discard")}>
-            מחיקת הטיוטה
+          <ManageButton look="quiet" disabled={busy} onClick={sure ? drop("discard") : () => setSure(true)}>
+            {sure ? "כן, למחוק את הטיוטה" : "מחיקת הטיוטה"}
           </ManageButton>
         )}
         {item.kind === "orphan" && (

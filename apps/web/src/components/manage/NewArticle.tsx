@@ -8,6 +8,9 @@ import { ManageButton, manageButtonClass, manageField, StatusLine, useAction } f
 
 export function NewArticle({ categories }: { categories: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
+  /** Something was typed; the first try to close only warns. */
+  const [typed, setTyped] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const { busy, message, act } = useAction();
   return (
     <>
@@ -16,14 +19,23 @@ export function NewArticle({ categories }: { categories: { id: string; name: str
         מאמר חדש
       </ManageButton>
       {open && (
-        <Modal title="מאמר חדש" size="lg" onClose={() => setOpen(false)}>
+        <Modal title="מאמר חדש" size="lg" onClose={() => {
+            if (typed && !leaving) return setLeaving(true);
+            setOpen(false);
+            setTyped(false);
+            setLeaving(false);
+          }}>
           <form
             className="space-y-4 px-5 pb-5"
+            onInput={() => {
+              setTyped(true);
+              setLeaving(false);
+            }}
             onSubmit={async (e) => {
               e.preventDefault();
               const data = new FormData(e.currentTarget);
               const text = (name: string) => String(data.get(name) ?? "");
-              const made = await act(() => createArticle({ title: text("title"), summary: text("summary"), slug: text("slug"), category: text("category") }), "המאמר נפתח. עוברים לעריכה...");
+              const made = await act(() => createArticle({ title: text("title"), summary: text("summary"), slug: text("slug"), category: text("category") }), "המאמר נוצר. עוברים לעריכה...");
               // a full load: the editor needs the article that was just made
               if (made) window.location.assign(made.href);
             }}
@@ -53,9 +65,9 @@ export function NewArticle({ categories }: { categories: { id: string; name: str
               </select>
             </label>
             <button type="submit" disabled={busy} className={manageButtonClass("solid")}>
-              {busy ? "פותח..." : "פתיחת המאמר"}
+              {busy ? "יוצר..." : "יצירת המאמר"}
             </button>
-            <StatusLine message={message} />
+            <StatusLine message={message ?? (leaving ? { text: "המאמר עוד לא נוצר. סגירה נוספת תמחק את מה שכתבת.", error: true } : null)} />
           </form>
         </Modal>
       )}

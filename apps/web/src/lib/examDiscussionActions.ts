@@ -9,7 +9,7 @@ import { loadExamBank } from "@electricademy/content";
 import { examComments, getDb } from "@electricademy/db";
 import type { FormState } from "./actions";
 import { guardExamContent } from "./contentGuard";
-import { getCurrentAccess, getSessionUser } from "./session";
+import { getCurrentAccess, getWriter } from "./session";
 
 const commentSchema = z.object({
   n: z.coerce.number().int().positive(),
@@ -20,7 +20,7 @@ const commentSchema = z.object({
 
 export async function addExamComment(_: FormState, formData: FormData): Promise<FormState> {
   const n = formData.get("n");
-  const user = await getSessionUser();
+  const user = await getWriter();
   if (!user) redirect(`/login?callbackUrl=${encodeURIComponent(`/license-exam/q/${/^\d+$/.test(String(n)) ? n : ""}`)}`);
   if (!can(await getCurrentAccess(), "community.post")) return { error: "אין הרשאה לפרסם" };
   // shares the per-minute request limit with the rest of the bank
@@ -62,7 +62,7 @@ export async function addExamComment(_: FormState, formData: FormData): Promise<
 }
 
 export async function deleteExamComment(formData: FormData) {
-  const user = await getSessionUser();
+  const user = await getWriter();
   if (!user) return;
   const id = Number(formData.get("id"));
   if (!Number.isInteger(id)) return;

@@ -20,7 +20,7 @@ const NAMES = { image: "התמונה", video: "הסרטון", file: "הקובץ"
  * Picks a file from the media library, the site's pictures or the computer. With `details` it goes on to the
  * description, the caption and the width, for a file that goes into a text; `edit` opens those for one already there.
  */
-export function MediaPicker({ only, details, edit, onPick, onClose }: { only?: "image"; details?: boolean; edit?: MediaAttrs; onPick: (m: MediaAttrs) => void; onClose: () => void }) {
+export function MediaPicker({ only, details, edit, files, onPick, onClose }: { /** Uploaded at once, e.g. a pasted screenshot. */ files?: File[]; only?: "image"; details?: boolean; edit?: MediaAttrs; onPick: (m: MediaAttrs) => void; onClose: () => void }) {
   const [chosen, setChosen] = useState<MediaAttrs | null>(edit ?? null);
   const [uploading, setUploading] = useState(false);
   const [warned, setWarned] = useState(false);
@@ -46,7 +46,7 @@ export function MediaPicker({ only, details, edit, onPick, onClose }: { only?: "
       <div className="overflow-y-auto px-5 pb-5">
         {warned && <StatusLine className="mb-3" message={{ text: uploading ? "ההעלאה עוד לא הסתיימה. סגירה נוספת תעצור אותה." : "הקובץ עוד לא נוסף לעמוד. סגירה נוספת תבטל.", error: true }} />}
         {/* kept behind the details, so that going back finds the same place */}
-        <div hidden={chosen !== null}>{!edit && <MediaLibrary only={only} onOpen={open} onUploading={setUploading} />}</div>
+        <div hidden={chosen !== null}>{!edit && <MediaLibrary only={only} files={files} onOpen={open} onUploading={setUploading} />}</div>
         {chosen && (
           <form
             className="space-y-4"

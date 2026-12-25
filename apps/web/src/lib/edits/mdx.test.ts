@@ -86,6 +86,18 @@ describe("text from the browser stays text", () => {
   });
 });
 
+it("squares a table that was pasted from Word", () => {
+  const cell = (...content: DocNode[]): DocNode => ({ type: "tableCell", content });
+  const row = (...content: DocNode[]): DocNode => ({ type: "tableRow", content });
+  const list = { type: "bulletList", content: ["א", "ב"].map((x) => ({ type: "listItem", content: [p(t(x))] })) };
+  const table = { type: "table", content: [row(cell(p(t("שם")))), row(cell(p(t("זרם")), p(t("נקוב"))), cell(list))] };
+  const again = toDoc(fromDoc(doc(table), "", [])).doc.content![0]!;
+  expect(again.content!.map((r) => r.content!.map((c) => `${c.type}:${(c.content![0]!.content ?? []).map((x) => x.text).join("")}`))).toEqual([
+    ["tableHeader:שם", "tableHeader:"],
+    ["tableCell:זרם נקוב", "tableCell:א ב"],
+  ]);
+});
+
 describe("a changed page", () => {
   const body = 'פסקה עם <N>12 kV</N> ו-$x^2$.\n\n<Quiz question="?" choices={["א"]} answer={0} />\n\nסוף.\n';
 

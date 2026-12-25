@@ -28,7 +28,7 @@ export function UndoButton({ id }: { id: number }) {
           <ManageButton onClick={() => setAsking(false)}>לא</ManageButton>
         </>
       ) : (
-        <ManageButton onClick={() => setAsking(true)}>החזרת מה שהיה לפני</ManageButton>
+        <ManageButton onClick={() => setAsking(true)}>שחזור הנוסח הקודם</ManageButton>
       )}
       <StatusLine message={message} />
     </div>

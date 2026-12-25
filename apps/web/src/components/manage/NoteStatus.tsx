@@ -9,8 +9,8 @@ export function NoteStatus({ id, closed }: { id: number; closed: boolean }) {
   const { busy, message, act } = useAction();
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ManageButton disabled={busy} onClick={async () => (await act(() => setNoteStatus(id, closed ? "open" : "closed"), closed ? "נפתחה מחדש" : "נסגרה")) && router.refresh()}>
-        {closed ? "פתיחה מחדש" : "סגירה"}
+      <ManageButton disabled={busy} onClick={async () => (await act(() => setNoteStatus(id, closed ? "open" : "closed"), closed ? "נפתחה מחדש" : "סומנה כטופלה")) && router.refresh()}>
+        {closed ? "פתיחה מחדש" : "סימון כטופל"}
       </ManageButton>
       <StatusLine message={message} />
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@electricademy/ui";
@@ -16,6 +17,10 @@ const PAGES = [
 
 export function AdminNav() {
   const pathname = usePathname();
+  const active = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    active.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname]);
   return (
     <nav aria-label="מרכז הניהול" className="mb-6 overflow-x-auto border-b border-slate-200 dark:border-slate-700">
       <ul className="flex gap-1">
@@ -23,6 +28,7 @@ export function AdminNav() {
           <li key={href}>
             <Link
               href={href}
+              ref={pathname === href ? active : undefined}
               aria-current={pathname === href ? "page" : undefined}
               className={cn(
                 "flex min-h-11 items-center border-b-3 px-3 text-sm font-bold whitespace-nowrap",

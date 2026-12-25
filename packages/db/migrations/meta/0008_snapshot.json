@@ -381,6 +381,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "before_base": {
+          "name": "before_base",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "actor_id": {
           "name": "actor_id",
           "type": "text",
