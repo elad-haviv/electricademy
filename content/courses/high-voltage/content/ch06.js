@@ -267,7 +267,7 @@ COURSE.chapter({
     { term: "ערך שיא", en: "Peak value", def: "הערך הרגעי הגבוה ביותר של הזרם. בקצר הוא גדול בהרבה מהערך האפקטיבי." }
   ],
   sources: [
-    { id: "S1", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (ויקיטקסט; טרם הושווה לנוסח ברשומות)", url: "https://he.wikisource.org/wiki/תקנות_הבטיחות_בעבודה_(חשמל)", note: "ניתוק גלוי לעין, נעילה ושלט; בדיקת היעדר מתח לפני קיצור והארקה." },
+    { id: "S1", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (קובץ התקנות 5251, עמ׳ 412)", url: "https://olaw.org.il/takanot/takanot-5251.pdf", note: "ניתוק גלוי לעין, נעילה ושלט; בדיקת היעדר מתח לפני קיצור והארקה." },
     { id: "S2", title: "High-voltage switchgear (Wikipedia)", url: "https://en.wikipedia.org/wiki/High-voltage_switchgear", note: "סיווג לפי תפקיד: מנתקים, מתגי עומס, נתיכים ומפסקים. מקור משני; תקני IEC 62271 לא נקראו." },
     { id: "S3", title: "Disconnector (Wikipedia)", url: "https://en.wikipedia.org/wiki/Disconnector", note: "מנתק מופעל בלי עומס, אין בו אמצעי לכיבוי קשת." },
     { id: "S4", title: "Circuit breaker (Wikipedia)", url: "https://en.wikipedia.org/wiki/Circuit_breaker", note: "כיבוי קשת באוויר, בשמן, ב־SF6 ובוואקום." },

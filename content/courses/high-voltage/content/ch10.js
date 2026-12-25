@@ -302,7 +302,7 @@ COURSE.chapter({
     { id: "S3", title: "Current transformer (Wikipedia)", url: "https://en.wikipedia.org/wiki/Current_transformer", note: "יחס, נטל, רוויה, דרגות דיוק למדידה, וסכנת מתח של כמה קילו־וולטים וקשת במעגל משני פתוח. מקור משני." },
     { id: "S4", title: "Voltage transformer (Wikipedia)", url: "https://en.wikipedia.org/wiki/Voltage_transformer", note: "חיבור במקביל, יחס והארקת הצד המשני. מקור משני." },
     { id: "S5", title: "Instrument transformer (Wikipedia)", url: "https://en.wikipedia.org/wiki/Instrument_transformer", note: "הפרדה בין מעגלי המדידה למתח הגבוה, והבדל בין משני זרם למדידה ולהגנה. מקור משני." },
-    { id: "S6", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (ויקיטקסט; טרם הושווה לנוסח ברשומות)", url: "https://he.wikisource.org/wiki/תקנות_הבטיחות_בעבודה_(חשמל)", note: "הוראה בכתב, ניתוק, נעילה, בדיקת היעדר מתח, קיצור והארקה לפני עבודה." },
+    { id: "S6", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (קובץ התקנות 5251, עמ׳ 412)", url: "https://olaw.org.il/takanot/takanot-5251.pdf", note: "הוראה בכתב, ניתוק, נעילה, בדיקת היעדר מתח, קיצור והארקה לפני עבודה." },
     { id: "S7", title: "תקנות החשמל (עבודה במיתקן חי או בקרבתו), התשע״ד-2014", url: "https://he.wikisource.org/wiki/תקנות_החשמל_(עבודה_במיתקן_חי_או_בקרבתו)", note: "תקנה 2(ב)(1): החלפת מכשיר מדידה במעגל פיקוד עד 10 אמפר." }
   ]
 });

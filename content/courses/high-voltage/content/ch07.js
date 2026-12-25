@@ -356,6 +356,6 @@ COURSE.chapter({
     { id: "S1", title: "Sulfur hexafluoride (Wikipedia)", url: "https://en.wikipedia.org/wiki/Sulfur_hexafluoride", note: "צפיפות, פוטנציאל התחממות ל־100 שנה, הצטברות במקומות נמוכים ודחיקת חמצן, תוצרי פירוק רעילים. מקור משני." },
     { id: "S2", title: "Switchgear (Wikipedia)", url: "https://en.wikipedia.org/wiki/Switchgear", note: "מחיצות בין תאים, מפסק נשלף, התראה וחסימה באובדן לחץ של SF6, מיתוג בדלת סגורה ובדיקת קשת פנימית. מקור משני." },
     { id: "S3", title: "Trapped-key interlocking (Wikipedia)", url: "https://en.wikipedia.org/wiki/Trapped-key_interlocking", note: "עקרון המפתח התפוס, והצורך בשליטה קפדנית על מפתחות כפולים. מקור משני." },
-    { id: "S4", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (ויקיטקסט; טרם הושווה לנוסח ברשומות)", url: "https://he.wikisource.org/wiki/תקנות_הבטיחות_בעבודה_(חשמל)", note: "הוראה בכתב, ניתוק גלוי לעין, נעילה, בדיקה בבוחן מתאים, קיצור והארקה." }
+    { id: "S4", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (קובץ התקנות 5251, עמ׳ 412)", url: "https://olaw.org.il/takanot/takanot-5251.pdf", note: "הוראה בכתב, ניתוק גלוי לעין, נעילה, בדיקה בבוחן מתאים, קיצור והארקה." }
   ]
 });

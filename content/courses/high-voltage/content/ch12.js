@@ -279,6 +279,6 @@ COURSE.chapter({
     { id: "S5", title: "Selectivity (circuit breakers) (Wikipedia)", url: "https://en.wikipedia.org/wiki/Selectivity_(circuit_breakers)", note: "הגדרת סלקטיביות, והשגתה בעזרת השהיה." },
     { id: "S6", title: "Symmetrical components (Wikipedia)", url: "https://en.wikipedia.org/wiki/Symmetrical_components", note: "רכיב האפס כסימן לתקלת אדמה, וחיבור משולש שלא מעביר אותו." },
     { id: "S7", title: "תקנות החשמל (רשיונות)", url: "https://he.wikisource.org/wiki/תקנות_החשמל_(רשיונות)", note: "תקנה 28: רישיון חשמלאי־מסוייג תקף רק לסוג העבודות שצוין בו ובמקום העבודה." },
-    { id: "S8", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (ויקיטקסט; טרם הושווה לנוסח ברשומות)", url: "https://he.wikisource.org/wiki/תקנות_הבטיחות_בעבודה_(חשמל)", note: "הוראה בכתב, ניתוק גלוי לעין, נעילה, בדיקת היעדר מתח, קיצור והארקה לפני עבודה." }
+    { id: "S8", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (קובץ התקנות 5251, עמ׳ 412)", url: "https://olaw.org.il/takanot/takanot-5251.pdf", note: "הוראה בכתב, ניתוק גלוי לעין, נעילה, בדיקת היעדר מתח, קיצור והארקה לפני עבודה." }
   ]
 });

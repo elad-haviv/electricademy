@@ -289,7 +289,7 @@ COURSE.chapter({
     { id: "S2", title: "חוק החשמל, תשי״ד-1954", url: "https://he.wikisource.org/wiki/חוק_החשמל", note: "סעיף 1: הגדרת עבודת חשמל. סעיף 6(א): חובת רישיון." },
     { id: "S3", title: "משרד העבודה: נהלים למגיש בקשה לקורס חשמלאי מסוייג", url: "https://www.gov.il/BlobFolder/service/ognition-training-studies-in-colleges/he/prof-licensure_restricted-procedure.pdf", note: "המפעל מגיש את הבקשה; הרצאות מקוונות, למעט הכשרה מעשית ובחינות; עבודה בסניפים." },
     { id: "S4", title: "תקנות החשמל (עבודה במיתקן חי או בקרבתו), התשע״ד-2014", url: "https://he.wikisource.org/wiki/תקנות_החשמל_(עבודה_במיתקן_חי_או_בקרבתו)", note: "תקנה 14(ב): מי רשאי למדוד במתח גבוה. תחום העבודה בחי ותחום הקרבה." },
-    { id: "S5", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (ויקיטקסט; טרם הושווה לנוסח ברשומות)", url: "https://he.wikisource.org/wiki/תקנות_הבטיחות_בעבודה_(חשמל)", note: "הוראה בכתב, השגחת חשמלאי והודעה בכתב לפני החזרת מתח." },
+    { id: "S5", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (קובץ התקנות 5251, עמ׳ 412)", url: "https://olaw.org.il/takanot/takanot-5251.pdf", note: "הוראה בכתב, השגחת חשמלאי והודעה בכתב לפני החזרת מתח." },
     { id: "S6", title: "High voltage (Wikipedia)", url: "https://en.wikipedia.org/wiki/High_voltage", note: "שימוש במתח גבוה להקטנת הפסדים בהעברת חשמל. מקור משני." }
   ]
 });

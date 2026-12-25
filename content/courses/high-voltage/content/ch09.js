@@ -282,7 +282,7 @@ COURSE.chapter({
   ],
   sources: [
     { id: "S1", title: "תקנות החשמל (התקנת כבלי חשמל במתח גבוה), התשס״ב-2001", url: "https://he.wikisource.org/wiki/תקנות_החשמל_(התקנת_כבלי_חשמל_במתח_גבוה)", note: "הגדרות, כיפוף, סיכוך, חבקים, עומק, תעלה, מרחקים, מסעה, בדיקה לפני הפעלה וכבל פגום." },
-    { id: "S2", title: "תקנות הבטיחות בעבודה (עבודות בניה), תקנה 114 (ויקיטקסט; לא הושווה לנוסח ברשומות)", url: "https://he.wikisource.org/wiki/תקנות_הבטיחות_בעבודה_(עבודות_בניה)", note: "בירור קיומם של קווי חשמל ושירותים אחרים לפני חפירה." },
+    { id: "S2", title: "תקנות הבטיחות בעבודה (עבודות בניה), תקנה 114 (קובץ התקנות 5081, עמ׳ 407)", url: "https://olaw.org.il/takanot/takanot-5081.pdf", note: "בירור קיומם של קווי חשמל ושירותים אחרים לפני חפירה." },
     { id: "S3", title: "High-voltage cable (Wikipedia)", url: "https://en.wikipedia.org/wiki/High-voltage_cable", note: "שכבות הכבל, תפקיד הסיכוך ופיזור השדה בסופית. מקור משני." },
     { id: "S4", title: "Partial discharge (Wikipedia)", url: "https://en.wikipedia.org/wiki/Partial_discharge", note: "פריקות בחללי אוויר ועל פני הבידוד, ודרכי גילוי. מקור משני." },
     { id: "S5", title: "Electrical treeing (Wikipedia)", url: "https://en.wikipedia.org/wiki/Electrical_treeing", note: "ערוצים מסועפים ועצי מים בבידוד פוליאתילן. מקור משני." },

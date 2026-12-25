@@ -358,7 +358,7 @@ COURSE.chapter({
     { term: "חיגור 2 מתוך 3", def: "חיגור שמאפשר לסגור רק שניים משלושת המפסקים: שני הראשיים והמקשר. כך השנאים לא מתחברים במקביל." }
   ],
   sources: [
-    { id: "S1", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (ויקיטקסט; טרם הושווה לנוסח ברשומות)", url: "https://he.wikisource.org/wiki/תקנות_הבטיחות_בעבודה_(חשמל)", note: "הוראה בכתב גם לחיבור מחדש, והודעה בכתב מהאחראי לפני חיבור מתח." },
+    { id: "S1", title: "תקנות הבטיחות בעבודה (חשמל), תש״ן-1990, תקנה 8 (קובץ התקנות 5251, עמ׳ 412)", url: "https://olaw.org.il/takanot/takanot-5251.pdf", note: "הוראה בכתב גם לחיבור מחדש, והודעה בכתב מהאחראי לפני חיבור מתח." },
     { id: "S2", title: "Permit-to-work (Wikipedia)", url: "https://en.wikipedia.org/wiki/Permit-to-work", note: "מה כולל היתר, אחריות של אדם אחד בכל רגע ומסירה בחילופי משמרת. מקור משני." },
     { id: "S3", title: "Piper Alpha (Wikipedia)", url: "https://en.wikipedia.org/wiki/Piper_Alpha", note: "שני ההיתרים על המשאבה, המסירה שלא נעשתה ומספר הנספים. מקור משני." },
     { id: "S4", title: "Closed-loop communication (Wikipedia)", url: "https://en.wikipedia.org/wiki/Closed-loop_communication", note: "הוראה, חזרה ואישור, וחזרה על ההוראה המקורית כשהחזרה שגויה. מקור משני." },
