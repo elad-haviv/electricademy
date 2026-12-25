@@ -54,6 +54,17 @@ const SIMULATORS = [
       { src: "/images/labs/agl-series.webp", caption: "סימולטור מעגל טורי: זרם אחד, שמונה פנסים ווסת אחד" },
     ],
   },
+  {
+    slug: "ladder",
+    code: "SIM-05 · PLC",
+    title: "תכנות בקרים בדיאגרמת סולם",
+    subtitle: "כותבים תוכנית לבקר ומריצים אותה על מתקנים מדומים: התנעת מנוע, כוכב־משולש, מסוע ובקרת מפלס. שמונה תרגילים עם בדיקה אוטומטית.",
+    tier: "free",
+    shots: [
+      { src: "/images/labs/ladder-simulation.webp", caption: "סימולציה: מנוע קדימה/אחורה פועל, עם לוח כניסות ויציאות ותרשים זמנים" },
+      { src: "/images/labs/ladder-editor.webp", caption: "עורך הסולם: תוכנית להתנעת כוכב־משולש" },
+    ],
+  },
 ] as const;
 
 const TABS: { id: Tab; kicker: string; title: string; Icon: typeof Sliders }[] = [
@@ -82,7 +93,7 @@ export function LabShowcase({ licensing }: { licensing: LicensingTeaser }) {
           נסו עכשיו, ישר מהדף
         </span>
         <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl">לא רק הרצאות: מעבדה הנדסית בדפדפן</h2>
-        <p className="mt-2 text-slate-400">סימולטורים לתחנות משנה והארקות, מחשבונים לעבודה בשטח וסימולטור לבחינות הרישוי על המאגר הרשמי.</p>
+        <p className="mt-2 text-slate-400">סימולטורים לתחנות משנה, הארקות ובקרים, מחשבונים לעבודה בשטח וסימולטור לבחינות הרישוי על המאגר הרשמי.</p>
       </div>
 
       <div role="group" aria-label="בחירת מעבדה" className="mb-6 grid gap-3 md:grid-cols-3">
