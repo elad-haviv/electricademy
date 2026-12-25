@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Users } from "lucide-react";
 import { countReadyLessons, listArticles, TRACKS, type Track } from "@electricademy/content";
+import { homeItems } from "@/lib/categories";
+import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
 import { isAdmin, visibleTo } from "@/lib/visibility";
 import { HiddenBadge } from "@/components/HiddenBadge";
@@ -30,9 +32,9 @@ const trackCard = (t: Track, admin: boolean): TrackCardData => ({
 });
 
 export default async function HomePage() {
-  const [admin, tracks, courses, allArticles] = await Promise.all([
+  const [admin, tracks, courses, allArticles, layout] = await Promise.all([
     isAdmin(),
-    visibleTo(TRACKS), visibleTo(COURSES), visibleTo(listArticles())]);
+    visibleTo(TRACKS), visibleTo(COURSES), visibleTo(listArticles()), getLayout("tracks")]);
   const articles = allArticles.slice(0, 2);
   return (
     <div className="space-y-16 lg:space-y-20">
@@ -90,7 +92,7 @@ export default async function HomePage() {
       </section>
 
       <section id="tracks" className="scroll-mt-20">
-        <TrackGrid tracks={tracks.map((t) => trackCard(t, admin))} />
+        <TrackGrid tracks={homeItems(layout, tracks).map((t) => trackCard(t, admin))} />
       </section>
 
       {courses.length > 0 && (
