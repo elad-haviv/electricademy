@@ -267,7 +267,7 @@
     function load(w) { return pr.tasks.reduce(function (a, t, i) { return a + (at[i] === w ? t.hours : 0); }, 0); }
     function draw(checked) {
       var h = '<p class="muted small">בוחרים משימה ואז ' + per + " מותר עבורה. הקיבולת: " + pr.capacity + " " + esc(pr.unit || "שעות") + " בכל " + per + ". אפשר להחזיר משימה למאגר.</p>";
-      h += '<div class="pool" role="group" aria-label="משימות שטרם שובצו">' + pr.tasks.map(function (t, i) { return at[i] ? "" : '<button class="task" data-t="' + i + '" aria-pressed="' + (sel === i) + '">' + md(t.name) + " · " + t.hours + " " + esc(pr.unit || "שעות") + " · " + per + " " + t.from + "–" + t.to + "</button>"; }).join("") + "</div>";
+      h += '<div class="pool" role="group" aria-label="משימות שטרם שובצו">' + pr.tasks.map(function (t, i) { return at[i] ? "" : '<button class="task" data-t="' + i + '" aria-pressed="' + (sel === i) + '">' + md(t.name) + " · " + t.hours + " " + esc(pr.unit || "שעות") + " · " + per + " " + (t.from === t.to ? t.from : t.from + "–" + t.to) + "</button>"; }).join("") + "</div>";
       h += '<div class="board" style="--cols:' + Math.min(pr.weeks, 4) + '">';
       for (var w = 1; w <= pr.weeks; w++) {
         var l = load(w); var ok = sel != null && w >= pr.tasks[sel].from && w <= pr.tasks[sel].to;

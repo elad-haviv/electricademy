@@ -148,6 +148,14 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
   },
   {
+    name: "hvolt.v1.exam",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "מבחן גמר שהתחיל ועוד לא הוגש, בקורס שעדיין לא נפתח לציבור, כדי שאפשר יהיה להמשיך אותו.",
+    duration: "עד ההגשה, עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
+  },
+  {
     name: "images.unsplash.com",
     kind: "network",
     category: "functional",
