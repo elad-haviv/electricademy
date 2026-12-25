@@ -14,7 +14,7 @@ The modules and lessons are in `packages/content/src/syllabi.ts`, and those of t
 
 ## The specialist tracks of 25.12.2026 (not public)
 
-Twenty outlines, with Pro as a placeholder tier and borrowed cover images. They were reviewed by AI agents in professional roles, not by a licensed engineer. No standard (SI, IEC, ASHRAE, FAA, ICAO) was opened in full, so every value must be checked in the source before a lesson is written.
+Twenty-five outlines, with Pro as a placeholder tier and borrowed cover images. They were reviewed by AI agents in professional roles, not by a licensed engineer. No standard (SI, IEC, ASHRAE, FAA, ICAO) was opened in full, so every value must be checked in the source before a lesson is written.
 
 | Track | Based on | Open before writing |
 | --- | --- | --- |
@@ -38,3 +38,8 @@ Twenty outlines, with Pro as a placeholder tier and borrowed cover images. They 
 | water-sewage-design | תקנות התכנון והבנייה (תכן הבנייה)(תברואה), תש"ף־2019, ותקנות בריכות מי שתייה, שנקראו בנוסח מאוחד. הל"ת מוצג כרקע היסטורי. | חלקי ת"י 1205 ו־1596 לא נפתחו; המצב החוקי של מים אפורים צריך עדכון; הדרישות של תאגידי מים שונות ממקום למקום |
 | water-sewage-maintenance | תקנות מי השתייה (2013), תקנות המז"ח (1992), תקנות בריכות מי שתייה (1983) ופקודת הבטיחות בעבודה, שנקראו בנוסח מאוחד. | תדירות ניקוי מאגרים: מצאנו רק בחומר שיווקי, וצריך מקור רשמי; הנחיות הלגיונלה מ־2022 לא נמצאו; אין תקנה ייעודית לכניסה למקום מוקף שמצאנו |
 | wastewater-treatment-design | תקנות בריאות העם (תקני איכות מי קולחין וכללים לטיהור שפכים), תש"ע־2010, ותקנות הבוצה, שנקראו בנוסח מאוחד, והמבנה המקובל של Metcalf & Eddy (מהדורה 5, 2014). | הספר עצמו לא נפתח; צריך לבדוק אם יש חובת הסמכה למפעילי מט"ש; כדאי מהנדס תהליך ישראלי שיקרא את המסלול |
+| ups-systems | תקנות החשמל למערכות אל־פסק סטטיות, שנקראו במלואן בספריית החוק של האתר, ומהדורות של IEC 62040, IEC 62485-2 ו־IEEE 485, דרך תוצאות חיפוש. לפרויקט המסכם נדרשות גם תקנות האתרים הרפואיים, 32, 35 ו־37. | נוסח IEC 62485-2 לא נפתח, ולכן אין לכתוב את נוסחת האוורור והמרחקים מהזיכרון; התקנות מפנות לת"י 2146, וצריך לברר מה היחס שלו לסדרה ת"י 62040; התקן של IEEE לאחזקת מצברים אטומים, 1188, הוחלף ב־2025 |
+| dc-power-systems | תקנות ההארקות ואמצעי ההגנה, תקנות 7, 8, 17, 50 עד 52 ו־62 עד 67, שנקראו בספריית החוק של האתר, ומהדורות IEEE 485 ו־946 (2020), דרך תוצאות חיפוש. | תקנות האל־פסק לא חלות על יציאה בזרם ישר, אבל עשויות לחול כשמהפך מזין עומסי זרם חילופין; הארקת קוטב במתקן שחלקו מחוץ למבנה מותרת רק באישור מנהל ענייני החשמל (תקנה 7(ג)), וצריך לברר איך מיישמים את תקנות 7 ו־64 באתרי תקשורת ובפיקוד 24 וולט; התקנים לא נפתחו |
+| control-theory | דפי קורס של הטכניון, אוניברסיטת תל אביב ו־MIT, ותוכני העניינים של Nise ושל Åström ו־Murray, דרך תוצאות חיפוש. | הסילבוסים של אפקה ו־HIT לא נמצאו; הקורסים של השנה הנוכחית לא נבדקו; כדאי מרצה לבקרה שיקרא את המסלול; בכל מוסד המונחים שונים מעט, ובפעם הראשונה נציג את שניהם |
+| control-theory-advanced | דפי קורס של הטכניון (בקרה 2) ושל MIT 16.30, ותוכני העניינים של Khalil ושל Rawlings, ‏Mayne ו־Diehl, דרך תוצאות חיפוש. python-control ו־do-mpc נבדקו. | תכן H∞ דורש רכיב נוסף ל־python-control; הרצת הקוד בתוך הדפדפן לא נבדקה; את הספר של Rawlings מותר לקשר ולא להעתיק; כדאי מרצה לבקרה שיקרא את המסלול |
+| microgrid | חוק משק החשמל, שנקרא בנוסח מאוחד לא רשמי, תקנות הגנרטורים שבספריית החוק של האתר, ודפי הפתיחה של החלטת רשות החשמל 63704. | לא נמצאה החלטה של רשות החשמל על מיקרו־רשת או על פעולה מכוונת באי, וזה לא אומר שאין; הכמות הפטורה מרישיון באגירה לא אומתה; כדאי ייעוץ של עורך דין לאנרגיה לפני כתיבת מודול הרגולציה; חלק מתקני IEC ו־IEEE בתחום נמצאים בעדכון |
