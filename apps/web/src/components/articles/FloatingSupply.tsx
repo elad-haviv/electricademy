@@ -30,6 +30,38 @@ export function FloatingSupplyPath() {
   );
 }
 
+/** A real monitor, from Wikimedia Commons. The licence requires the credit and the link to stay with the picture. */
+export function InsulationMonitorPhoto() {
+  return (
+    <figure className="my-6 flex flex-col items-center gap-4 sm:flex-row">
+      <Image
+        src="/images/articles/insulation-monitor-hakel.webp"
+        alt="משגוח בידוד בלוח חשמל, ועליו נורה ירוקה דולקת. הכיתוב באנגלית: Insulation Monitoring Device, HIG99, Green on, IMD connected to the IT network."
+        width={330}
+        height={457}
+        className="!my-0 h-auto w-56 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700"
+      />
+      <figcaption>
+        <p>
+          <strong>משגוח בידוד בלוח.</strong> הנורה הירוקה אומרת, לפי הכיתוב שלידה, שהמשגוח מחובר לרשת הצפה. היא אינה אומרת
+          שמותר לגעת במופע.
+        </p>
+        <p className="text-sm">
+          צילום:{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:IMD_hakel.jpg">
+            <bdi>Mattesák, Wikimedia Commons</bdi>
+          </a>
+          , ברישיון{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+            <bdi>CC BY-SA 4.0</bdi>
+          </a>
+          . התמונה הוקטנה.
+        </p>
+      </figcaption>
+    </figure>
+  );
+}
+
 /** Current against capacitance, computed when the page is rendered. */
 export function FloatingSupplyTable() {
   return (
