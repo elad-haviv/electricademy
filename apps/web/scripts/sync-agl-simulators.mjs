@@ -33,6 +33,8 @@ const FIXES = [
   ["js/circuit.js", 'viewBox: "0 0 800 360", role: "img"', 'viewBox: "0 0 800 360", role: "group"', 1],
   ["js/vault.js", 'class="sld" role="img"', 'class="sld" role="group"', 1],
   ["js/vault.js", 'class="plan" role="img"', 'class="plan" role="group"', 1],
+  // the charts link to other lessons of the course, which are not on their page here
+  ["js/flows.js", "    return code ?", "    return false && code ?", 1],
   // tells host.js that the circuit is back in service
   ["js/faultgame.js", "  function finish() {\n    st.done = true;", '  function finish() {\n    st.done = true;\n    document.dispatchEvent(new CustomEvent("agl:done", { detail: { diff: st.diff } }));', 1],
 ];
@@ -46,7 +48,11 @@ const PROVE_DEAD = [
 const LOOP = ["The circuit is one loop: it leaves the constant current regulator (CCR), passes through every light base and returns to it.", "המעגל הוא לולאה אחת: היא יוצאת מווסת הזרם הקבוע (CCR), עוברת בכל בסיסי הפנסים וחוזרת אליו."];
 const LEVELS = { easy: "הרמה הקלה", medium: "הרמה הבינונית", hard: "הרמה הקשה" };
 
-/** lessons: the module and the number of the lesson in it. stubs: elements a script expects from lessons that are not here. */
+const CALC = ["H1", "H2", "H3", "H4"];
+const calculator = (code, sim) => ({ ...sim, lessons: [code], js: ["calc"], init: ["Calc"], behind: CALC.filter((c) => c !== code) });
+
+/** lessons: the module and the number of the lesson in it. stubs: elements a script expects from lessons that are not here.
+ * behind: lessons a script also fills in, kept on the page but hidden. */
 const SIMS = [
   { slug: "agl-map", name: ["Airfield lighting map", "מפת תאורת שדה תעופה"], lessons: ["B1"], js: ["airfield"], init: ["Airfield"],
     intro: ["CAT I and CAT II/III are approach categories: the higher the category, the lower the visibility a landing is allowed in, and the more lighting it needs. ALCMS is the lighting control and monitoring system.", "CAT I ו־CAT II/III הן קטגוריות של גישה לנחיתה: ככל שהקטגוריה גבוהה יותר, מותר לנחות בראות נמוכה יותר ונדרשת יותר תאורה. ALCMS היא מערכת השליטה והניטור של התאורה."] },
@@ -65,6 +71,12 @@ const SIMS = [
   { slug: "agl-find-open", name: ["Find the open circuit", "איתור נתק במעגל תאורה"], lessons: ["J4"], js: ["faultgame"], init: ["FaultGame"], safety: true, intro: LOOP },
   { slug: "agl-lighting-faults", name: ["Runway lighting faults", "איתור תקלות בתאורת מסלול"], lessons: ["J5"], js: ["faultgame"], init: ["FaultGame"], safety: true,
     intro: ["Each light is fed through an isolation transformer on one series loop. It is best to do the two simulators on finding a short and an open circuit first.", "כל פנס מוזן דרך שנאי בידוד בלולאה טורית אחת. מומלץ להתחיל בסימולטורים לאיתור קצר ולאיתור נתק."] },
+  { slug: "agl-fault-scenarios", name: ["Fault-finding scenarios", "תרחישי איתור תקלות"], lessons: ["J2"], behind: ["K1", "L1"], js: ["learn"], init: ["Learn"], safety: true, intro: LOOP },
+  { slug: "agl-fault-charts", name: ["Troubleshooting flowcharts", "תרשימי איתור תקלות"], lessons: ["M3"], js: ["flows"], init: ["Flows"], safety: true, intro: LOOP },
+  calculator("H1", { slug: "agl-ccr-sizing", name: ["CCR load and sizing", "חישוב עומס ובחירת וסת"], intro: ["Lamp load, transformer losses and cable losses of one series circuit, and the regulator that can feed it.", "עומס הנורות, הפסדי השנאים והפסדי הכבל במעגל טורי אחד, והווסת שיכול להזין אותו."] }),
+  calculator("H2", { slug: "agl-insulation-trend", name: ["Insulation resistance trend", "מגמת התנגדות בידוד"], intro: ["The readings of one circuit over time, on a logarithmic scale.", "הקריאות של מעגל אחד לאורך זמן, בסולם לוגריתמי."] }),
+  calculator("H3", { slug: "agl-loop-resistance", name: ["Loop resistance check", "בדיקת התנגדות הלולאה"], intro: ["Compares the measured resistance of the loop with the one its cable and transformers should give.", "השוואה בין ההתנגדות הנמדדת של הלולאה לזו שהכבל והשנאים שלה אמורים לתת."] }),
+  calculator("H4", { slug: "agl-curve-lights", name: ["Lights on a curve", "פנסים בעקומה"], intro: ["How many lights a taxiway curve needs, and where each one goes.", "כמה פנסים צריך בעקומה של מסלול הסעה, והיכן מניחים כל אחד."] }),
 ];
 const COMMON = ["data", "he", "he-static", "i18n"];
 
@@ -98,6 +110,8 @@ function lesson(code) {
 
 for (const sim of SIMS) {
   let body = sim.lessons.map(lesson).join("\n\n      ");
+  // the opening of the course's module is not about this page
+  body = body.replace(/<div class="module-head">[\s\S]*?<\/div>/, (head) => (sim.behind ? "" : head));
   // a lesson from the middle of a module starts at h3: say that it is the second level here
   if (!body.includes("<h2")) body = body.replaceAll("<h3>", '<h3 aria-level="2">').replaceAll("<h4>", '<h4 aria-level="3">');
   const scripts = [...(sim.d3 ? ["vendor/d3.min.js"] : []), ...[...COMMON, ...sim.js].map((j) => `js/${j}.js`)];
@@ -129,7 +143,7 @@ for (const sim of SIMS) {
       </div>
       <p class="sim-intro">${sim.intro[0]}</p>
 ${sim.safety ? `      <div class="callout danger"><span class="sign"><span class="mand">SAFETY</span></span><div><p>${PROVE_DEAD[0]}</p></div></div>\n` : ""}      ${body}
-${sim.stubs ? `      <div hidden>${sim.stubs.map((id) => (id === "vault-gen" ? `<input type="range" id="${id}" min="5" max="20" value="10">` : id === "vault-sim-table" ? `<table id="${id}"></table>` : `<div id="${id}"></div>`)).join("")}</div>\n` : ""}</main>
+${sim.stubs ? `      <div hidden>${sim.stubs.map((id) => (id === "vault-gen" ? `<input type="range" id="${id}" min="5" max="20" value="10">` : id === "vault-sim-table" ? `<table id="${id}"></table>` : `<div id="${id}"></div>`)).join("")}</div>\n` : ""}${sim.behind ? `      <div hidden>${sim.behind.map(lesson).join("\n")}</div>\n` : ""}</main>
 ${scripts.map((s) => `<script src="${stamped(s)}"></script>`).join("\n")}
 <script>AGL_HOST.start(${JSON.stringify(cfg).replaceAll("<", "\\u003c")});</script>
 </body>
