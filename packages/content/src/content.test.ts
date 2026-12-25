@@ -191,4 +191,11 @@ describe("regulation quotes", () => {
       }
     }
   });
+  it("every regulation quoted in an article appears word for word in the legislation library", () => {
+    for (const { slug } of listArticles()) {
+      for (const q of extractRegQuotes(getArticle(slug)!.body)) {
+        expect(legislationHasQuote(q.doc, q.quote), `${slug}: quote not found in ${q.doc}: ${q.quote.slice(0, 60)}`).toBe(true);
+      }
+    }
+  });
 });
