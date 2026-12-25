@@ -118,6 +118,9 @@ body:has([data-course-player]) > main {
 .prose-content h3:not(.lesson-widget *) {
   @apply mt-8 mb-2 text-xl font-semibold;
 }
+.prose-content h4:not(.lesson-widget *) {
+  @apply mt-6 mb-1 font-bold text-slate-900 dark:text-white;
+}
 .prose-content p:not(.lesson-widget *) {
   @apply my-4;
 }
