@@ -8,13 +8,13 @@ import type { LessonRef, Module } from "./catalog";
 /** [slug, title, what the lesson covers] */
 type Row = [slug: string, title: string, summary: string];
 
-const lessons = (...rows: Row[]): LessonRef[] => rows.map(([slug, title, summary]) => ({ slug, title, summary }));
+export const lessons = (...rows: Row[]): LessonRef[] => rows.map(([slug, title, summary]) => ({ slug, title, summary }));
 
 /** A chapter inside a long module: its first lesson carries the heading. */
 const chapter = (name: string, ...rows: Row[]): LessonRef[] =>
   lessons(...rows).map((l, i) => (i === 0 ? { ...l, chapter: name } : l));
 
-const module = (slug: string, title: string, description: string, list: LessonRef[]): Module => ({ slug, title, description, lessons: list });
+export const module = (slug: string, title: string, description: string, list: LessonRef[]): Module => ({ slug, title, description, lessons: list });
 
 /* ───────────── יסודות החשמל ───────────── */
 

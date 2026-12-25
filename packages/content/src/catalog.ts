@@ -5,6 +5,7 @@
  * A track is shown to everyone only with `public: true`; a new one starts without it.
  */
 import { ACADEMIC_MODULES, BAGRUT_MODULES, BASICS_MODULES, LICENSING_MODULES, PROFESSIONALS_MODULES, SHOCK_PROTECTION_MODULES, TECHNICIAN_MODULES } from "./syllabi";
+import { SPECIALIST_TRACKS } from "./specialistTracks";
 import { isPublic, type Publishable } from "./visibility";
 
 export type Tier = "free" | "pro";
@@ -339,6 +340,7 @@ export const TRACKS: Track[] = [
     tier: "pro",
     modules: PROFESSIONALS_MODULES,
   },
+  ...SPECIALIST_TRACKS,
 ];
 
 export function getTrack(slug: string): Track | undefined {
