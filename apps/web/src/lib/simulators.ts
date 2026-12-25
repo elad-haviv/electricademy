@@ -3,6 +3,7 @@ import { cache } from "react";
 import { asc, desc, eq } from "drizzle-orm";
 import { can, type Access } from "@electricademy/auth";
 import { getDb, simSessions, simulators } from "@electricademy/db";
+import { withSimEdits } from "./edits/catalog";
 import { canView, visibleTo } from "./visibility";
 
 export type SimulatorRow = typeof simulators.$inferSelect;
@@ -10,7 +11,7 @@ export type SimulatorRow = typeof simulators.$inferSelect;
 /** One simulator, or null when it does not exist or the person behind this request may not see it. */
 export const getSimulator = cache(async (slug: string): Promise<SimulatorRow | null> => {
   if (!/^[a-z0-9-]{1,64}$/.test(slug)) return null;
-  const [row] = await getDb().select().from(simulators).where(eq(simulators.slug, slug)).limit(1);
+  const [row] = await withSimEdits(await getDb().select().from(simulators).where(eq(simulators.slug, slug)).limit(1));
   return row && (await canView(row)) ? row : null;
 });
 
@@ -18,7 +19,7 @@ export const getSimulator = cache(async (slug: string): Promise<SimulatorRow | n
 export const listSimulators = cache(async () => visibleTo(await listAllSimulators()));
 
 /** Every registered simulator, public or not. Only for checks that carry no viewer; never for showing a list. */
-export const listAllSimulators = cache(() => getDb().select().from(simulators).orderBy(asc(simulators.sortOrder)));
+export const listAllSimulators = cache(async () => withSimEdits(await getDb().select().from(simulators).orderBy(asc(simulators.sortOrder))));
 
 /** One registered simulator, public or not. Only for checks that carry no viewer. */
 export async function getRegisteredSimulator(slug: string): Promise<SimulatorRow | null> {

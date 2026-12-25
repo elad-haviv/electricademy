@@ -20,7 +20,7 @@ Workspace packages ship TypeScript source. `apps/web` compiles them through `tra
 - The **catalog** (tracks, modules and lesson titles) is in `packages/content/src/catalog.ts`. It is versioned with the code, so slugs are type-checked and stable.
 - **Lesson bodies** are in `content/lessons/<track>/<module>/<lesson>.mdx`. A lesson listed in the catalog without a file is shown as "coming soon".
 - **Articles** are in `content/articles/<slug>.mdx`, with frontmatter `title`, `summary`, `date`, `author`, `category`, `public` and, for a picture on the card, `image` (a path under `public/`).
-- MDX is rendered with `next-mdx-remote/rsc`, plus `remark-math`, `rehype-katex` and `remark-gfm`. MDX components available in content: `<Callout type="tip|note|warning">`, `<MiniQuiz question choices answer explanation />` and `<VoltageDropDemo />`.
+- MDX is rendered with `@mdx-js/mdx` (`components/Mdx.tsx`), plus `remark-math`, `rehype-katex` and `remark-gfm`. MDX components available in content: `<Callout type="tip|note|warning">`, `<MiniQuiz question choices answer explanation />` and `<VoltageDropDemo />`. Attributes must be literals: import, export and any other expression in a text are refused.
 - The content is trusted (it comes from the repo), so JSX expressions are allowed (`blockJS: false`). Dangerous JS is still blocked. **Never render user-generated content through MDX.**
 - Later, if non-developers need to author content, move the catalog and lessons to the DB or a headless CMS, keeping the same slugs.
 
@@ -39,7 +39,22 @@ Every track, course, article and simulator carries a flag. **Only an explicit `p
 - **The check:** `lib/visibility.ts` (`visibleTo` for lists, `canView` for one item, `canViewLesson` for a lesson path). `getSimulator` and `listSimulators` (`lib/simulators.ts`) already include it, so the simulator pages, `/cookies`, the dashboard, the session token and the progress events cannot disagree. A new page that shows a track, a course or an article must go through it, in `generateMetadata` too: the title gives a hidden course away. `getCourseAccess(course)` already includes it.
 - **The mark:** `<HiddenBadge item={…} />`, which renders nothing for public content.
 - **Admins** are accounts with `role = 'admin'` in the user table: `node db/access.mjs admin <email>`, back with `member <email>` (see "Payments" for how to run it). The role is about seeing; what needs Pro still needs Pro.
-- **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The short introductions of the final-project units (`lib/finalProjectUnits.ts`) are part of the page's JavaScript, held back or not. `/my-project` stays open if that track is hidden, so learners keep their own work. What a hidden simulator stores (`lib/consent/registry.ts`) is part of the page's JavaScript too. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
+- **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The short introductions of the final-project units (`lib/finalProjectUnits.ts`) are part of the page's JavaScript, held back or not. `/my-project` stays open if that track is hidden, so learners keep their own work. What a hidden simulator stores (`lib/consent/registry.ts`) is part of the page's JavaScript too. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` leaves out a track that the visitor may not see.
+
+The flags in the code are the starting point. What the owner publishes or hides from the site is kept in the database and wins over them (next section).
+
+### Editing from the site
+An admin changes names, summaries, order, publicity and the texts of lessons and articles from inside the site, with no deploy. The tools show only to accounts with `role = 'admin'`, in edit mode ("ניהול" in the header); the management centre is at `/admin` (404 for anyone else).
+
+- **The repository stays the base.** Each change is a row in `content_edit`, keyed `<kind>:<id>#<field>` (`lib/edits/keys.ts`), with the repository's version at the time (`base`). `lib/edits/resolve.ts` puts it over the current version. If the repository has changed since, the owner's version stays and `/admin` asks them to choose; for publicity, whichever of the two hides wins. Texts (`#body`) are merged block by block, and only a block that both changed waits.
+- **Read content through `lib/edits/catalog.ts`**, never from `@electricademy/content`, in pages and components. An ESLint rule checks it.
+- **Without the database** the site uses the last edits it has read. A server that never read any treats everything as not public.
+- **Drafts** are read only by the editor and `/admin`.
+- **The visual editor** (Tiptap, `components/manage/BodyEditor.tsx`) sends a document and never MDX. `lib/edits/mdx.ts` builds the MDX on the server from a closed list of nodes. Components and formulas travel as references to the source already in the text, so they can be moved or deleted and not changed; a block nobody touched keeps its source to the letter. A test does the round trip on every lesson and article.
+- **Every action** in `lib/edits/actions.ts` checks `canManage()` by itself, and refuses a save from an outdated copy. Each change has a row in `content_revision`, which `/admin/history` can undo.
+- **Visitor view** (`manage-view` cookie) shows an admin the site as a signed-out, free or Pro visitor. It only takes away: use `canManage()` for who may change things and `seesHidden()` for what is shown.
+- **Media library:** files are in `media_file`, in the database, so one backup holds everything. Pictures are made smaller in the browser; the server reads the type from the bytes (webp, png, jpeg, pdf, mp4). `/media/<id>` is open to anyone who has the address. A file that a page holds cannot be deleted.
+- **Notes for Claude** are in `content_request`. `CONTENT_PULL_TOKEN=... pnpm content:pull` brings the published edits and the open notes into `.content-pull/`, which git ignores. Run it before changing content.
 
 ### Categories
 Tracks and articles are divided into categories, each item in one. An admin edits the division at `/admin/categories` (404 for anyone else): names, order, which item is where, and which tracks are on the home page. It is saved in the `category_layout` table and needs no deploy.
@@ -52,6 +67,7 @@ Tracks and articles are divided into categories, each item in one. An admin edit
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).
 
 - **Auth.js tables:** `user` (with `role`, `level`, `xp`), `account`, `session`, `verificationToken`.
+- **Editing from the site:** `content_edit`, `content_revision`, `content_request`, `media_file`.
 - **Learning:** `lesson_progress` (keyed by lesson path), `course_progress` (one row per user and course app, see "Courses"), `question` (tagged by topic, level, source and difficulty), `quiz_attempt`.
 - **Community:** `thread` (optionally linked to a lesson), `post`, `vote`, `report`.
 - **Commerce:** `subscription`, `entitlement`, `product`, `waitlist`.

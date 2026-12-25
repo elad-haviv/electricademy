@@ -3,7 +3,8 @@ import { can } from "@electricademy/auth";
 import type { Publishable } from "@electricademy/content";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { canView } from "@/lib/visibility";
-import { COURSE_FEATURE, COURSES } from ".";
+import { COURSE_FEATURE } from ".";
+import { getCourse } from "@/lib/edits/catalog";
 
 export type CourseAccess =
   | { status: "ok"; user: { id: string; name: string | null; email: string | null } }
@@ -25,4 +26,4 @@ export async function getCourseAccess(course: Publishable): Promise<CourseAccess
   return can(await getCurrentAccess(), COURSE_FEATURE) ? { status: "ok", user } : { status: "locked", user };
 }
 
-export const findCourse = (slug: string) => COURSES.find((c) => c.slug === slug) ?? null;
+export const findCourse = getCourse;

@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { buttonClass } from "@electricademy/ui";
-import { auth } from "@/auth";
 import { signOutAction } from "@/lib/actions";
+import { canManage, getSessionUser, getViewMode, isEditing } from "@/lib/session";
+import { countAttention } from "@/lib/edits/info";
+import { ManageMenu } from "./manage/ManageBar";
 import { NAV_ITEMS } from "./nav";
 import { Logo } from "./Logo";
 
 export async function SiteHeader() {
-  const session = await auth().catch(() => null);
+  const user = await getSessionUser().catch(() => null);
+  const manages = (await canManage()) && !(await getViewMode());
   return (
     <header data-site-chrome className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 lg:gap-6">
@@ -27,14 +30,18 @@ export async function SiteHeader() {
           </Link>
         </nav>
         <div className="ms-auto flex items-center gap-2">
-          {session?.user ? (
+          {user ? (
             <>
-              <Link href="/dashboard" className={buttonClass("secondary")}>
+              <Link href="/dashboard" className={buttonClass("secondary", "whitespace-nowrap")}>
                 האזור שלי
               </Link>
-              <form action={signOutAction} className="hidden sm:block">
-                <button className={buttonClass("ghost")}>יציאה</button>
-              </form>
+              {manages ? (
+                <ManageMenu editing={await isEditing()} attention={await countAttention()} />
+              ) : (
+                <form action={signOutAction} className="hidden sm:block">
+                  <button className={buttonClass("ghost")}>יציאה</button>
+                </form>
+              )}
             </>
           ) : (
             <>

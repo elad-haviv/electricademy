@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/heebo";
 import "@fontsource-variable/jetbrains-mono";
@@ -6,6 +7,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ManageLayer } from "@/components/manage/ManageLayer";
 import { ConsentManager } from "@/components/consent/ConsentManager";
 
 export const metadata: Metadata = {
@@ -44,6 +46,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
         <SiteFooter />
         <BottomNav />
+        <Suspense>
+          <ManageLayer />
+        </Suspense>
       </body>
     </html>
   );

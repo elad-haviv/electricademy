@@ -1,12 +1,15 @@
 import { Children, type ComponentProps, type ReactNode } from "react";
-import { MDXRemote } from "next-mdx-remote/rsc";
+import * as jsxRuntime from "react/jsx-runtime";
+import { evaluate } from "@mdx-js/mdx";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { Callout } from "@electricademy/ui";
 import { BackupEnergyExample, BackupTimeline, UpsTopologies } from "./articles/BackupPower";
 import { AGL_COMPONENTS } from "./airfield";
+import { remarkNoCode } from "@/lib/edits/mdx";
 import { LessonSim } from "./LessonSim";
+import { Media } from "./Media";
 import { MiniQuiz } from "./MiniQuiz";
 import { FloatingSupplyPath, FloatingSupplyTable, InsulationMonitorPhoto } from "./articles/FloatingSupply";
 import { VoltageDropCalculator } from "./calculators/VoltageDropCalculator";
@@ -41,6 +44,8 @@ const components = {
   MiniQuiz,
   VoltageDropDemo: () => <VoltageDropCalculator compact />,
   LessonSim,
+  // Pictures, films and files the owner added from the media library
+  Media,
   // The airfield-lighting tracks
   ...AGL_COMPONENTS,
   // Articles
@@ -90,19 +95,39 @@ const components = {
   TouchVoltage,
 };
 
-/** Renders trusted MDX from the /content directory (not user input). */
-export function Mdx({ source }: { source: string }) {
+type Content = Awaited<ReturnType<typeof evaluate>>["default"];
+
+/** Compiled texts, by their source: a lesson is compiled once and not on every visit. */
+const compiled = new Map<string, Promise<Content>>();
+const MAX_COMPILED = 300;
+
+function compile(source: string): Promise<Content> {
+  const known = compiled.get(source);
+  if (known) return known;
+  if (compiled.size >= MAX_COMPILED) compiled.delete(compiled.keys().next().value!);
+  const made = evaluate(source, {
+    ...jsxRuntime,
+    // Components and literal values such as choices={[...]} only; anything that would run as code is refused.
+    remarkPlugins: [remarkMath, remarkGfm, remarkNoCode],
+    rehypePlugins: [rehypeKatex],
+  }).then((m) => m.default);
+  compiled.set(source, made);
+  made.catch(() => compiled.delete(source));
+  return made;
+}
+
+/** Renders a text of a lesson or an article: from /content, or as the owner edited it (lib/edits). */
+export async function Mdx({ source }: { source: string }) {
+  const Body = await compile(source);
   return (
     <div className="prose-content">
-      <MDXRemote
-        source={source}
-        components={components}
-        options={{
-          // Content is trusted (from the repo). Allow JSX expressions such as choices={[...]},
-          // while next-mdx-remote still blocks dangerous JS (eval, require, etc.).
-          blockJS: false,
-          mdxOptions: { remarkPlugins: [remarkMath, remarkGfm], rehypePlugins: [rehypeKatex] } }}
-      />
+      <Body components={components} />
     </div>
   );
+}
+
+/** One component or formula of a text, for the visual editor, which shows it as it looks and does not edit it. */
+export async function MdxPiece({ source, inline }: { source: string; inline: boolean }) {
+  const Body = await compile(source);
+  return <Body components={inline ? { ...components, p: ({ children }: ComponentProps<"p">) => <>{children}</> } : components} />;
 }

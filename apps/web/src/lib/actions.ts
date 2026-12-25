@@ -10,7 +10,7 @@ import { can, stubPaymentProvider } from "@electricademy/auth";
 import { getDb, lessonProgress, posts, threads, users, waitlist } from "@electricademy/db";
 import { signIn, signOut } from "@/auth";
 import { COMMUNITY_TAGS } from "./labels";
-import { getCurrentAccess, getSessionUser } from "./session";
+import { canManage, getCurrentAccess, getSessionUser, getViewMode } from "./session";
 import { canViewLesson } from "./visibility";
 
 const LESSON_XP = 10;
@@ -18,6 +18,8 @@ const LESSON_XP = 10;
 export async function toggleLessonComplete(lessonPath: string, completed: boolean) {
   const user = await getSessionUser();
   if (!user) redirect(`/login?callbackUrl=/tracks/${lessonPath}`);
+  // "visitor view" only shows the site
+  if (await getViewMode()) return;
   if (!(await canViewLesson(lessonPath))) throw new Error("Unknown lesson");
   const db = getDb();
   if (completed) {
@@ -54,6 +56,7 @@ const threadSchema = z.object({
 export async function createThread(_: FormState, formData: FormData): Promise<FormState> {
   const user = await getSessionUser();
   if (!user) redirect("/login?callbackUrl=/community/new");
+  if (await getViewMode()) return { error: "בתצוגת מבקר שום דבר לא נשמר" };
   if (!can(await getCurrentAccess(), "community.post")) return { error: "אין הרשאה לפרסם" };
 
   const parsed = threadSchema.safeParse({
@@ -82,14 +85,15 @@ export async function createPost(_: FormState, formData: FormData): Promise<Form
   const user = await getSessionUser();
   const threadId = formData.get("threadId");
   if (!user) redirect(`/login?callbackUrl=/community/${threadId}`);
+  if (await getViewMode()) return { error: "בתצוגת מבקר שום דבר לא נשמר" };
   if (!can(await getCurrentAccess(), "community.post")) return { error: "אין הרשאה לפרסם" };
 
   const parsed = postSchema.safeParse({ threadId, body: formData.get("body") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "קלט לא תקין" };
 
   const db = getDb();
-  const [exists] = await db.select({ id: threads.id }).from(threads).where(eq(threads.id, parsed.data.threadId)).limit(1);
-  if (!exists) return { error: "הדיון לא נמצא" };
+  const [thread] = await db.select({ hiddenAt: threads.hiddenAt }).from(threads).where(eq(threads.id, parsed.data.threadId)).limit(1);
+  if (!thread || (thread.hiddenAt && !(await canManage()))) return { error: "הדיון לא נמצא" };
 
   await db.insert(posts).values({ ...parsed.data, authorId: user.id });
   revalidatePath(`/community/${parsed.data.threadId}`);

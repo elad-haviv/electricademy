@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { CourseProgressConsent } from "@/components/courses/CourseProgressConsent";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { ItemTools } from "@/components/manage/ItemTools";
 import { PageBanner } from "@/components/PageBanner";
 import { Paywall } from "@/components/Paywall";
 import type { Course } from "@/lib/courses";
@@ -37,6 +38,7 @@ export async function CourseLanding({ course, examNote, children }: { course: Co
           <div className="flex gap-2">
             <Badge tone="pro">Pro</Badge>
             <HiddenBadge item={course} />
+            <ItemTools kind="course" id={course.slug} title={course.title} />
           </div>
         }
       >

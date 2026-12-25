@@ -129,6 +129,22 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
   },
   {
+    name: "manage-edit, manage-view",
+    kind: "cookie",
+    category: "necessary",
+    party: "first",
+    purpose: "למנהלי האתר בלבד: זוכרות אם מצב העריכה או תצוגת המבקר פעילים.",
+    duration: "עד סגירת הדפדפן, או עד היציאה מהמצב",
+  },
+  {
+    name: "manage-draft",
+    kind: "localStorage",
+    category: "necessary",
+    party: "first",
+    purpose: "למנהלי האתר בלבד: שומרת טקסט שנערך ועוד לא נשמר באתר, כדי שלא יאבד.",
+    duration: "עד השמירה באתר, או עד מחיקת השינויים",
+  },
+  {
     name: "mnt.v1",
     kind: "localStorage",
     category: "functional",

@@ -18,7 +18,7 @@ export function getDb(): Database {
   if (globalForDb.__electricademyDb) return globalForDb.__electricademyDb;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  const client = postgres(url, { max: 10 });
+  const client = postgres(url, { max: 10, connect_timeout: 5 });
   const db = drizzle(client, { schema });
   globalForDb.__electricademyDb = db;
   return db;

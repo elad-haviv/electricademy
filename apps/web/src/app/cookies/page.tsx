@@ -11,7 +11,7 @@ import {
   type StorageKind,
 } from "@/lib/consent/registry";
 import { CONSENT_MAX_AGE_DAYS, POLICY_VERSION } from "@/lib/consent/state";
-import { LEGAL } from "@/lib/legal";
+import { getLegal } from "@/lib/legal";
 import { listSimulators } from "@/lib/simulators";
 
 // Which simulators are listed depends on the database and on who is asking.
@@ -41,6 +41,7 @@ const policyDate = new Date(POLICY_VERSION).toLocaleDateString("he-IL", { day: "
 const months = Math.round(CONSENT_MAX_AGE_DAYS / 30.4);
 
 export default async function CookiesPage() {
+  const legal = await getLegal();
   // the policy must stay readable when the database is down
   const sims = await listSimulators().catch((error: unknown) => {
     console.error("[cookies] could not list the simulators", error);
@@ -151,7 +152,7 @@ export default async function CookiesPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-bold">יצירת קשר</h2>
         <p>
-          שאלות על המדיניות: {LEGAL.controllerName}, <bdi>{LEGAL.privacyEmail}</bdi>. פרטים נוספים על המידע שאנחנו מעבדים ועל הזכויות שלכם ב
+          שאלות על המדיניות: {legal.controllerName}, <bdi>{legal.privacyEmail}</bdi>. פרטים נוספים על המידע שאנחנו מעבדים ועל הזכויות שלכם ב
           <Link href="/privacy" className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300">
             מדיניות הפרטיות
           </Link>

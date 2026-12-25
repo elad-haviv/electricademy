@@ -1,6 +1,6 @@
 /**
  * THE one place for facts about the site's owner that legal pages need: /accessibility, /privacy and /cookies.
- * The owner fills these in once, here. Every value in [square brackets] is a placeholder and shows highlighted on the
+ * These are the starting values: the owner fills them in at /admin/site, and that wins (read them with getLegal in ./legal). Every value in [square brackets] is a placeholder and shows highlighted on the
  * page until it is replaced. Never invent them. See docs/ARCHITECTURE.md → Accessibility / Cookies and consent.
  */
 export const SITE_OWNER = {

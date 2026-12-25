@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, eq, inArray } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { FINAL_PROJECT_TRACK, getLesson, getModule, getTrack, isLessonPublic, lessonNeighbours, lessonPath, requiredFeature, type LessonPlace, type LessonRef } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK, isLessonPublic, lessonNeighbours, lessonPath, requiredFeature, type LessonPlace, type LessonRef } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx } from "@/components/Mdx";
+import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
+import { PageTools } from "@/components/manage/PageTools";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
 import { CompleteAndNextButton, LessonCompleteButton } from "@/components/forms";
@@ -18,7 +20,8 @@ import { LessonLead, UnitIntro } from "@/components/final-project/UnitIntro";
 import { unitSheets } from "@/lib/sheetDefs";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
-import { canView, isAdmin } from "@/lib/visibility";
+import { getLesson, getModule, getTrack } from "@/lib/edits/catalog";
+import { canView, seesHidden } from "@/lib/visibility";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
@@ -38,33 +41,33 @@ type Params = Promise<{ track: string; module: string; lesson: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const p = await params;
-  const made = getTrack(p.track);
+  const made = await getTrack(p.track);
   if (made?.course) return (await canView(made)) ? { title: courseLessonTitle(made, p.module, p.lesson) ?? undefined, description: made.description } : {};
-  const found = getModule(p.track, p.module);
+  const found = await getModule(p.track, p.module);
   const ref = found?.module.lessons.find((l) => l.slug === p.lesson);
-  if (!found || !ref || !(isLessonPublic(found.track, found.module, ref) || (await isAdmin()))) return {};
-  const lesson = getLesson(p.track, p.module, p.lesson);
+  if (!found || !ref || !(isLessonPublic(found.track, found.module, ref) || (await seesHidden()))) return {};
+  const lesson = await getLesson(p.track, p.module, p.lesson);
   return { title: lesson?.frontmatter.title, description: lesson?.frontmatter.summary };
 }
 
-export default async function LessonPage({ params, searchParams }: { params: Params; searchParams: Promise<{ screen?: string | string[] }> }) {
+export default async function LessonPage({ params, searchParams }: { params: Params; searchParams: Promise<{ screen?: string | string[]; edit?: string }> }) {
   const p = await params;
-  const made = getTrack(p.track);
+  const made = await getTrack(p.track);
   if (made?.course) {
     const screen = Number((await searchParams).screen);
     return <CourseTrackLesson track={made} place={{ module: p.module, lesson: p.lesson, screen: Number.isInteger(screen) && screen > 0 && screen < 100 ? screen : undefined }} />;
   }
-  const found = getModule(p.track, p.module);
+  const found = await getModule(p.track, p.module);
   const ref = found?.module.lessons.find((l) => l.slug === p.lesson);
   if (!found || !ref || !(await canView(found.track))) notFound();
   const { track, module } = found;
 
-  const [user, access, admin] = await Promise.all([getSessionUser(), getCurrentAccess(), isAdmin()]);
+  const [user, access, admin] = await Promise.all([getSessionUser(), getCurrentAccess(), seesHidden()]);
   const feature = requiredFeature(track, module);
   const allowed = can(access, feature);
   // To visitors a lesson that is held back is one that is not written yet.
-  const readLesson = (l: LessonRef) => (admin || isLessonPublic(track, module, l) ? getLesson(track.slug, module.slug, l.slug) : null);
-  const lesson = readLesson(ref);
+  const readLesson = async (l: LessonRef) => (admin || isLessonPublic(track, module, l) ? getLesson(track.slug, module.slug, l.slug) : null);
+  const lesson = await readLesson(ref);
   const path = lessonPath(track.slug, module.slug, ref.slug);
 
   const idx = module.lessons.findIndex((l) => l.slug === ref.slug);
@@ -83,17 +86,19 @@ export default async function LessonPage({ params, searchParams }: { params: Par
       : [],
   );
   const completed = finished.has(path);
+  // the visual editor, in place of the text
+  const editor = Boolean(lesson && allowed && (await searchParams).edit === "1" && (await seesHidden()));
 
   const inCourse = isCourse && user && allowed && lesson;
   const lessons = inCourse
-    ? module.lessons.map((l) => ({
+    ? await Promise.all(module.lessons.map(async (l) => ({
         slug: l.slug,
         title: l.title,
         href: `/tracks/${lessonPath(track.slug, module.slug, l.slug)}`,
-        minutes: readLesson(l)?.frontmatter.minutes ?? null,
+        minutes: (await readLesson(l))?.frontmatter.minutes ?? null,
         done: finished.has(lessonPath(track.slug, module.slug, l.slug)),
         here: l.slug === ref.slug,
-      }))
+      })))
     : [];
   // While a unit is being written its introduction opens the first lesson that exists.
   const opensUnit = lessons.find((l) => l.minutes !== null)?.here;
@@ -137,6 +142,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
         </div>
       )}
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{lesson?.frontmatter.title ?? ref.title}</h1>
+      <PageTools kind="lesson" id={path} title={ref.title} editor={editor} />
       {lesson && (
         <p className="mt-2 text-slate-600 dark:text-slate-400">
           {lesson.frontmatter.summary} · {lesson.frontmatter.minutes} דק׳{isCourse ? "" : " קריאה"}
@@ -169,13 +175,13 @@ export default async function LessonPage({ params, searchParams }: { params: Par
           <p className="rounded-xl bg-slate-100 p-6 text-center dark:bg-slate-900">השיעור בהכנה. בקרוב!</p>
         ) : (
           <>
-            <Mdx source={lesson.body} />
+            {editor ? <BodyEditorPage kind="lesson" id={path} /> : <Mdx source={lesson.body} />}
             <ProductBanner slugs={lesson.frontmatter.promote ?? []} />
           </>
         )}
       </div>
 
-      {allowed && (
+      {allowed && !editor && (
         <LessonFooter
           path={path}
           written={Boolean(lesson)}
@@ -192,8 +198,8 @@ export default async function LessonPage({ params, searchParams }: { params: Par
   );
   if (!inCourse) return <article className="mx-auto max-w-3xl">{content}</article>;
 
-  const editor = unitEditor(module.slug);
-  const onPage = editor ? lesson.body.includes(editor.component) : false;
+  const sheet = unitEditor(module.slug);
+  const onPage = sheet ? lesson.body.includes(sheet.component) : false;
   const place: ShellPlace = {
     trackHref: `/tracks/${track.slug}`,
     unit: module.slug,
@@ -201,7 +207,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
     unitTitle: module.title,
     lesson: idx + 1,
     lessons: module.lessons.length,
-    editor: editor ? { onPage, href: onPage ? editor.anchor : `/tracks/${lessonPath(track.slug, module.slug, editor.lesson)}`, label: editor.label } : null,
+    editor: sheet ? { onPage, href: onPage ? sheet.anchor : `/tracks/${lessonPath(track.slug, module.slug, sheet.lesson)}`, label: sheet.label } : null,
   };
   return (
     <ProjectProvider user={user.id} initial={await readProjectFile(user.id)}>

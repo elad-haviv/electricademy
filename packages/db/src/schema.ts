@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   integer,
   jsonb,
   pgEnum,
@@ -11,6 +12,11 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (value) => Buffer.from(value),
+});
 
 /* ───────────── Users & Auth.js ───────────── */
 
@@ -138,6 +144,8 @@ export const threads = pgTable(
     /** Optional link to the lesson the discussion is about. */
     lessonPath: text("lesson_path"),
     acceptedPostId: integer("accepted_post_id"),
+    /** Hidden by an admin: nobody else sees it. */
+    hiddenAt: timestamp("hidden_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("thread_tag_idx").on(t.tag), index("thread_created_idx").on(t.createdAt)],
@@ -150,6 +158,8 @@ export const posts = pgTable(
     threadId: integer("thread_id").notNull().references(() => threads.id, { onDelete: "cascade" }),
     authorId: text("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
+    /** Hidden by an admin: nobody else sees it. */
+    hiddenAt: timestamp("hidden_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("post_thread_idx").on(t.threadId)],
@@ -372,3 +382,78 @@ export const categoryLayouts = pgTable("category_layout", {
   revision: integer("revision").notNull().default(1),
   updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
 });
+
+/* ───────────── Editing from inside the site (docs/ARCHITECTURE.md, "Editing from the site") ───────────── */
+
+/**
+ * What the owner changed from inside the site, over what the repository says. One row per field, e.g.
+ * "lesson:basics/circuits/ohms-law#title". The keys and the shape of the values are owned by the web app
+ * (apps/web/src/lib/edits). The repository is never written to: deleting a row brings its version back.
+ */
+export const contentEdits = pgTable("content_edit", {
+  key: text("key").primaryKey(),
+  /** What visitors get. null = nothing is published for this field, only a draft. */
+  value: jsonb("value").$type<unknown>(),
+  /** The repository's version when `value` was saved. A repository that has moved on since then is a conflict. */
+  base: jsonb("base").$type<unknown>(),
+  /** Saved, and not on the site yet. Only the owner sees it. */
+  draft: jsonb("draft").$type<unknown>(),
+  draftBase: jsonb("draft_base").$type<unknown>(),
+  /** Bumped on every save; a save from an outdated copy (phone vs. computer) is refused. */
+  revision: integer("revision").notNull().default(1),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+/** Every change made from the site, for the history page and for undo. Rows are only added. */
+export const contentRevisions = pgTable(
+  "content_revision",
+  {
+    id: serial("id").primaryKey(),
+    key: text("key").notNull(),
+    /** "publish" | "draft" | "discard" | "reset" */
+    action: text("action").notNull(),
+    /** The published value before and after; for a draft, the draft. null = the repository's version. */
+    before: jsonb("before").$type<unknown>(),
+    after: jsonb("after").$type<unknown>(),
+    /** The repository's version that went with `before`, so that undo meets later changes there like any edit. */
+    beforeBase: jsonb("before_base").$type<unknown>(),
+    actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("content_revision_key_idx").on(t.key), index("content_revision_created_idx").on(t.createdAt)],
+);
+
+export const contentRequestStatusEnum = pgEnum("content_request_status", ["open", "in_progress", "waiting", "closed"]);
+
+/** Notes the owner leaves for Claude on a page or on a locked block. Read with `pnpm content:pull`. */
+export const contentRequests = pgTable("content_request", {
+  id: serial("id").primaryKey(),
+  /** Address of the page the note was written on. */
+  path: text("path").notNull(),
+  /** The text the note is about, when it is about one block. */
+  excerpt: text("excerpt"),
+  note: text("note").notNull(),
+  status: contentRequestStatusEnum("status").notNull().default("open"),
+  /** What was done, or the address of the pull request. */
+  answer: text("answer"),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+/** The media library. The files are in the database, so one backup holds the texts and their pictures. */
+export const mediaFiles = pgTable(
+  "media_file",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    name: text("name").notNull(),
+    /** Default description for new insertions; for a picture, its alt text. */
+    alt: text("alt").notNull().default(""),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    bytes: bytea("bytes").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("media_file_created_idx").on(t.createdAt)],
+);

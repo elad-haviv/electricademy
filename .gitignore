@@ -11,3 +11,6 @@ dist
 
 # Temporary git worktrees used by Claude Code agents
 .claude/worktrees/
+
+# What the owner changed on the site (pnpm content:pull). The repository is public: never commit it.
+.content-pull/

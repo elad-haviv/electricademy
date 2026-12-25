@@ -90,6 +90,7 @@ function Banner({ onDecided }: { onDecided: (msg: string) => void }) {
       ref={ref}
       aria-labelledby="consent-title"
       aria-describedby="consent-desc"
+      data-consent-banner
       className={cn(
         "fixed inset-x-2 z-40 mx-auto max-w-4xl rounded-2xl bg-white p-3.5 shadow-2xl ring-1 ring-slate-300 sm:p-4",
         "dark:bg-slate-900 dark:ring-slate-600",

@@ -12,12 +12,28 @@ const RUN = /[A-Za-z0-9ΔφηγΣΩµ√](?:(?:[A-Za-z0-9ΔφηγΣΩµ√'·×=
 export function splitMixed(text: string): { text: string; ltr: boolean }[] {
   const out: { text: string; ltr: boolean }[] = [];
   let last = 0;
-  for (const m of text.matchAll(RUN)) {
-    const start = m.index;
+  RUN.lastIndex = 0;
+  for (let m = RUN.exec(text); m; m = RUN.exec(text)) {
+    const cut = balancedEnd(m[0]);
+    // "(1.2 + 3) / 2" is one calculation, and its first bracket belongs to it
+    const whole = /^\) *[·×=/+≤≥≈-]/.test(m[0].slice(cut).trimStart()) && text[m.index - 1] === "(";
+    const start = whole ? m.index - 1 : m.index;
+    const run = whole ? `(${m[0]}` : m[0].slice(0, cut);
     if (start > last) out.push({ text: text.slice(last, start), ltr: false });
-    out.push({ text: m[0], ltr: true });
-    last = start + m[0].length;
+    out.push({ text: run, ltr: true });
+    last = start + run.length;
+    RUN.lastIndex = last;
   }
   if (last < text.length) out.push({ text: text.slice(last), ltr: false });
   return out;
+}
+
+/** Where a run meets a bracket that the Hebrew around it opened, as in "מתח (V)": the bracket stays with its pair. */
+function balancedEnd(run: string): number {
+  let open = 0;
+  for (let i = 0; i < run.length; i++) {
+    if (run[i] === "(") open++;
+    else if (run[i] === ")" && --open < 0) return run.slice(0, i).trimEnd().length;
+  }
+  return run.length;
 }

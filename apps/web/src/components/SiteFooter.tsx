@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { BrandEmblem } from "./home/EngineeringIcons";
+import { getTracks } from "@/lib/edits/catalog";
+import { canView } from "@/lib/visibility";
 import { LegalLinks } from "./consent/LegalLinks";
 
 const COLUMNS = [
@@ -36,7 +38,9 @@ const COLUMNS = [
 ];
 
 /** On phones the full footer gives way to the tab bar, so a slim row keeps the legal links (accessibility statement, privacy, cookies) on every page. */
-export function SiteFooter() {
+export async function SiteFooter() {
+  const hidden = new Set<string>();
+  for (const t of await getTracks()) if (!(await canView(t))) hidden.add(`/tracks/${t.slug}`);
   return (
     <footer data-site-chrome className="on-dark border-t border-slate-800 bg-slate-900 text-slate-300 md:pt-14 md:pb-10">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-xs md:hidden">
@@ -61,7 +65,7 @@ export function SiteFooter() {
             <nav key={col.title} aria-label={col.title}>
               <h2 className="mb-3 text-xs font-extrabold tracking-wider text-white">{col.title}</h2>
               <ul className="space-y-2 text-xs font-semibold text-slate-400">
-                {col.links.map((l) => (
+                {col.links.filter((l) => !hidden.has(l.href)).map((l) => (
                   <li key={l.href}>
                     <Link href={l.href} className="hover:text-spark-400 hover:underline">
                       {l.label}

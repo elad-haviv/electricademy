@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
 import { getDb, posts, threads, users } from "@electricademy/db";
 import { COMMUNITY_TAGS, formatDate } from "@/lib/labels";
+import { seesHidden } from "@/lib/visibility";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export const metadata: Metadata = { title: "קהילה" };
 export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
   const { tag } = await searchParams;
   const activeTag = tag && tag in COMMUNITY_TAGS ? tag : undefined;
+  const all = await seesHidden();
   const db = getDb();
   const rows = await db
     .select({
@@ -21,12 +23,13 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
       title: threads.title,
       tag: threads.tag,
       createdAt: threads.createdAt,
+      hiddenAt: threads.hiddenAt,
       author: users.name,
-      replies: sql<number>`(select count(*)::int from ${posts} where ${posts.threadId} = ${threads.id})`,
+      replies: sql<number>`(select count(*)::int from ${posts} where ${posts.threadId} = ${threads.id} and ${posts.hiddenAt} is null)`,
     })
     .from(threads)
     .innerJoin(users, eq(users.id, threads.authorId))
-    .where(activeTag ? eq(threads.tag, activeTag) : undefined)
+    .where(and(activeTag ? eq(threads.tag, activeTag) : undefined, all ? undefined : isNull(threads.hiddenAt)))
     .orderBy(desc(threads.createdAt))
     .limit(50);
 
@@ -60,6 +63,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
                   <p className="font-semibold">{t.title}</p>
                   <p className="mt-1 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <Badge>{COMMUNITY_TAGS[t.tag] ?? t.tag}</Badge>
+                    {t.hiddenAt && <Badge>מוסתר</Badge>}
                     {t.author ?? "משתמש"} · {formatDate(t.createdAt)}
                   </p>
                 </div>

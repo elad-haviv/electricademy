@@ -1,13 +1,14 @@
-import { isPublic, listArticles } from "@electricademy/content";
+import { isPublic } from "@electricademy/content";
+import { listArticles } from "@/lib/edits/catalog";
 
 function escapeXml(s: string): string {
   return s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]!);
 }
 
-export function GET(request: Request) {
+export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
   // the feed is the same for everyone, so it never holds an article that is not public yet
-  const items = listArticles()
+  const items = (await listArticles())
     .filter(isPublic)
     .map(
       (a) => `<item><title>${escapeXml(a.title)}</title><link>${origin}/articles/${a.slug}</link><guid>${origin}/articles/${a.slug}</guid><pubDate>${new Date(a.date).toUTCString()}</pubDate><description>${escapeXml(a.summary)}</description></item>`,

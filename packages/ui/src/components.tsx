@@ -80,7 +80,7 @@ export function Callout({ type = "note", children }: { type?: CalloutType; child
 }
 
 /** A section title; `level={1}` when it is the page's main heading. */
-export function SectionHeading({ title, subtitle, action, level = 2 }: { title: string; subtitle?: string; action?: ReactNode; level?: 1 | 2 }) {
+export function SectionHeading({ title, subtitle, action, level = 2 }: { title: string; subtitle?: ReactNode; action?: ReactNode; level?: 1 | 2 }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">

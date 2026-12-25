@@ -226,3 +226,25 @@ describe("regulation quotes", () => {
     }
   });
 });
+
+/**
+ * Lessons that opened to visitors from the repository. A new lesson starts with `public: false`, and the owner
+ * publishes it from the site: add a line here only when they asked to open one in the code.
+ */
+const OPEN_LESSONS = [
+  "basics/circuits/ohms-law",
+  "basics/circuits/power",
+  "basics/circuits/voltage-drop",
+  "final-project/loads/product",
+  "final-project/loads/hard-case",
+  "final-project/loads/own-project",
+  "final-project/loads/review",
+  "final-project/single-line/product",
+  "final-project/circuit-card/voltage-drop-rule",
+  "final-project/circuit-card/hard-case-voltage-drop",
+];
+
+it("opens no new lesson to visitors by itself", () => {
+  const open = TRACKS.flatMap((t) => t.modules.flatMap((m) => m.lessons.filter((l) => isLessonPublic(t, m, l) && hasLesson(t.slug, m.slug, l.slug)).map((l) => `${t.slug}/${m.slug}/${l.slug}`)));
+  expect(open.filter((path) => !OPEN_LESSONS.includes(path))).toEqual([]);
+});

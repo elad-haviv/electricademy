@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { signSimToken } from "@electricademy/auth/sim-token";
 import { getDb, simSessions, users } from "@electricademy/db";
-import { getCurrentAccess, getSessionUser } from "./session";
+import { getCurrentAccess, getSessionUser, getWriter } from "./session";
 import { canUseSimulator, getSimulator } from "./simulators";
 
 /** XP for finishing a simulator module, awarded once per module. */
@@ -28,7 +28,7 @@ async function usableSimulator(slug: string) {
 
 /** Called by the hub page (SimFrame) for events from the embedded simulator. Signed-in users only. */
 export async function recordSimEvent(slug: string, input: SimEventInput): Promise<RecordResult> {
-  const user = await getSessionUser();
+  const user = await getWriter();
   if (!user) return { saved: false, reason: "anonymous" };
   const parsed = eventSchema.safeParse(input);
   if (!parsed.success) return { saved: false, reason: "invalid" };

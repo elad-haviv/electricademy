@@ -2,10 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge, Card } from "@electricademy/ui";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { ItemTools } from "@/components/manage/ItemTools";
 import type { Course } from "@/lib/courses";
 
 export function CourseCard({ course }: { course: Course }) {
   return (
+    <div className="relative">
     <Link href={course.href} className="block">
       <Card className="flex items-start gap-4 transition hover:ring-brand-400">
         <span className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl bg-[#0d1a4a] sm:w-32">
@@ -24,5 +26,7 @@ export function CourseCard({ course }: { course: Course }) {
         </div>
       </Card>
     </Link>
+    <ItemTools kind="course" id={course.slug} title={course.title} className="absolute end-3 top-3 z-10" />
+    </div>
   );
 }

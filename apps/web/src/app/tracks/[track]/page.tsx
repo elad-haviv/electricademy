@@ -4,14 +4,16 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { getLessonMinutes, getTrack, hasLesson, isLessonPublic, lessonPath, requiredFeature, type Module, type Track } from "@electricademy/content";
+import { getLessonMinutes, hasLesson, isLessonPublic, lessonPath, requiredFeature, type Module, type Track } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { ItemTools } from "@/components/manage/ItemTools";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
-import { canView, isAdmin } from "@/lib/visibility";
+import { getTrack } from "@/lib/edits/catalog";
+import { canView, seesHidden } from "@/lib/visibility";
 import { findCourse } from "@/lib/courses/access";
 import { loadProgress } from "@/lib/courses/progressStore";
 import { doneLessons, dueCards, lastPlace, placeHref, toolTitle, TOOLS_MODULE } from "@/lib/courses/trackPlaces";
@@ -21,7 +23,7 @@ import { lessonCountText } from "@/lib/lessonCount";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ track: string }> }): Promise<Metadata> {
-  const track = getTrack((await params).track);
+  const track = await getTrack((await params).track);
   if (!track || !(await canView(track))) return {};
   return { title: track.title, description: track.description };
 }
@@ -134,13 +136,13 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
 }
 
 export default async function TrackPage({ params }: { params: Promise<{ track: string }> }) {
-  const track = getTrack((await params).track);
+  const track = await getTrack((await params).track);
   if (!track || !(await canView(track))) notFound();
 
-  const [user, access, admin] = await Promise.all([getSessionUser(), getCurrentAccess(), isAdmin()]);
+  const [user, access, admin] = await Promise.all([getSessionUser(), getCurrentAccess(), seesHidden()]);
   const done = new Set<string>();
   // A track made of a course app shows the course's own progress; both are one.
-  const app = track.course ? findCourse(track.course) : null;
+  const app = track.course ? await findCourse(track.course) : null;
   const state = app && user && can(access, requiredFeature(track)) ? await loadProgress(user.id, app.slug) : null;
   const last = lastPlace(state);
   if (app) for (const l of doneLessons(state, track.modules, app.finalPass)) done.add(`${track.slug}/${l}`);
@@ -184,6 +186,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
             {track.audience}
             {course ? <Badge tone="pro">קורס בתשלום</Badge> : track.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
             <HiddenBadge item={track} />
+            <ItemTools kind="track" id={track.slug} title={track.title} label="עריכת המסלול" />
           </span>
         }
       >
@@ -208,7 +211,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
               {m.part && (
                 <h3 className="pt-4 text-base font-bold text-slate-700 dark:text-slate-300">{m.part}</h3>
               )}
-              <ModuleCard module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} />
+              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} />
             </Fragment>
           ))}
         </section>
@@ -364,11 +367,13 @@ function ContinueCta({
 }
 
 function ModuleCard({
+  track,
   module: m,
   unit,
   chapterOf,
   defaultOpen,
 }: {
+  track: string;
   module: ModuleView;
   /** A course unit ("יחידה 7") rather than a module of a track. */
   unit: boolean;
@@ -426,6 +431,7 @@ function ModuleCard({
       </summary>
 
       <div className="px-5 pb-5">
+        <ItemTools kind="module" id={`${track}/${m.slug}`} title={m.title} label={unit ? "עריכת היחידה" : "עריכת המודול"} className="mb-3" />
         <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
           {unit && <span className="font-semibold text-slate-700 dark:text-slate-300">התוצר לספר הפרויקט: </span>}
           {m.description}
@@ -448,7 +454,7 @@ function ModuleCard({
                   <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">{l.chapter}</h4>
                 </li>
               )}
-              <LessonRow lesson={l} locked={locked} />
+              <LessonRow lesson={l} locked={locked} tools={<ItemTools kind="lesson" id={l.href.slice("/tracks/".length)} title={l.title} />} />
             </Fragment>
           ))}
         </ol>
@@ -474,7 +480,7 @@ function ModuleCard({
   );
 }
 
-function LessonRow({ lesson: l, locked }: { lesson: LessonView; locked: boolean }) {
+function LessonRow({ lesson: l, locked, tools }: { lesson: LessonView; locked: boolean; tools: ReactNode }) {
   const clickable = l.state !== "soon";
   const isNext = l.state === "next" && !locked;
   const body = (
@@ -532,6 +538,7 @@ function LessonRow({ lesson: l, locked }: { lesson: LessonView; locked: boolean 
       ) : (
         <div className={rowClass}>{body}</div>
       )}
+      {tools}
     </li>
   );
 }

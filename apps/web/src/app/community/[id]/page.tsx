@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { getDb, posts, threads, users } from "@electricademy/db";
+import { HideButton } from "@/components/manage/HideButton";
 import { ReplyForm } from "@/components/forms";
 import { COMMUNITY_TAGS, formatDate } from "@/lib/labels";
-import { getSessionUser } from "@/lib/session";
-import { canViewLesson } from "@/lib/visibility";
+import { getSessionUser, isEditing } from "@/lib/session";
+import { canViewLesson, seesHidden } from "@/lib/visibility";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
@@ -17,12 +18,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) return {};
   const [row] = await getDb()
-    .select({ title: threads.title })
+    .select({ title: threads.title, hiddenAt: threads.hiddenAt })
     .from(threads)
     .where(eq(threads.id, id))
     .limit(1)
     .catch(() => []);
-  return row ? { title: `${row.title} · קהילה` } : {};
+  return row && (!row.hiddenAt || (await seesHidden())) ? { title: `${row.title} · קהילה` } : {};
 }
 
 export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
@@ -35,18 +36,20 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
     .innerJoin(users, eq(users.id, threads.authorId))
     .where(eq(threads.id, id))
     .limit(1);
-  if (!thread) notFound();
+  const all = await seesHidden();
+  if (!thread || (thread.thread.hiddenAt && !all)) notFound();
 
   const [replies, user] = await Promise.all([
     db
       .select({ post: posts, author: users.name })
       .from(posts)
       .innerJoin(users, eq(users.id, posts.authorId))
-      .where(eq(posts.threadId, id))
+      .where(and(eq(posts.threadId, id), all ? undefined : isNull(posts.hiddenAt)))
       .orderBy(asc(posts.createdAt)),
     getSessionUser(),
   ]);
 
+  const editing = await isEditing();
   const t = thread.thread;
   const lessonPath = t.lessonPath && (await canViewLesson(t.lessonPath)) ? t.lessonPath : null;
   return (
@@ -56,6 +59,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
       </Link>
       <Card>
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          {t.hiddenAt && <Badge>מוסתר</Badge>}
           <Badge>{COMMUNITY_TAGS[t.tag] ?? t.tag}</Badge>
           {thread.author ?? "משתמש"} · {formatDate(t.createdAt)}
           {lessonPath && (
@@ -66,17 +70,20 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
         </div>
         <h1 className="mt-2 text-2xl font-extrabold">{t.title}</h1>
         <p className="mt-4 leading-8 whitespace-pre-wrap">{t.body}</p>
+        {editing && <HideButton type="thread" id={t.id} hidden={t.hiddenAt !== null} />}
       </Card>
 
-      <h2 className="text-lg font-bold">{replies.length} תגובות</h2>
+      <h2 className="text-lg font-bold">{replies.filter((r) => !r.post.hiddenAt).length} תגובות</h2>
       <ul className="space-y-3">
         {replies.map(({ post, author }) => (
           <li key={post.id}>
             <Card>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {author ?? "משתמש"} · {formatDate(post.createdAt)}
+                {post.hiddenAt && " · מוסתר"}
               </p>
               <p className="mt-2 leading-7 whitespace-pre-wrap">{post.body}</p>
+              {editing && <HideButton type="post" id={post.id} hidden={post.hiddenAt !== null} />}
             </Card>
           </li>
         ))}

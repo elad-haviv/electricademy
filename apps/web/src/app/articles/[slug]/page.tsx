@@ -2,27 +2,30 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Badge } from "@electricademy/ui";
-import { getArticle } from "@electricademy/content";
+import { getArticle } from "@/lib/edits/catalog";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx } from "@/components/Mdx";
+import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
+import { PageTools } from "@/components/manage/PageTools";
 import { groupByCategory } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
-import { canView } from "@/lib/visibility";
+import { canView, seesHidden } from "@/lib/visibility";
 
 // Admins also see articles that are not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const article = getArticle((await params).slug);
+  const article = await getArticle((await params).slug);
   if (!article || !(await canView(article.meta))) return {};
   return { title: article.meta.title, description: article.meta.summary };
 }
 
-export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
-  const article = getArticle((await params).slug);
+export default async function ArticlePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ edit?: string }> }) {
+  const article = await getArticle((await params).slug);
   if (!article || !(await canView(article.meta))) notFound();
   const { meta, body } = article;
+  const editor = (await searchParams).edit === "1" && (await seesHidden());
   const category = groupByCategory("articles", await getLayout("articles"), [meta]).find((g) => g.items.length > 0);
   return (
     <article className="mx-auto max-w-3xl">
@@ -35,9 +38,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <HiddenBadge item={meta} />
       </div>
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{meta.title}</h1>
+      <PageTools kind="article" id={meta.slug} title={meta.title} editor={editor} />
       <p className="mt-2 text-lg text-slate-600 dark:text-slate-400">{meta.summary}</p>
       <div className="mt-8">
-        <Mdx source={body} />
+        {editor ? <BodyEditorPage kind="article" id={meta.slug} /> : <Mdx source={body} />}
       </div>
     </article>
   );
