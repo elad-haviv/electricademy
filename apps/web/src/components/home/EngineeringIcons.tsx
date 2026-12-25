@@ -88,12 +88,24 @@ function Professionals() {
   );
 }
 
+function ShockProtection() {
+  return (
+    <svg viewBox="0 0 48 48" fill="none" className={iconClass} aria-hidden>
+      <rect x="14" y="6" width="20" height="14" rx="3" className="fill-slate-50 stroke-slate-800" strokeWidth="2.2" />
+      <path d="M25 9L21 14H26L23 18" className="stroke-amber-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M24 20V30" className="stroke-slate-800" strokeWidth="2.2" />
+      <path d="M12 30H36M17 35.5H31M21.5 41H26.5" className="stroke-sky-500" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const TRACK_ICONS: Record<string, () => React.JSX.Element> = {
   basics: Basics,
   bagrut: Bagrut,
   technician: Technician,
   academic: Academic,
   licensing: Licensing,
+  "shock-protection": ShockProtection,
   professionals: Professionals,
 };
 

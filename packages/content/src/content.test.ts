@@ -44,6 +44,11 @@ describe("syllabi of the tracks being written", () => {
       if (written) expect(l.title).toBe(written.frontmatter.title);
     }
   });
+  it("holds the 26 lessons of the shock-protection syllabus, not yet public", () => {
+    const track = getTrack("shock-protection")!;
+    expect(track.modules.map((m) => m.lessons.length)).toEqual([3, 5, 8, 6, 4]);
+    expect(isPublic(track)).toBe(false);
+  });
   it("counts only what is written and open", () => {
     const basics = getTrack("basics")!;
     expect(countReadyLessons(basics)).toBe(3);

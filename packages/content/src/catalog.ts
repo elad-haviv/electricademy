@@ -4,7 +4,7 @@
  * A lesson listed here without an MDX file is shown as "coming soon".
  * A track is shown to everyone only with `public: true`; a new one starts without it.
  */
-import { ACADEMIC_MODULES, BAGRUT_MODULES, BASICS_MODULES, LICENSING_MODULES, PROFESSIONALS_MODULES, TECHNICIAN_MODULES } from "./syllabi";
+import { ACADEMIC_MODULES, BAGRUT_MODULES, BASICS_MODULES, LICENSING_MODULES, PROFESSIONALS_MODULES, SHOCK_PROTECTION_MODULES, TECHNICIAN_MODULES } from "./syllabi";
 import { isPublic, type Publishable } from "./visibility";
 
 export type Tier = "free" | "pro";
@@ -317,6 +317,16 @@ export const TRACKS: Track[] = [
     image: "/images/tracks/licensing.webp",
     tier: "free",
     modules: LICENSING_MODULES,
+  },
+  {
+    slug: "shock-protection",
+    title: "הארקות ואמצעי הגנה בפני חשמול",
+    audience: "חשמלאים מוסמכים, הנדסאים, מהנדסים, מתכננים ובודקים",
+    description: "למה כל שיטת הגנה עובדת, מה היא דורשת, ואיך היא נכשלת גם כשהמתקן עומד בתקנות. מהפיזיקה ועד איתור ליקויים בשטח.",
+    icon: "⏚",
+    image: "/images/tracks/licensing.webp",
+    tier: "pro",
+    modules: SHOCK_PROTECTION_MODULES,
   },
   {
     slug: "professionals",
