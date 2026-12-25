@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { isLessonPublic, type Track } from "./catalog";
 import type { Publishable } from "./visibility";
 
 /** Locates the /content directory: CONTENT_DIR, or the nearest ancestor containing it. */
@@ -51,6 +52,14 @@ export function hasLesson(track: string, module: string, lesson: string): boolea
 export function getLessonMinutes(track: string, module: string, lesson: string): number | null {
   const minutes = getLesson(track, module, lesson)?.frontmatter.minutes;
   return typeof minutes === "number" ? minutes : null;
+}
+
+/** How many of the track's lessons are written and open: to visitors, or with what is held back too. */
+export function countReadyLessons(track: Track, withHeldBack = false): number {
+  return track.modules.reduce(
+    (n, m) => n + m.lessons.filter((l) => (withHeldBack || isLessonPublic(track, m, l)) && hasLesson(track.slug, m.slug, l.slug)).length,
+    0,
+  );
 }
 
 export type ArticleCategory = "power-systems" | "regulations" | "installations" | "innovation" | "news";

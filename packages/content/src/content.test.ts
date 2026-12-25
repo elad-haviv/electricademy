@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   allLessonPaths,
+  countReadyLessons,
   extractRegQuotes,
   FINAL_PROJECT_TRACK,
   getArticle,
@@ -27,6 +28,27 @@ describe("catalog", () => {
   it("uses url-safe slugs", () => {
     for (const p of allLessonPaths()) expect(p).toMatch(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/);
     expect(TRACKS.length).toBeGreaterThan(0);
+  });
+});
+
+describe("syllabi of the tracks being written", () => {
+  const tracks = TRACKS.filter((t) => t.slug !== FINAL_PROJECT_TRACK);
+  it("says what every lesson covers", () => {
+    for (const t of tracks) for (const m of t.modules) for (const l of m.lessons) expect(l.summary, `${t.slug}/${m.slug}/${l.slug}`).toBeTruthy();
+  });
+  it("lists every written lesson, under the title it was written with", () => {
+    const paths = new Set(allLessonPaths());
+    for (const slug of ["ohms-law", "power", "voltage-drop"]) expect(paths.has(`basics/circuits/${slug}`), slug).toBe(true);
+    for (const t of tracks) for (const m of t.modules) for (const l of m.lessons) {
+      const written = getLesson(t.slug, m.slug, l.slug);
+      if (written) expect(l.title).toBe(written.frontmatter.title);
+    }
+  });
+  it("counts only what is written and open", () => {
+    const basics = getTrack("basics")!;
+    expect(countReadyLessons(basics)).toBe(3);
+    expect(countReadyLessons({ ...basics, public: undefined })).toBe(0);
+    expect(countReadyLessons({ ...basics, public: undefined }, true)).toBe(3);
   });
 });
 

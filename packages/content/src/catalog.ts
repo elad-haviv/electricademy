@@ -4,6 +4,7 @@
  * A lesson listed here without an MDX file is shown as "coming soon".
  * A track is shown to everyone only with `public: true`; a new one starts without it.
  */
+import { ACADEMIC_MODULES, BAGRUT_MODULES, BASICS_MODULES, LICENSING_MODULES, PROFESSIONALS_MODULES, TECHNICIAN_MODULES } from "./syllabi";
 import { isPublic, type Publishable } from "./visibility";
 
 export type Tier = "free" | "pro";
@@ -11,6 +12,10 @@ export type Tier = "free" | "pro";
 export interface LessonRef {
   slug: string;
   title: string;
+  /** One line on what the lesson covers, shown while it is still "coming soon". */
+  summary?: string;
+  /** Heading above this lesson: it opens a chapter inside a long module. */
+  chapter?: string;
   /**
    * false = written, but only admins see it; visitors see "coming soon", as for a lesson with no file.
    * Left out = public whenever the track is.
@@ -251,75 +256,33 @@ export const TRACKS: Track[] = [
     public: true,
     title: "יסודות החשמל",
     audience: "מתחילים מאפס",
-    description: "מתח, זרם, התנגדות והספק. כל מה שצריך כדי להתחיל, בלי ידע קודם.",
+    description: "מתח, זרם, התנגדות והספק. 20 פרקים קצרים, בלי ידע קודם, על דירה אחת שמלווה את כל הקורס.",
     icon: "⚡",
     image: "/images/tracks/basics.webp",
     tier: "free",
-    modules: [
-      {
-        slug: "circuits",
-        title: "מעגלים חשמליים",
-        description: "חוק אוהם, הספק ומפל מתח: אבני היסוד של כל מתקן חשמלי.",
-        lessons: [
-          { slug: "ohms-law", title: "חוק אוהם" },
-          { slug: "power", title: "הספק ואנרגיה" },
-          { slug: "voltage-drop", title: "מפל מתח בכבלים" },
-          { slug: "series-parallel", title: "חיבור טורי ומקבילי" },
-        ],
-      },
-      {
-        slug: "ac",
-        title: "זרם חילופין",
-        description: "גל סינוס, ערך אפקטיבי, מקדם הספק ומערכת תלת־פאזית.",
-        lessons: [
-          { slug: "sine-wave", title: "גל סינוס וערך אפקטיבי" },
-          { slug: "power-factor", title: "מקדם הספק" },
-          { slug: "three-phase", title: "מערכת תלת־פאזית" },
-        ],
-      },
-    ],
+    modules: BASICS_MODULES,
   },
   {
     slug: "bagrut",
     public: true,
     title: "בגרות בחשמל",
     audience: "תלמידי מגמת חשמל",
-    description: "הכנה לבחינות הבגרות של משרד החינוך במגמת הנדסת חשמל.",
+    description: "הכנה לשאלון מערכות חשמל (845381): זרם ישר, זרם חילופין, תלת־מופעי ומערכות ספרתיות.",
     icon: "🎓",
     image: "/images/tracks/bagrut.webp",
     tier: "free",
-    modules: [
-      {
-        slug: "dc-circuits",
-        title: "מעגלי זרם ישר",
-        description: "קירכהוף, תבנין ונורטון, משפט הסופרפוזיציה.",
-        lessons: [
-          { slug: "kirchhoff", title: "חוקי קירכהוף" },
-          { slug: "thevenin", title: "משפט תבנין" },
-        ],
-      },
-    ],
+    modules: BAGRUT_MODULES,
   },
   {
     slug: "technician",
     public: true,
     title: "טכנאי והנדסאי חשמל",
     audience: "סטודנטים במכללות (מה\"ט)",
-    description: "מכונות חשמל, מערכות הספק, אלקטרוניקת הספק ומתקנים, לפי תכניות מה\"ט.",
+    description: "תורת החשמל, מכונות, מתקנים, מערכות הספק, פיקוד ובקרה, לפי תוכנית הלימודים של מה\"ט.",
     icon: "🛠️",
     image: "/images/tracks/technician.webp",
     tier: "pro",
-    modules: [
-      {
-        slug: "machines",
-        title: "מכונות חשמל",
-        description: "שנאים, מנועי השראה ומכונות סינכרוניות.",
-        lessons: [
-          { slug: "transformers", title: "שנאים" },
-          { slug: "induction-motor", title: "מנוע השראה" },
-        ],
-      },
-    ],
+    modules: TECHNICIAN_MODULES,
   },
   {
     slug: FINAL_PROJECT_TRACK,
@@ -342,17 +305,7 @@ export const TRACKS: Track[] = [
     icon: "📐",
     image: "/images/tracks/academic.webp",
     tier: "pro",
-    modules: [
-      {
-        slug: "power-systems",
-        title: "ניתוח מערכות הספק",
-        description: "Per-unit, זרימת עומסים וחישובי קצר.",
-        lessons: [
-          { slug: "per-unit", title: "שיטת היחידה (Per-Unit)" },
-          { slug: "short-circuit", title: "חישובי זרם קצר" },
-        ],
-      },
-    ],
+    modules: ACADEMIC_MODULES,
   },
   {
     slug: "licensing",
@@ -363,17 +316,7 @@ export const TRACKS: Track[] = [
     icon: "📜",
     image: "/images/tracks/licensing.webp",
     tier: "free",
-    modules: [
-      {
-        slug: "protection",
-        title: "הגנה בפני חשמול",
-        description: "הארקת הגנה, איפוס, מפסק מגן ושיטות הגנה נוספות.",
-        lessons: [
-          { slug: "protective-earthing", title: "הארקת הגנה" },
-          { slug: "rcd", title: "מפסק מגן (פחת)" },
-        ],
-      },
-    ],
+    modules: LICENSING_MODULES,
   },
   {
     slug: "professionals",
@@ -384,17 +327,7 @@ export const TRACKS: Track[] = [
     icon: "🏗️",
     image: "/images/tracks/professionals.webp",
     tier: "pro",
-    modules: [
-      {
-        slug: "design",
-        title: "תכנון מתקנים",
-        description: "בחירת כבלים, סלקטיביות, תיאום הגנות ומאזן הספקים.",
-        lessons: [
-          { slug: "cable-selection", title: "בחירת כבלים בפועל" },
-          { slug: "selectivity", title: "סלקטיביות ותיאום הגנות" },
-        ],
-      },
-    ],
+    modules: PROFESSIONALS_MODULES,
   },
 ];
 

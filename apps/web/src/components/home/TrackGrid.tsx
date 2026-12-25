@@ -17,7 +17,8 @@ export interface TrackCardData {
   tier: "free" | "pro";
   topics: string[];
   moduleCount: number;
-  lessonCount: number;
+  /** "72 שיעורים · 3 מוכנים" */
+  lessons: string;
 }
 
 type Filter = "all" | "free" | "pro";
@@ -102,8 +103,8 @@ export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
               </ul>
               <div className="mt-auto flex items-center justify-between border-t border-slate-200/80 pt-4 text-xs font-bold dark:border-slate-800">
                 <span className="text-slate-500 dark:text-slate-400">
-                  {t.moduleCount === 1 ? "פרק אחד" : `${t.moduleCount} פרקים`} ·{" "}
-                  <span className="text-sky-700 dark:text-sky-400">{t.lessonCount === 1 ? "שיעור אחד" : `${t.lessonCount} שיעורים`}</span>
+                  {t.moduleCount === 1 ? "מודול אחד" : `${t.moduleCount} מודולים`} ·{" "}
+                  <span className="text-sky-700 dark:text-sky-400">{t.lessons}</span>
                 </span>
                 <span className="flex items-center gap-1 font-extrabold group-hover:text-amber-700 dark:group-hover:text-spark-300">
                   לסילבוס

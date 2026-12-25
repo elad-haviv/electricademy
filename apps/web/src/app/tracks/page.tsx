@@ -3,11 +3,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, Card } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
-import { TRACKS } from "@electricademy/content";
+import { countReadyLessons, TRACKS } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { COURSES } from "@/lib/courses";
 import { HiddenBadge } from "@/components/HiddenBadge";
-import { visibleTo } from "@/lib/visibility";
+import { lessonCountText } from "@/lib/lessonCount";
+import { isAdmin, visibleTo } from "@/lib/visibility";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "מסלולי לימוד" };
 
 export default async function TracksPage() {
-  const [tracks, courses] = await Promise.all([visibleTo(TRACKS), visibleTo(COURSES)]);
+  const [admin, tracks, courses] = await Promise.all([isAdmin(), visibleTo(TRACKS), visibleTo(COURSES)]);
   return (
     <>
       <PageBanner title="מסלולי לימוד" subtitle="From Zero to Hero: מהיסודות ועד מערכות הספק ובחינות רישוי." image="/images/tracks/academic.webp" />
@@ -36,7 +37,7 @@ export default async function TracksPage() {
                   </div>
                   <p className="text-sm text-slate-600 dark:text-slate-400">{t.description}</p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {t.modules.length} מודולים · {t.modules.reduce((n, m) => n + m.lessons.length, 0)} שיעורים · {t.audience}
+                    {t.modules.length} מודולים · {lessonCountText(t.modules.reduce((n, m) => n + m.lessons.length, 0), countReadyLessons(t, admin))} · {t.audience}
                   </p>
                 </div>
               </Card>

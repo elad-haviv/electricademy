@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Users } from "lucide-react";
-import { listArticles, TRACKS, type Track } from "@electricademy/content";
+import { countReadyLessons, listArticles, TRACKS, type Track } from "@electricademy/content";
 import { formatDate } from "@/lib/labels";
-import { visibleTo } from "@/lib/visibility";
+import { isAdmin, visibleTo } from "@/lib/visibility";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { BlueGridWidget } from "@/components/home/BlueGridWidget";
 import { LabShowcase } from "@/components/home/LabShowcase";
@@ -11,11 +11,12 @@ import { TrackGrid, type TrackCardData } from "@/components/home/TrackGrid";
 import { showcaseSamples } from "@/lib/licenseExam";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { COURSES } from "@/lib/courses";
+import { lessonCountText } from "@/lib/lessonCount";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
 
-const trackCard = (t: Track): TrackCardData => ({
+const trackCard = (t: Track, admin: boolean): TrackCardData => ({
   slug: t.slug,
   public: t.public,
   title: t.title,
@@ -23,13 +24,15 @@ const trackCard = (t: Track): TrackCardData => ({
   description: t.description,
   image: t.image,
   tier: t.tier,
-  topics: t.modules.flatMap((m) => m.lessons.map((l) => l.title)).slice(0, 3),
+  topics: t.modules.slice(0, 3).map((m) => m.title),
   moduleCount: t.modules.length,
-  lessonCount: t.modules.reduce((n, m) => n + m.lessons.length, 0),
+  lessons: lessonCountText(t.modules.reduce((n, m) => n + m.lessons.length, 0), countReadyLessons(t, admin)),
 });
 
 export default async function HomePage() {
-  const [tracks, courses, allArticles] = await Promise.all([visibleTo(TRACKS), visibleTo(COURSES), visibleTo(listArticles())]);
+  const [admin, tracks, courses, allArticles] = await Promise.all([
+    isAdmin(),
+    visibleTo(TRACKS), visibleTo(COURSES), visibleTo(listArticles())]);
   const articles = allArticles.slice(0, 2);
   return (
     <div className="space-y-16 lg:space-y-20">
@@ -87,7 +90,7 @@ export default async function HomePage() {
       </section>
 
       <section id="tracks" className="scroll-mt-20">
-        <TrackGrid tracks={tracks.map(trackCard)} />
+        <TrackGrid tracks={tracks.map((t) => trackCard(t, admin))} />
       </section>
 
       {courses.length > 0 && (

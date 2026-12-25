@@ -12,6 +12,7 @@ import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { canView, isAdmin } from "@/lib/visibility";
+import { lessonCountText } from "@/lib/lessonCount";
 
 // Per-user progress is read on every request.
 export const dynamic = "force-dynamic";
@@ -36,6 +37,10 @@ type LessonState = "done" | "next" | "open" | "soon";
 interface LessonView {
   slug: string;
   title: string;
+  /** What the lesson covers; shown while it is "coming soon". */
+  summary?: string;
+  /** Heading of the chapter this lesson opens. */
+  chapter?: string;
   href: string;
   number: string;
   minutes: number | null;
@@ -73,6 +78,8 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
       const view: LessonView = {
         slug: l.slug,
         title: l.title,
+        summary: l.summary,
+        chapter: l.chapter,
         href: `/tracks/${path}`,
         number: `${m.label ?? mi + 1}.${li + 1}`,
         minutes: ready ? getLessonMinutes(track.slug, m.slug, l.slug) : null,
@@ -111,6 +118,7 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
     total,
     completed,
     minutes: modules.reduce((n, m) => n + m.minutes, 0),
+    ready: modules.reduce((n, m) => n + m.lessons.filter((l) => l.minutes !== null).length, 0),
     pct: total ? Math.round((completed / total) * 100) : 0,
   };
 }
@@ -167,7 +175,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
           <MetaChip>
             {view.modules.length} {course ? "יחידות" : "מודולים"}
           </MetaChip>
-          <MetaChip>{view.modules.reduce((n, m) => n + m.lessons.length, 0)} שיעורים</MetaChip>
+          <MetaChip>{lessonCountText(view.modules.reduce((n, m) => n + m.lessons.length, 0), view.ready)}</MetaChip>
           {view.minutes > 0 && <MetaChip>{formatDuration(view.minutes)}</MetaChip>}
         </ul>
       </PageBanner>
@@ -268,6 +276,10 @@ function ContinueCta({
   locked: boolean;
   loggedIn: boolean;
 }) {
+  // Nothing is written yet, so there is nothing to sell or to sign in for.
+  if (!next && !started) {
+    return <p className="text-center text-sm text-slate-500 dark:text-slate-400">השיעורים בהכנה. בקרוב!</p>;
+  }
   if (locked) {
     if (track.feature === "final_project" && !loggedIn) {
       return (
@@ -283,12 +295,10 @@ function ContinueCta({
     );
   }
   if (!next) {
-    return started ? (
+    return (
       <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
         סיימתם את כל השיעורים הזמינים 🎉
       </p>
-    ) : (
-      <p className="text-center text-sm text-slate-500 dark:text-slate-400">השיעורים בהכנה. בקרוב!</p>
     );
   }
   return (
@@ -378,7 +388,14 @@ function ModuleCard({
         </p>
         <ol className="relative space-y-2 before:absolute before:inset-y-4 before:start-[15px] before:w-0.5 before:rounded-full before:bg-slate-100 dark:before:bg-slate-800">
           {m.lessons.map((l) => (
-            <LessonRow key={l.slug} lesson={l} locked={locked} />
+            <Fragment key={l.slug}>
+              {l.chapter && (
+                <li className="relative bg-white pt-3 pb-1 first:pt-0 dark:bg-slate-900">
+                  <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">{l.chapter}</h4>
+                </li>
+              )}
+              <LessonRow lesson={l} locked={locked} />
+            </Fragment>
           ))}
         </ol>
       </div>
@@ -404,6 +421,9 @@ function LessonRow({ lesson: l, locked }: { lesson: LessonView; locked: boolean 
         {l.state === "done" && <span className="sr-only"> (הושלם)</span>}
         {isNext && (
           <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-spark-400 px-2 py-0.5 text-[11px] font-bold text-slate-900">הבא בתור</span>
+        )}
+        {l.state === "soon" && l.summary && (
+          <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-400">{l.summary}</span>
         )}
       </span>
       {l.state === "soon" ? (
