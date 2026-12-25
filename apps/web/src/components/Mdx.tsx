@@ -6,6 +6,7 @@ import remarkMath from "remark-math";
 import { Callout } from "@electricademy/ui";
 import { BackupEnergyExample, BackupTimeline, UpsTopologies } from "./articles/BackupPower";
 import { MiniQuiz } from "./MiniQuiz";
+import { FloatingSupplyPath, FloatingSupplyTable } from "./articles/FloatingSupply";
 import { VoltageDropCalculator } from "./calculators/VoltageDropCalculator";
 import { FeederSim } from "./final-project/FeederSim";
 import { Calc, Deliverable, ExampleLoads, ExamplePanels, ExampleSingleLine, N, ResistivityTable, Step, WorkedExample } from "./final-project/Lesson";
@@ -41,6 +42,8 @@ const components = {
   BackupTimeline,
   UpsTopologies,
   BackupEnergyExample,
+  FloatingSupplyPath,
+  FloatingSupplyTable,
   // The final-project course (פרויקט גמר להנדסאי חשמל)
   RegQuote,
   InterpretationQuote,
