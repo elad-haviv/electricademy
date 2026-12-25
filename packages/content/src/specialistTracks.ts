@@ -2,7 +2,6 @@
  * The specialist tracks planned on 25.12.2026: inspection, design, maintenance, control, power electronics and project management.
  * None of the tracks is public. The two airfield tracks are written; the others are outlines.
  * What each syllabus is based on and what is still unverified: docs/SYLLABI.md.
- * Five tracks still borrow a cover image: UPS, DC systems, the two control theory tracks and microgrids.
  */
 import type { Track } from "./catalog";
 import { lessons, module } from "./syllabi";
@@ -1370,7 +1369,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "חשמלאים, טכנאים, הנדסאים ומהנדסים",
     description: "מהעומס הקריטי ועד בדיקת הקיבולת: בוחרים מערכת, מחשבים מצברים, מתקינים לפי התקנות ומתחזקים בלי להפיל את העומס.",
     icon: "🪫",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/ups-systems.webp",
     tier: "pro",
     modules: [
       module("need", "מה מגבים ולמה", "מתחילים מהעומס, לא מהקטלוג.",
@@ -1446,7 +1445,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "חשמלאים, טכנאים, הנדסאים ומהנדסים בתחנות משנה, בתקשורת ובתעשייה",
     description: "המערכת השקטה שמפעילה את ההגנות: תכנון, תפעול ואחזקה של 24, 48, 110 ו־220 וולט זרם ישר.",
     icon: "➖",
-    image: "/images/tracks/technician.webp",
+    image: "/images/tracks/dc-power-systems.webp",
     tier: "pro",
     modules: [
       module("why-dc", "למה זרם ישר", "איפה הוא מסתתר, ומה תלוי בו.",
@@ -1518,7 +1517,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "מהנדסים, הנדסאים ומנהלי אנרגיה בקמפוסים, במפעלים ובקיבוצים",
     description: "שמש, סוללה, גנרטור ועומסים כמערכת אחת: מתי זה משתלם, מה מותר בישראל, ואיך עוברים לעבודה באי ובחזרה.",
     icon: "🏘️",
-    image: "/images/tracks/professionals.webp",
+    image: "/images/tracks/microgrid.webp",
     tier: "pro",
     modules: [
       module("concept", "מהי מיקרו־רשת", "להפריד בין המושג לבין השיווק.",
@@ -1592,7 +1591,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "סטודנטים לתואר ראשון בהנדסה, ומהנדסים שמרעננים",
     description: "ממידול ועד בקר שעומד בדרישות: יציבות, תגובת תדר ותכן, על מנוע, מווסת מתח של גנרטור ושני מכלים.",
     icon: "🎯",
-    image: "/images/tracks/academic.webp",
+    image: "/images/tracks/control-theory.webp",
     tier: "pro",
     modules: [
       module("feedback", "משוב ומידול", "ממערכת פיזית למשוואה.",
@@ -1664,7 +1663,7 @@ export const SPECIALIST_TRACKS: Track[] = [
     audience: "סטודנטים בשנים מתקדמות, תואר שני ומהנדסי מחקר ופיתוח",
     description: "מרחב מצב, משערכים, LQR, קלמן, ליאפונוב, בקרה חסינה ו־MPC, עם קוד שרץ ועם גבולות השיטה.",
     icon: "🛰️",
-    image: "/images/tracks/academic.webp",
+    image: "/images/tracks/control-theory-advanced.webp",
     tier: "pro",
     modules: [
       module("state", "מרחב מצב לעומק", "המבנה הפנימי של המערכת.",
