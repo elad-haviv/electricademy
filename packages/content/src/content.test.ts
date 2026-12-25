@@ -80,6 +80,25 @@ describe("public or not", () => {
   });
 });
 
+describe("tracks made of a course", () => {
+  const tracks = TRACKS.filter((t) => t.course);
+  it("have a lesson for every segment, practice and quiz of the course, and the final exam", () => {
+    expect(Object.fromEntries(tracks.map((t) => [t.slug, [t.modules.length, t.modules.flatMap((m) => m.lessons).length]]))).toEqual({
+      "building-maintenance": [21, 160],
+      "high-voltage": [19, 144],
+    });
+  });
+  it("count as written, with the length of every lesson, and need Pro", () => {
+    for (const t of tracks) {
+      const all = t.modules.flatMap((m) => m.lessons.map((l) => getLessonMinutes(t.slug, m.slug, l.slug)));
+      expect(countReadyLessons(t, true)).toBe(all.length);
+      for (const minutes of all) expect(minutes).toBeGreaterThan(0);
+      for (const m of t.modules) expect(requiredFeature(t, m)).toBe("lessons.advanced");
+    }
+    expect(hasLesson("high-voltage", "ch-14", "s-99")).toBe(false);
+  });
+});
+
 describe("files", () => {
   it("loads a sample lesson with frontmatter", () => {
     const lesson = getLesson("basics", "circuits", "ohms-law");
@@ -94,6 +113,7 @@ describe("files", () => {
     for (const p of allLessonPaths()) {
       const [t, m, l] = p.split("/") as [string, string, string];
       if (!hasLesson(t, m, l)) continue;
+      if (getTrack(t)?.course) continue; // a screen of a course app
       const lesson = getLesson(t, m, l);
       expect(lesson?.frontmatter.title, p).toBeTruthy();
       expect(lesson?.frontmatter.minutes, p).toBeGreaterThan(0);

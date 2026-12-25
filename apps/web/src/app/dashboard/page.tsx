@@ -8,6 +8,7 @@ import { getDb, lessonProgress, users } from "@electricademy/db";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
 import { COURSE_FEATURE, COURSES } from "@/lib/courses";
 import { summarize } from "@/lib/courses/progress";
+import { doneLessons } from "@/lib/courses/trackPlaces";
 import { loadProgress } from "@/lib/courses/progressStore";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { formatDate } from "@/lib/labels";
@@ -35,6 +36,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     visibleTo(COURSES),
   ]);
   const done = new Set(progress.map((p) => p.path));
+  // a track made of a course app shows the course's progress
+  for (const t of tracks) {
+    const course = t.course && can(access, COURSE_FEATURE) ? COURSES.find((c) => c.slug === t.course) : undefined;
+    if (course) for (const l of doneLessons(await loadProgress(user.id, course.slug), t.modules, course.finalPass)) done.add(`${t.slug}/${l}`);
+  }
   const labs = summarizeLabs(simEvents);
   // progress in the course apps is kept for subscribers only; everyone else sees what the course is
   const courses = await Promise.all(

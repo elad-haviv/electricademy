@@ -18,6 +18,8 @@ export const MAINTENANCE_COURSE = {
   description:
     "קורס עצמי למנהלי אחזקה: מדיניות, תקציב ותכנון, מערכות הבניין, קבלנים ובדיקות חובה. במסגרת ת״י 1525, ניהול תחזוקת בניינים.",
   image: "/images/courses/building-maintenance.webp",
+  /** Passing score of the final exam, as in the course app. */
+  finalPass: 70,
   href: "/courses/building-maintenance",
   appHref: "/course-app/building-maintenance/index.html",
   parts: [
@@ -37,6 +39,7 @@ export const HIGH_VOLTAGE_COURSE = {
   description:
     "קורס עצמי על מתקן מתח גבוה של צרכן: מסדרים, שנאים, כבלים, הגנות, מיתוג בטוח, אחזקה ותקלות. הכנה לקורס תפעול מפוקח, או רענון.",
   image: "/images/courses/high-voltage.webp",
+  finalPass: 80,
   href: "/courses/high-voltage",
   appHref: "/course-app/high-voltage/index.html",
   parts: [

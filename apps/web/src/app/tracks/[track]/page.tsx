@@ -12,6 +12,9 @@ import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { canView, isAdmin } from "@/lib/visibility";
+import { findCourse } from "@/lib/courses/access";
+import { loadProgress } from "@/lib/courses/progressStore";
+import { doneLessons, dueCards, lastPlace, placeHref, toolTitle, TOOLS_MODULE } from "@/lib/courses/trackPlaces";
 import { lessonCountText } from "@/lib/lessonCount";
 
 // Per-user progress is read on every request.
@@ -64,12 +67,17 @@ interface ModuleView {
   preview: boolean;
   /** The whole unit is held back from visitors. */
   heldBack: boolean;
+  objectives?: string[];
+  part?: string;
 }
 
 /** Joins the catalog with what's written on disk and what this user has finished. */
-function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => boolean, admin: boolean) {
+function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => boolean, admin: boolean, stoppedAt?: string) {
   let next: LessonView | undefined;
   let nextLocked = false;
+  // in a course the learner goes on from where they stopped, not from the first lesson they skipped
+  const all = track.modules.flatMap((m) => m.lessons.map((l) => lessonPath(track.slug, m.slug, l.slug)));
+  const resume = stoppedAt ? all.slice(Math.max(0, all.indexOf(stoppedAt))).find((p) => !done.has(p)) : undefined;
   const modules: ModuleView[] = track.modules.map((m, mi) => {
     const lessons = m.lessons.map((l, li): LessonView => {
       const path = lessonPath(track.slug, m.slug, l.slug);
@@ -87,7 +95,7 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
         // on a hidden track the mark at the top of the page says it for all of its lessons
         heldBack: ready && !open && track.public === true,
       };
-      if (view.state === "open" && !next) {
+      if (view.state === "open" && !next && (!resume || path === resume)) {
         view.state = "next";
         next = view;
         nextLocked = !canOpen(m);
@@ -105,6 +113,8 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
       locked: !canOpen(m),
       preview: Boolean(m.preview),
       heldBack: admin && m.public === false,
+      objectives: m.objectives,
+      part: m.part ?? (track.feature === "final_project" ? COURSE_PARTS[m.slug] : undefined),
     };
   });
   // The extensions of the project course are the learner's choice, so they do not hold back the progress.
@@ -129,17 +139,23 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
 
   const [user, access, admin] = await Promise.all([getSessionUser(), getCurrentAccess(), isAdmin()]);
   const done = new Set<string>();
-  if (user) {
+  // A track made of a course app shows the course's own progress; both are one.
+  const app = track.course ? findCourse(track.course) : null;
+  const state = app && user && can(access, requiredFeature(track)) ? await loadProgress(user.id, app.slug) : null;
+  const last = lastPlace(state);
+  if (app) for (const l of doneLessons(state, track.modules, app.finalPass)) done.add(`${track.slug}/${l}`);
+  else if (user) {
     const rows = await getDb()
       .select({ path: lessonProgress.lessonPath })
       .from(lessonProgress)
       .where(eq(lessonProgress.userId, user.id));
     for (const r of rows) if (r.path.startsWith(`${track.slug}/`)) done.add(r.path);
   }
-  const view = buildView(track, done, (m) => can(access, requiredFeature(track, m)), admin);
+  const view = buildView(track, done, (m) => can(access, requiredFeature(track, m)), admin, last ? `${track.slug}/${last.module}/${last.lesson}` : undefined);
   // The call to action is locked when the lesson it would open is; with nothing to open, by the track's own rule.
   const locked = view.next ? view.nextLocked : !can(access, requiredFeature(track));
   const course = track.feature === "final_project";
+  const due = dueCards(state);
   // The module holding the next lesson opens by default; otherwise the first one.
   const openModule = view.modules.find((m) => m.lessons.some((l) => l.state === "next"))?.slug ?? view.modules[0]?.slug;
 
@@ -173,7 +189,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
       >
         <ul className="mt-2 flex flex-wrap gap-2 text-sm text-brand-100">
           <MetaChip>
-            {view.modules.length} {course ? "יחידות" : "מודולים"}
+            {app ? app.chapters.length : view.modules.length} {app ? "פרקים" : course ? "יחידות" : "מודולים"}
           </MetaChip>
           <MetaChip>{lessonCountText(view.modules.reduce((n, m) => n + m.lessons.length, 0), view.ready)}</MetaChip>
           {view.minutes > 0 && <MetaChip>{formatDuration(view.minutes)}</MetaChip>}
@@ -185,14 +201,14 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section aria-labelledby="modules-heading" className="space-y-3">
           <h2 id="modules-heading" className="text-xl font-bold">
-            {course ? "היחידות" : "מודולים ושיעורים"}
+            {app ? "הפרקים" : course ? "היחידות" : "מודולים ושיעורים"}
           </h2>
           {view.modules.map((m) => (
             <Fragment key={m.slug}>
-              {course && COURSE_PARTS[m.slug] && (
-                <h3 className="pt-4 text-base font-bold text-slate-700 dark:text-slate-300">{COURSE_PARTS[m.slug]}</h3>
+              {m.part && (
+                <h3 className="pt-4 text-base font-bold text-slate-700 dark:text-slate-300">{m.part}</h3>
               )}
-              <ModuleCard module={m} unit={course} defaultOpen={m.slug === openModule} />
+              <ModuleCard module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} />
             </Fragment>
           ))}
         </section>
@@ -208,8 +224,31 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
                 </p>
               </div>
             </div>
-            <ContinueCta track={track} next={view.next} started={view.completed > 0} locked={locked} loggedIn={Boolean(user)} />
+            <ContinueCta track={track} next={view.next} started={view.completed > 0 || Boolean(last)} locked={locked} loggedIn={Boolean(user)} />
           </Card>
+
+          {app && !locked && (
+            <Card className="space-y-1">
+              <p className="font-bold">כלי המסלול</p>
+              <ul>
+                {["review", "diagnostic", "glossary", "case", "search", "record", "about"]
+                  // the diagnostic quiz is for those who have not started
+                  .filter((t) => t !== "diagnostic" || !last)
+                  .map((t) => (
+                    <li key={t}>
+                      <Link
+                        href={placeHref(track.slug, { module: TOOLS_MODULE, lesson: t })}
+                        prefetch={false}
+                        className="flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                      >
+                        {toolTitle(app.slug, track.modules, t)}
+                        {t === "review" && due > 0 && <Badge tone="brand">{due === 1 ? "כרטיסייה אחת" : `${due} כרטיסיות`}</Badge>}
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </Card>
+          )}
 
           {course && (
             <Card className="space-y-2">
@@ -327,16 +366,20 @@ function ContinueCta({
 function ModuleCard({
   module: m,
   unit,
+  chapterOf,
   defaultOpen,
 }: {
   module: ModuleView;
   /** A course unit ("יחידה 7") rather than a module of a track. */
   unit: boolean;
+  /** Slug of the track made of a course app that this is a chapter of. */
+  chapterOf?: string;
   defaultOpen: boolean;
 }) {
   const locked = m.locked;
   const complete = m.lessons.length > 0 && m.done === m.lessons.length;
   const inProgress = !complete && m.done > 0;
+  const isChapter = Boolean(chapterOf) && m.lessons.length > 1;
   const comingSoon = m.lessons.every((l) => l.state === "soon");
   return (
     <details
@@ -361,10 +404,11 @@ function ModuleCard({
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="font-bold">
-            {unit ? "יחידה" : "מודול"} {m.label}: {m.title} {m.heldBack && <HiddenBadge item={{ public: false }} />}
+            {chapterOf && !isChapter ? "" : `${unit ? "יחידה" : isChapter ? "פרק" : "מודול"} ${m.label}: `}
+            {m.title} {m.heldBack && <HiddenBadge item={{ public: false }} />}
           </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            {m.lessons.length} שיעורים{m.minutes > 0 && ` · ${formatDuration(m.minutes)}`}
+            {m.lessons.length === 1 ? "שיעור אחד" : `${m.lessons.length} שיעורים`}{m.minutes > 0 && ` · ${formatDuration(m.minutes)}`}
           </p>
         </div>
         {complete ? (
@@ -386,6 +430,16 @@ function ModuleCard({
           {unit && <span className="font-semibold text-slate-700 dark:text-slate-300">התוצר לספר הפרויקט: </span>}
           {m.description}
         </p>
+        {m.objectives && (
+          <div className="mb-4 text-sm">
+            <p className="font-semibold text-slate-700 dark:text-slate-300">בסוף הפרק אפשר יהיה:</p>
+            <ul className="list-disc ps-5 text-slate-600 dark:text-slate-400">
+              {m.objectives.map((o) => (
+                <li key={o}>{o}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <ol className="relative space-y-2 before:absolute before:inset-y-4 before:start-[15px] before:w-0.5 before:rounded-full before:bg-slate-100 dark:before:bg-slate-800">
           {m.lessons.map((l) => (
             <Fragment key={l.slug}>
@@ -398,6 +452,23 @@ function ModuleCard({
             </Fragment>
           ))}
         </ol>
+        {isChapter && !locked && (
+          <p className="mt-3 flex flex-wrap gap-x-5 text-sm">
+            {[
+              [`cards-${m.label}`, "כרטיסיות הפרק"],
+              [`chapter-${m.label}`, "מקורות הפרק"],
+            ].map(([lesson, text]) => (
+              <Link
+                key={lesson}
+                prefetch={false}
+                href={placeHref(chapterOf!, { module: TOOLS_MODULE, lesson: lesson! })}
+                className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline dark:text-brand-300"
+              >
+                {text}
+              </Link>
+            ))}
+          </p>
+        )}
       </div>
     </details>
   );
