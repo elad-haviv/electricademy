@@ -1,2 +1,2 @@
-COURSE.files = ["ch01.js","ch02.js","ch03.js","ch04.js","ch05.js","ch06.js","ch07.js","ch08.js","ch14.js"];
-COURSE.version = "ae300eb7ae";
+COURSE.files = ["ch01.js","ch02.js","ch03.js","ch04.js","ch05.js","ch06.js","ch07.js","ch08.js","ch09.js","ch10.js","ch11.js","ch12.js","ch14.js"];
+COURSE.version = "bd634fa436";

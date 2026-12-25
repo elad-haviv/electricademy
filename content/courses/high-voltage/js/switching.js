@@ -65,7 +65,7 @@
         var st = status()[a.target];
         if (st === "live") { proof[a.target] = ""; return { kind: "finding", text: "הבוחן מצביע על מתח.", why: a.liveWhy || "הנקודה עדיין מוזנת. עוצרים, חוזרים לתרשים ומחפשים את מקור הזינה." }; }
         if (!tester) return { kind: "notyet", text: "הבוחן שותק, אבל לא יודעים אם הוא תקין.", why: "בוחן תקול שותק גם על חלק חי. קודם בודקים אותו על מקור ידוע." };
-        proof[a.target] = "tested";
+        if (proof[a.target] !== "proved") proof[a.target] = "tested";
         return { kind: "ok", text: a.ok || "אין הצבעת מתח. ההוכחה תושלם רק אחרי בדיקה חוזרת של הבוחן." };
       }
       if (flags[id]) return { kind: "noop", text: "הפעולה כבר בוצעה." };

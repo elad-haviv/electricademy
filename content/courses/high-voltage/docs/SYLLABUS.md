@@ -50,7 +50,7 @@
 
 ### 8. שנאים: מבנה, העמסה וסבב בדיקה
 - **Objectives:** to read a nameplate; to judge a temperature reading against load and air; to do an inspection round and grade findings.
-- **Segments:** 8.1 שלט השנאי: `Dyn11`, `ONAN`, `Uk` · 8.2 שמן מול יצוק · 8.3 העמסה וחום: `92°C` ב־80% · 8.4 סבב בדיקה · 8.5 מחליף דרגות, מאוורי שמן ומיכל אצירה
+- **Segments:** 8.1 שלט השנאי: `Dyn11`, `ONAN`, `Uk` · 8.2 שמן מול יצוק · 8.3 העמסה וחום: `92°C` ב־80% · 8.4 סבב בדיקה · 8.5 מחליף דרגות, מייבש אוויר ומיכל אצירה
 - **Practice:** `scenario`: 21.7.2026, T1 oil at `92°C` at 80% load.
 - **Case artefact:** דף סבב לשנאי.
 
