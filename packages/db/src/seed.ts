@@ -74,6 +74,7 @@ const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
     topics: ["control", "plc", "motors"],
     tier: "free",
     embeddable: true,
+    public: true,
     sortOrder: 5,
   },
 ];
