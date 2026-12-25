@@ -4,6 +4,7 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { Callout } from "@electricademy/ui";
+import { BackupEnergyExample, BackupTimeline, UpsTopologies } from "./articles/BackupPower";
 import { MiniQuiz } from "./MiniQuiz";
 import { FloatingSupplyPath, FloatingSupplyTable } from "./articles/FloatingSupply";
 import { VoltageDropCalculator } from "./calculators/VoltageDropCalculator";
@@ -38,6 +39,9 @@ const components = {
   MiniQuiz,
   VoltageDropDemo: () => <VoltageDropCalculator compact />,
   // Articles
+  BackupTimeline,
+  UpsTopologies,
+  BackupEnergyExample,
   FloatingSupplyPath,
   FloatingSupplyTable,
   // The final-project course (פרויקט גמר להנדסאי חשמל)

@@ -33,3 +33,16 @@ export function dcDrop(current: number, lengthM: number, section: number, temper
   assertPositive(section, "section");
   return (2 * current * lengthM * resistivityAt("copper", temperatureC)) / section;
 }
+
+/** Energy (kWh) a store must give the inverter to carry `kw` of load for `seconds`. */
+export function bridgeEnergy(i: { kw: number; seconds: number; efficiency: number }): number {
+  for (const [k, v] of Object.entries(i)) assertPositive(v, k);
+  return ((i.kw / i.efficiency) * i.seconds) / 3600;
+}
+
+/** Energy (Wh) one capacitor cell gives between its rated voltage and the lowest voltage the converter still uses. */
+export function capacitorCellEnergy(i: { farads: number; ratedVoltage: number; minVoltage: number }): number {
+  for (const [k, v] of Object.entries(i)) assertPositive(v, k);
+  if (i.minVoltage >= i.ratedVoltage) throw new RangeError("minVoltage must be below ratedVoltage");
+  return (0.5 * i.farads * (i.ratedVoltage ** 2 - i.minVoltage ** 2)) / 3600;
+}
