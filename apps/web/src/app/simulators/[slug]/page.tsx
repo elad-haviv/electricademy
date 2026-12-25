@@ -7,7 +7,7 @@ import { Paywall } from "@/components/Paywall";
 import { SimFrame } from "@/components/SimFrame";
 import { LEVEL_LABELS } from "@/lib/labels";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
-import { canUseSimulator, getSimulator, simulatorOrigin } from "@/lib/simulators";
+import { canUseSimulator, getSimulator, isOwnSimulator, simulatorOrigin } from "@/lib/simulators";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
@@ -22,6 +22,7 @@ export default async function SimulatorPage({ params }: { params: Promise<{ slug
   if (!sim) notFound();
   const [access, user] = await Promise.all([getCurrentAccess(), getSessionUser()]);
   const unlocked = canUseSimulator(sim, access);
+  const own = isOwnSimulator(sim);
   const origin = simulatorOrigin(sim);
 
   return (
@@ -43,8 +44,8 @@ export default async function SimulatorPage({ params }: { params: Promise<{ slug
 
       {!unlocked ? (
         <Paywall title={`${sim.name} זמין ב־Pro`} loggedIn={Boolean(user)} />
-      ) : sim.embeddable && origin ? (
-        <SimFrame slug={sim.slug} name={sim.name} url={sim.url} origin={origin} loggedIn={Boolean(user)} />
+      ) : sim.embeddable && (own || origin) ? (
+        <SimFrame slug={sim.slug} name={sim.name} url={sim.url} origin={own ? null : origin} loggedIn={Boolean(user)} />
       ) : (
         <Card className="flex flex-col items-start gap-3">
           <p>הסימולטור הזה נפתח באתר משלו.</p>

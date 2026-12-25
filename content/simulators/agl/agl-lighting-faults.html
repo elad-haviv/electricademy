@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>איתור תקלות בתאורת מסלול | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>Runway lighting faults</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">Each light is fed through an isolation transformer on one series loop. It is best to do the two simulators on finding a short and an open circuit first.</p>
+      <div class="callout danger"><span class="sign"><span class="mand">SAFETY</span></span><div><p><strong>In the field, prove it dead.</strong> After you isolate and lock out, always test for absence of voltage with a detector rated for the circuit's voltage, and check the detector itself before and after. Only then touch a conductor. This simulator leaves that step out.</p></div></div>
+      <article class="lesson">
+        <h3 aria-level="2">Lighting fault simulator</h3>
+        <p class="lede-small">The runway edge lighting is live: every light on the map shows whether it is on. Read the pattern of dark lights and the CCR's alarms, then find and fix every fault, from a burnt-out lamp to the CCR itself, and put the lighting back in service.</p>
+        <details class="more">
+          <summary>How to play</summary>
+          <div class="prose">
+            <ol>
+              <li>Read the map first. One light out points at that light: lamp, fitting, secondary connector or transformer. Every light on a circuit out points at the CCR or the loop. Every other light out on an interleaved edge is one whole circuit.</li>
+              <li>In the vault, the CCR shows its step, current and alarms. Clamp the meter on its output to read the true current: a CCR out of calibration still displays 6.6 A. A dark display means no control power: check the control fuse.</li>
+              <li>To test the CCR itself, lock it out, pull the cutout plug (the CCR side is then shorted) and switch it on. A healthy CCR regulates into the short; one that still trips on open circuit has a faulty control board.</li>
+              <li>At a light, change the lamp or the fitting from above. Open the base to unplug the secondary connector and measure each side on the continuity range: a good lamp reads about 0.3 Ω when it is cold (much more when hot), and the transformer secondary about 0.3 Ω. A secondary that reads far less has shorted turns.</li>
+              <li>A single short to earth leaves every light on and only raises the earth fault alarm, because the series loop floats. Two shorts to earth make a path through the ground: the lights between them go dark, while the rest stay on. Find both with the insulation tester.</li>
+              <li>Interleaved circuits may be fed from two vaults, one at each end of the runway. Where a vault has a standby CCR, lock out and use the changeover switch to put a circuit on the standby: the lighting comes back at once and the duty CCR can be repaired out of circuit.</li>
+              <li>Lock out before any work and remake every joint and remove every jumper before you switch on again. The job is done when every light is on and every alarm is clear.</li>
+            </ol>
+          </div>
+        </details>
+        <div id="fs" class="fg-game" data-mode="sim">
+          <div class="controls">
+            <span class="ctl-label">Scenario
+              <span class="seg fg-scen">
+                <button type="button" data-scen="fixtures" aria-pressed="true">Light fittings</button>
+                <button type="button" data-scen="ccr" aria-pressed="false">CCR</button>
+                <button type="button" data-scen="earth" aria-pressed="false">Earth faults</button>
+                <button type="button" data-scen="interleaved" aria-pressed="false">Interleaved circuits</button>
+                <button type="button" data-scen="mixed" aria-pressed="false">Mixed</button>
+              </span>
+            </span>
+            <span class="ctl-label">Circuit size
+              <span class="seg fg-level">
+                <button type="button" data-level="easy" aria-pressed="false">12 lights</button>
+                <button type="button" data-level="normal" aria-pressed="true">24 lights</button>
+                <button type="button" data-level="hard" aria-pressed="false">40 lights</button>
+              </span>
+            </span>
+            <span class="ctl-label">Difficulty
+              <span class="seg fg-diff">
+                <button type="button" data-diff="easy" aria-pressed="false">Easy</button>
+                <button type="button" data-diff="medium" aria-pressed="true">Medium</button>
+                <button type="button" data-diff="hard" aria-pressed="false">Hard</button>
+              </span>
+            </span>
+            <button type="button" class="btn fg-new">New fault</button>
+          </div>
+          <div class="readouts fg-stats"></div>
+          <p class="scroll-hint">Swipe the diagram sideways to see all of it.</p>
+          <div class="feedback fg-msg info" aria-live="polite"></div>
+          <div class="sld-wrap fg-map"></div>
+          <div class="panel"><h4 aria-level="3">Event log</h4><ol class="fg-log"></ol></div>
+        </div>
+      </article>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=466be25711"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/faultgame.js?v=ffa462ac88"></script>
+<script>AGL_HOST.start({"slug":"agl-lighting-faults","init":["FaultGame"],"text":[["Runway lighting faults","איתור תקלות בתאורת מסלול"],["Each light is fed through an isolation transformer on one series loop. It is best to do the two simulators on finding a short and an open circuit first.","כל פנס מוזן דרך שנאי בידוד בלולאה טורית אחת. מומלץ להתחיל בסימולטורים לאיתור קצר ולאיתור נתק."],["Back to the simulators","חזרה לסימולטורים"],["\u003cstrong>In the field, prove it dead.\u003c/strong> After you isolate and lock out, always test for absence of voltage with a detector rated for the circuit's voltage, and check the detector itself before and after. Only then touch a conductor. This simulator leaves that step out.","\u003cstrong>בשטח בודקים היעדר מתח.\u003c/strong> אחרי ניתוק ונעילה, תמיד בודקים היעדר מתח בגלאי שמתאים למתח המעגל, ובודקים את הגלאי עצמו לפני המדידה ואחריה. רק אז נוגעים במוליך. הסימולטור מדלג על השלב הזה."],["SAFETY","בטיחות"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>

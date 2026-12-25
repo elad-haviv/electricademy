@@ -25,6 +25,11 @@ export async function getRegisteredSimulator(slug: string): Promise<SimulatorRow
   return (await listAllSimulators()).find((s) => s.slug === slug) ?? null;
 }
 
+/** A simulator that this site serves itself (app/sim-app), as opposed to a lab with a site of its own. */
+export function isOwnSimulator(sim: Pick<SimulatorRow, "url">): boolean {
+  return sim.url.startsWith("/sim-app/");
+}
+
 /** The exact origin a simulator runs on; postMessage traffic is only accepted from / sent to it. */
 export function simulatorOrigin(sim: Pick<SimulatorRow, "url">): string | null {
   try {

@@ -1,0 +1,12 @@
+/* What the stand-alone simulator pages add to the course's own stylesheet (agl.css). */
+html { scroll-padding-top: 16px; }
+.sim-page { max-width: 1360px; margin: 0 auto; padding: var(--sp-4) max(16px, env(safe-area-inset-right, 0px)) var(--sp-7) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: var(--sp-6); }
+.sim-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.sim-top h1 { font-size: var(--step-3); line-height: 1.2; }
+.sim-top .seg { margin-inline-start: auto; }
+.sim-intro { max-width: 75ch; }
+/* inside the site, the page around the frame already shows the name and the way back */
+.embedded .sim-top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.embedded .sim-back { display: none; }
+/* there is no sticky header here to stay clear of */
+.result { top: 16px; }
