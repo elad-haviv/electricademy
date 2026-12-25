@@ -1,4 +1,5 @@
 export * from "./catalog";
+export * from "./courseTracks";
 export * from "./files";
 export * from "./visibility";
 export * from "./legislation/manifest";

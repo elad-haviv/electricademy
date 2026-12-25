@@ -98,6 +98,15 @@
   }
 }
 
+/* A lesson of a track made of a course app: the player fills the window, in place of the site's own bars. */
+body:has([data-course-player]) [data-site-chrome] {
+  display: none;
+}
+body:has([data-course-player]) > main {
+  max-width: none;
+  padding: 0;
+}
+
 /* Long-form lesson/article typography. Interactive widgets inside a lesson (class "lesson-widget")
    are skipped, so their own spacing, lists and links are not restyled as prose. */
 .prose-content {

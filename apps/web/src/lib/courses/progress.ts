@@ -53,10 +53,12 @@ export interface CourseState {
 
 /** The outline of a course, as far as progress needs it (lib/courses/<slug>.json). */
 export interface CourseOutline {
+  /** Passing score of the final exam; FINAL_PASS when left out. */
+  finalPass?: number;
   chapters: readonly { id: number; title: string; segments: number; practices: number }[];
 }
 
-/** A quiz is passed, and the final exam with it, at these scores. Same numbers as in the course app. */
+/** A quiz is passed, and the final exam with it, at these scores, unless the course says otherwise (`finalPass`). */
 export const QUIZ_PASS = 80;
 export const FINAL_PASS = 70;
 
@@ -269,7 +271,7 @@ export function summarize(state: CourseState | null, outline: CourseOutline): Co
     percent: steps ? Math.round((taken / steps) * 100) : 0,
     started,
     finalBest,
-    finished: chapters.length > 0 && completed === chapters.length && finalBest !== null && finalBest >= FINAL_PASS,
+    finished: chapters.length > 0 && completed === chapters.length && finalBest !== null && finalBest >= (outline.finalPass ?? FINAL_PASS),
     resume: goOn
       ? {
           chapter: goOn.id,

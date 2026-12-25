@@ -201,6 +201,7 @@ describe("summarize", () => {
     expect(summarize(state({ ...all, final: { best: 69, attempts: 1 } }), outline).finished).toBe(false);
     const done = summarize(state({ ...all, final: { best: 70, attempts: 2 } }), outline);
     expect(done).toMatchObject({ finished: true, percent: 100, completed: 2, resume: null });
+    expect(summarize(state({ ...all, final: { best: 70, attempts: 2 } }), { ...outline, finalPass: 80 }).finished).toBe(false);
   });
 
   it("ignores progress in segments the course no longer has", () => {

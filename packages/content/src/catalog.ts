@@ -4,6 +4,7 @@
  * A lesson listed here without an MDX file is shown as "coming soon".
  * A track is shown to everyone only with `public: true`; a new one starts without it.
  */
+import { courseModules, type CourseTrackSlug } from "./courseTracks";
 import { ACADEMIC_MODULES, BAGRUT_MODULES, BASICS_MODULES, LICENSING_MODULES, PROFESSIONALS_MODULES, SHOCK_PROTECTION_MODULES, TECHNICIAN_MODULES } from "./syllabi";
 import { SPECIALIST_TRACKS } from "./specialistTracks";
 import { isPublic, type Publishable } from "./visibility";
@@ -17,6 +18,8 @@ export interface LessonRef {
   summary?: string;
   /** Heading above this lesson: it opens a chapter inside a long module. */
   chapter?: string;
+  /** Length of a lesson that has no MDX file: one that is a screen of a course app (`Track.course`). */
+  minutes?: number;
   /**
    * false = written, but only admins see it; visitors see "coming soon", as for a lesson with no file.
    * Left out = public whenever the track is.
@@ -37,6 +40,10 @@ export interface Module {
   preview?: boolean;
   /** What the learner adds to their own work in this module (the final-project course: a chapter of the book). */
   deliverable?: string;
+  /** Heading above this module: it opens a part of the track. */
+  part?: string;
+  /** What the learner can do at its end, shown as a list. */
+  objectives?: string[];
 }
 
 /** Gated features a lesson can require; the rules live in @electricademy/auth (FEATURE_RULES). */
@@ -53,6 +60,11 @@ export interface Track extends Publishable {
   tier: Tier;
   /** Feature that unlocks the track's lessons when it is not simply the tier's (a course sold on its own). */
   feature?: LessonFeature;
+  /**
+   * The track is made of this course app (content/courses/<slug>): its lessons are the course's own screens and its
+   * progress is the course's progress. See docs/ARCHITECTURE.md, "Tracks made of a course".
+   */
+  course?: CourseTrackSlug;
   modules: Module[];
 }
 
@@ -339,6 +351,28 @@ export const TRACKS: Track[] = [
     image: "/images/tracks/professionals.webp",
     tier: "pro",
     modules: PROFESSIONALS_MODULES,
+  },
+  {
+    slug: "building-maintenance",
+    title: "ניהול אחזקת מבנים",
+    audience: "מנהלי אחזקה ואחראי מבנים",
+    description: "ממדיניות ותקציב ועד בדיקות חובה וקבלנים: 20 פרקים על בניין אחד, עם תרגולים, מבחנים, כרטיסיות ומבחן גמר.",
+    icon: "🏢",
+    image: "/images/courses/building-maintenance.webp",
+    tier: "pro",
+    course: "building-maintenance",
+    modules: courseModules("building-maintenance"),
+  },
+  {
+    slug: "high-voltage",
+    title: "מערכות מתח גבוה: תפעול, מיתוג ובטיחות",
+    audience: "חשמלאים וצוותי אחזקה",
+    description: "מסדרים, שנאים, כבלים והגנות במפעל אחד, ומיתוג בטוח בהדמיה לפני שניגשים למסדר אמיתי. 18 פרקים ומבחן גמר.",
+    icon: "🔌",
+    image: "/images/courses/high-voltage.webp",
+    tier: "pro",
+    course: "high-voltage",
+    modules: courseModules("high-voltage"),
   },
   ...SPECIALIST_TRACKS,
 ];
