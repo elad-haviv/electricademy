@@ -15,3 +15,4 @@ export * from "./busbars";
 export * from "./capacitors";
 export * from "./substation";
 export * from "./backup";
+export * from "./tripCurve";

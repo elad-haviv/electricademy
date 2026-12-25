@@ -50,6 +50,7 @@ const PAGES = [
   ["tool-cable", "/tools/cable-selection"],
   ["tool-voltage-drop", "/tools/voltage-drop"],
   ["tool-short-circuit", "/tools/transformer-short-circuit"],
+  ["tool-trip-curve", "/tools/trip-curve"],
   ["law", "/law"],
   ["law-doc", "/law/electricity-law"],
   ["law-interpretations", "/law/interpretations"],

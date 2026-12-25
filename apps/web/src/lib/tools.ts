@@ -1,6 +1,6 @@
 /** Catalog of calculation tools, grouped by category. Order here is display order. */
 
-export type ToolSlug = "cable-selection" | "voltage-drop" | "transformer-short-circuit";
+export type ToolSlug = "cable-selection" | "voltage-drop" | "transformer-short-circuit" | "trip-curve";
 
 export interface ToolEntry {
   slug: ToolSlug;
@@ -45,6 +45,21 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
         description: "זרם הקצר הסימטרי בהדקי המשני של שנאי לפי ההספק, המתח ומתח הקצר (uk).",
         icon: "⚡",
         tier: "pro",
+      },
+    ],
+  },
+  {
+    slug: "protection",
+    title: "הגנות",
+    description: "כלים להבנה ולכיול של מפסקים והגנות.",
+    icon: "🛡️",
+    tools: [
+      {
+        slug: "trip-curve",
+        title: "אופיין זרם־זמן של מפסק אלקטרוני",
+        description: "מסובבים את החוגות של L, S, I ו־G ורואים איך האופיין זז, כולל סבולות, I²t וזמן הניתוק בכל זרם.",
+        icon: "🎛️",
+        tier: "free",
       },
     ],
   },

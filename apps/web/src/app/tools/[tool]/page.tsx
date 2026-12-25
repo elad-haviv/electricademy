@@ -5,6 +5,7 @@ import { Badge } from "@electricademy/ui";
 import { can } from "@electricademy/auth";
 import { CableSizingCalculator } from "@/components/calculators/CableSizingCalculator";
 import { ShortCircuitCalculator } from "@/components/calculators/ShortCircuitCalculator";
+import { TripCurveTool } from "@/components/calculators/TripCurveTool";
 import { VoltageDropCalculator } from "@/components/calculators/VoltageDropCalculator";
 import { Paywall } from "@/components/Paywall";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
@@ -17,6 +18,7 @@ const CALCULATORS: Record<ToolSlug, React.ComponentType> = {
   "cable-selection": CableSizingCalculator,
   "voltage-drop": VoltageDropCalculator,
   "transformer-short-circuit": ShortCircuitCalculator,
+  "trip-curve": TripCurveTool,
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ tool: string }> }): Promise<Metadata> {
