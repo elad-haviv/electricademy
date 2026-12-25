@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מפת תאורת שדה תעופה | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>Airfield lighting map</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">CAT I and CAT II/III are approach categories: the higher the category, the lower the visibility a landing is allowed in, and the more lighting it needs. ALCMS is the lighting control and monitoring system.</p>
+      <article class="lesson" data-title="Explore the map">
+        <div class="module-head">
+          <h2>Runway 09, from the approach to the apron</h2>
+          <p class="lede">Select any light, or a system from the list under the map, to see its colour, spacing, purpose and how it is wired. Switch between CAT I and CAT II/III to see which systems low-visibility operations add. Lateral distances are exaggerated so the patterns stay readable; longitudinal distances are to scale.</p>
+        </div>
+          <div class="scene">
+            <div class="scene-bar">
+              <span class="ctl-label">Approach category
+                <span class="seg" id="cat-seg">
+                  <button type="button" data-cat="1" aria-pressed="false">CAT I</button>
+                  <button type="button" data-cat="3" aria-pressed="true">CAT II/III</button>
+                </span>
+              </span>
+              <span class="ctl-label">Brightness <span id="step-label" class="mono">B5</span>
+                <input type="range" id="map-step" min="0" max="5" value="5" step="1" aria-label="Brightness step">
+              </span>
+              <span class="ctl-label">View
+                <span class="seg" id="view-seg">
+                  <button type="button" data-view="color" aria-pressed="true">Light colours</button>
+                  <button type="button" data-view="circuit" aria-pressed="false">Circuits</button>
+                </span>
+              </span>
+              <span class="fail-group">
+                <button type="button" class="btn" id="fail-a" aria-pressed="false" hidden>Lose circuit A</button>
+                <button type="button" class="btn" id="fail-b" aria-pressed="false" hidden>Lose circuit B</button>
+              </span>
+            </div>
+            <p class="scroll-hint">Swipe the diagram sideways to see all of it.</p>
+            <div class="scene-svg" id="airfield"></div>
+            <div class="scene-legend" id="map-legend"></div>
+          </div>
+        <div class="map-below">
+          <aside class="panel info-card" id="light-info" aria-live="polite"></aside>
+          <div class="panel try">
+          <h4>Try this</h4>
+          <ol>
+            <li>Select the runway centreline lights. How does their colour tell the pilot how much runway is left?</li>
+            <li>Switch to CAT I. Which systems disappear?</li>
+            <li>Choose the Circuits view, then Lose circuit A. Is the runway still outlined?</li>
+            <li>Now lose circuit B as well. Which lights stay lit when both runway circuits fail? Then slide the brightness to Off.</li>
+            <li>Select the PAPI and fly the approach angle from 2° to 4°.</li>
+          </ol>
+          </div>
+        </div>
+      </article>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=466be25711"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/airfield.js?v=4a74230d9e"></script>
+<script>AGL_HOST.start({"slug":"agl-map","init":["Airfield"],"text":[["Airfield lighting map","מפת תאורת שדה תעופה"],["CAT I and CAT II/III are approach categories: the higher the category, the lower the visibility a landing is allowed in, and the more lighting it needs. ALCMS is the lighting control and monitoring system.","CAT I ו־CAT II/III הן קטגוריות של גישה לנחיתה: ככל שהקטגוריה גבוהה יותר, מותר לנחות בראות נמוכה יותר ונדרשת יותר תאורה. ALCMS היא מערכת השליטה והניטור של התאורה."],["Back to the simulators","חזרה לסימולטורים"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>

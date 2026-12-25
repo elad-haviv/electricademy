@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>איתור קצר לאדמה במעגל תאורה | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>Find the short to earth</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">The circuit is one loop: it leaves the constant current regulator (CCR), passes through every light base and returns to it.</p>
+      <div class="callout danger"><span class="sign"><span class="mand">SAFETY</span></span><div><p><strong>In the field, prove it dead.</strong> After you isolate and lock out, always test for absence of voltage with a detector rated for the circuit's voltage, and check the detector itself before and after. Only then touch a conductor. This simulator leaves that step out.</p></div></div>
+      <article class="lesson">
+        <h3 aria-level="2">Find the short</h3>
+        <p class="lede-small">A runway edge circuit has a short to earth somewhere along its loop. Make it safe, clip the insulation tester on, split the loop at the light bases and test each piece until you find the short. Every action costs the time it would take on the airfield.</p>
+        <details class="more">
+          <summary>How to play</summary>
+          <div class="prose">
+            <ol>
+              <li>In the vault, click the CCR input breaker to switch it off and lock it out, then pull the series cutout plug to expose the field OUT and RET terminals.</li>
+              <li>Drag the red LINE clip onto a conductor and the black EARTH clip onto earth. Pick a test voltage on the dial and press TEST. The reading climbs while the cable charges; press TEST again to stop when it has settled.</li>
+              <li>Click a base on the map to walk there, click the base plate to open it and click a connector to unplug it. The loop is now split: clip onto the cable side or the transformer side and test each one.</li>
+              <li>Only the piece that contains the short reads low. Keep splitting it until you know exactly which cable, connector or transformer has failed, then use its Replace or Dig up chip.</li>
+              <li>Plug everything back in and prove the whole loop from the vault to finish.</li>
+              <li>Difficulty: Easy has one fault that shows at any test voltage. Medium may hide it as a dry crack that only breaks down at 2500 V or more. Hard has two to five faults, sometimes more than one in the same base, so a section can still read low after you fix one.</li>
+            </ol>
+            <p>Tip: hold a test for a full minute to get the absorption ratio, R60/R15. Healthy insulation keeps rising (a ratio of about 2); a wet fault stays flat. Some faults are dry cracks that only show at 2500 V or more. When you open a base, look before you test: a burnt, tracked connector boot or a scorched, swollen transformer gives the fault away. Old tape, rust and mud look bad but are usually harmless, and a buried cable fault cannot be seen at all.</p>
+          </div>
+        </details>
+        <div id="fg" class="fg-game" data-mode="short">
+          <div class="controls">
+            <span class="ctl-label">Circuit size
+              <span class="seg fg-level" id="fg-level">
+                <button type="button" data-level="easy" aria-pressed="false">12 bases</button>
+                <button type="button" data-level="normal" aria-pressed="true">24 bases</button>
+                <button type="button" data-level="hard" aria-pressed="false">40 bases</button>
+              </span>
+            </span>
+            <span class="ctl-label">Difficulty
+              <span class="seg fg-diff" id="fg-diff">
+                <button type="button" data-diff="easy" aria-pressed="false">Easy</button>
+                <button type="button" data-diff="medium" aria-pressed="true">Medium</button>
+                <button type="button" data-diff="hard" aria-pressed="false">Hard</button>
+              </span>
+            </span>
+            <button type="button" class="btn fg-new" id="fg-new">New fault</button>
+          </div>
+          <div class="readouts fg-stats"></div>
+          <p class="scroll-hint">Swipe the diagram sideways to see all of it.</p>
+          <div class="feedback fg-msg info" aria-live="polite"></div>
+          <div class="sld-wrap fg-map"></div>
+          <div class="panel"><h4 aria-level="3">Event log</h4><ol class="fg-log"></ol></div>
+        </div>
+      </article>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=466be25711"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/faultgame.js?v=ffa462ac88"></script>
+<script>AGL_HOST.start({"slug":"agl-find-short","init":["FaultGame"],"text":[["Find the short to earth","איתור קצר לאדמה במעגל תאורה"],["The circuit is one loop: it leaves the constant current regulator (CCR), passes through every light base and returns to it.","המעגל הוא לולאה אחת: היא יוצאת מווסת הזרם הקבוע (CCR), עוברת בכל בסיסי הפנסים וחוזרת אליו."],["Back to the simulators","חזרה לסימולטורים"],["\u003cstrong>In the field, prove it dead.\u003c/strong> After you isolate and lock out, always test for absence of voltage with a detector rated for the circuit's voltage, and check the detector itself before and after. Only then touch a conductor. This simulator leaves that step out.","\u003cstrong>בשטח בודקים היעדר מתח.\u003c/strong> אחרי ניתוק ונעילה, תמיד בודקים היעדר מתח בגלאי שמתאים למתח המעגל, ובודקים את הגלאי עצמו לפני המדידה ואחריה. רק אז נוגעים במוליך. הסימולטור מדלג על השלב הזה."],["SAFETY","בטיחות"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>

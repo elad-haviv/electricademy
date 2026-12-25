@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מעגל תאורה טורי | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>Series lighting circuit</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">Runway lights are connected in series, each through its own isolation transformer. A constant current regulator (CCR) holds the same current through the whole loop.</p>
+      <article class="lesson" data-title="Run the simulator">
+        <div class="module-head">
+          <h2>One current, eight lights, one regulator</h2>
+          <p class="lede">This loop has a CCR, 4 km of primary cable and eight fixtures, each on its own isolation transformer. Change the brightness step, then break things: fail a lamp by selecting it, cut the cable, add earth faults. Watch which readings move and which stay put.</p>
+        </div>
+        <div class="controls">
+          <span class="ctl-label">Brightness step
+            <span class="seg" id="sim-steps"></span>
+          </span>
+          <span class="ctl-label">Fixtures
+            <select id="sim-fixture" aria-label="Fixture type">
+              <option value="hal">Halogen, 150 W</option>
+              <option value="led">LED, 30 W</option>
+            </select>
+          </span>
+        </div>
+        <div class="controls">
+          <button type="button" class="btn" id="sim-open">Cut primary cable</button>
+          <button type="button" class="btn" id="sim-ef1">Earth fault at fixture 3</button>
+          <button type="button" class="btn" id="sim-ef2">Earth fault at fixture 6</button>
+          <button type="button" class="btn danger" id="sim-reset">Reset circuit</button>
+        </div>
+        <p class="scroll-hint">Swipe the diagram sideways to see all of it.</p>
+        <div class="sim-wrap" id="sim"></div>
+        <div class="readouts" id="sim-readouts"></div>
+        <div class="alarms" id="sim-alarms"></div>
+        <div class="section">
+          <h4>What just happened</h4>
+          <div class="log" id="sim-log" aria-live="polite"></div>
+        </div>
+        <div class="panel try">
+          <h4>Try this</h4>
+          <ol>
+            <li>Step from B1 to B5. The current changes, and all lamps change together.</li>
+            <li>Select lamp 3 to fail it. Which readings move, and which stay put?</li>
+            <li>Add one earth fault, then the second. Watch the lamps between them.</li>
+            <li>Cut the primary cable and read what the regulator does.</li>
+          </ol>
+        </div>
+        <details class="more">
+          <summary>Model assumptions</summary>
+          <div class="prose">
+            <p>Lamp loads are modelled as fixed resistances reflected through transformers, at an efficiency of 88 % for halogen and 75 % for LED. An open-secondary transformer is modelled as a reactive impedance 2.5 times its loaded value, standing in for the saturated magnetising branch. The earth path between two faults is taken as 8 Ω. Real values depend on the transformer, the soil and the regulator, so treat the numbers as trends, not predictions.</p>
+            <p>Relative intensity per step follows a typical halogen curve: B1 ≈ 0.15 %, B2 ≈ 1.2 %, B3 ≈ 5 %, B4 ≈ 25 %, B5 = 100 %.</p>
+          </div>
+        </details>
+      </article>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=466be25711"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/circuit.js?v=2b1389c320"></script>
+<script>AGL_HOST.start({"slug":"agl-series-circuit","init":["Circuit"],"text":[["Series lighting circuit","מעגל תאורה טורי"],["Runway lights are connected in series, each through its own isolation transformer. A constant current regulator (CCR) holds the same current through the whole loop.","פנסי המסלול מחוברים בטור, וכל פנס מוזן דרך שנאי בידוד משלו. וסת זרם קבוע (CCR) שומר על אותו זרם בכל הלולאה."],["Back to the simulators","חזרה לסימולטורים"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>

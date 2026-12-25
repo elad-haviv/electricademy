@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>איך עובד וסת זרם קבוע (CCR) | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>How a constant current regulator works</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">The constant current regulator (CCR) feeds the series circuit of lights and holds the current steady while the load changes. ALCMS is the lighting control and monitoring system.</p>
+      <article class="lesson">
+        <h3 aria-level="2">How a CCR works</h3>
+        <p class="lede-small">Inside every CCR the same loop runs: measure the output current, compare it with the step that was asked for, and change the output voltage until they match. Select any block to see what it does and how it fails, then run the regulator on a load of your choice.</p>
+        <div id="ccr-how" class="cd">
+          <div class="controls"><span class="ctl-label">Power stage
+            <span class="seg cd-tech"><button type="button" data-tech="scr" aria-pressed="true">Thyristor</button><button type="button" data-tech="igbt" aria-pressed="false">IGBT / PWM</button></span></span></div>
+          <div class="sld-wrap cd-diagram"></div>
+          <div class="panel cd-info" aria-live="polite"></div>
+          <h4 aria-level="3">The regulator at work</h4>
+          <div class="calc-layout">
+            <div class="section">
+              <div class="controls"><span class="ctl-label">Step
+                <span class="seg cd-step"><button type="button" data-step="1">B1</button><button type="button" data-step="2">B2</button><button type="button" data-step="3">B3</button><button type="button" data-step="4">B4</button><button type="button" data-step="5" aria-pressed="true">B5</button></span></span></div>
+              <div class="grid-2">
+                <label class="field">Lights on the circuit: <span class="cd-lamps-v">40</span><input type="range" class="cd-lamps" min="10" max="160" step="2" value="40"></label>
+                <label class="field">CCR rating<select class="cd-kva"></select></label>
+              </div>
+              <div class="panel cd-wave-host"></div>
+            </div>
+            <div class="panel result">
+              <table class="result-table"><tbody class="cd-read"></tbody></table>
+              <p class="cd-note feedback"></p>
+            </div>
+          </div>
+          <p class="small muted">A typical edge light with its isolating transformer presents about 4.6 Ω to the loop at 6.6 A. The grey curve is the full 6.6 A sine for comparison. Ratings and impedances are typical training figures.</p>
+        </div>
+      </article>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=466be25711"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/ccr.js?v=012ad53fd2"></script>
+<script>AGL_HOST.start({"slug":"agl-ccr","init":["CCRHow"],"text":[["How a constant current regulator works","איך עובד וסת זרם קבוע (CCR)"],["The constant current regulator (CCR) feeds the series circuit of lights and holds the current steady while the load changes. ALCMS is the lighting control and monitoring system.","וסת הזרם הקבוע (CCR) מזין את מעגל הפנסים הטורי ושומר על זרם קבוע גם כשהעומס משתנה. ALCMS היא מערכת השליטה והניטור של התאורה."],["Back to the simulators","חזרה לסימולטורים"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>
