@@ -98,14 +98,17 @@ export function SimFrame({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Status link={link} loggedIn={loggedIn} />
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void wrapRef.current?.requestFullscreen?.()}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-            >
-              <Maximize2 className="size-3.5" aria-hidden />
-              מסך מלא
-            </button>
+            {/* iPhones have no full screen for page elements. Rendered only after consent loads, so never on the server. */}
+            {document.fullscreenEnabled && (
+              <button
+                type="button"
+                onClick={() => void wrapRef.current?.requestFullscreen()}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+              >
+                <Maximize2 className="size-3.5" aria-hidden />
+                מסך מלא
+              </button>
+            )}
             <a
               href={url}
               target="_blank"
@@ -125,11 +128,18 @@ export function SimFrame({
             ref={frameRef}
             src={url}
             title={name}
-            className="block h-[calc(100dvh-15rem)] min-h-[560px] w-full bg-white"
+            className="block h-[calc(100dvh-15rem)] min-h-[560px] w-full bg-white in-[:fullscreen]:h-dvh"
             allow="fullscreen; xr-spatial-tracking; clipboard-write"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
+            // allow-modals: without it the browser blocks window.print(), which Ladder's documentation pack uses
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
             referrerPolicy="strict-origin-when-cross-origin"
           />
+          {/* inside the frame's box, so it also shows in full screen */}
+          {toast && (
+            <div role="status" className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-md rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-bold text-white shadow-xl md:bottom-8">
+              {toast}
+            </div>
+          )}
         </div>
       ) : (
         <EmbedPlaceholder slug={slug} name={name} url={url} loaded={consent.loaded} />
@@ -149,12 +159,6 @@ export function SimFrame({
             </span>
           ))}
         </section>
-      )}
-
-      {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-md rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-bold text-white shadow-xl md:bottom-8">
-          {toast}
-        </div>
       )}
     </div>
   );

@@ -56,7 +56,9 @@ export async function recordSimEvent(slug: string, input: SimEventInput): Promis
   let xp = 0;
   if (event.type === "completed") {
     const [prior] = await db.select({ id: simSessions.id }).from(simSessions).where(sameModule("completed", event.module)).limit(1);
-    if (!prior) xp = SIM_MODULE_XP;
+    // Repeating a finished module adds nothing, and would push older labs out of the dashboard's latest events.
+    if (prior) return { saved: false, reason: "duplicate" };
+    xp = SIM_MODULE_XP;
   }
 
   const { type, ...payload } = event;

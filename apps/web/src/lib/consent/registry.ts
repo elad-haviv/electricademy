@@ -258,6 +258,31 @@ export const SIMULATOR_EMBEDS: Record<string, SimulatorEmbed> = {
       },
     ],
   },
+  ladder: {
+    origin: "https://ladder.haviv.pro",
+    requires: ["functional", "analytics"],
+    items: [
+      {
+        name: "ladder_project_*",
+        kind: "localStorage",
+        category: "functional",
+        party: "third",
+        origin: "https://ladder.haviv.pro",
+        purpose: "הפרויקטים והתרגילים שערכתם ב-Ladder, כדי שתוכלו להמשיך אותם. הם נשמרים רק בדפדפן הזה, ואותם פרויקטים מופיעים גם ב-Ladder העצמאי.",
+        duration: "עד שתמחקו את הפרויקט ב-Ladder או את נתוני האתר בדפדפן",
+      },
+      {
+        name: "ladder_settings",
+        kind: "localStorage",
+        category: "functional",
+        party: "third",
+        origin: "https://ladder.haviv.pro",
+        purpose: "הגדרות התצוגה והנגישות ב-Ladder, ואישור הודעת השימוש.",
+        duration: "עד מחיקת נתוני האתר בדפדפן",
+      },
+      cloudflareBeacon("https://ladder.haviv.pro"),
+    ],
+  },
 };
 
 /** Simulators not inventoried yet are treated conservatively. */

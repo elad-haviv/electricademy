@@ -25,7 +25,7 @@ Workspace packages ship TypeScript source. `apps/web` compiles them through `tra
 - Later, if non-developers need to author content, move the catalog and lessons to the DB or a headless CMS, keeping the same slugs.
 
 ### Public or not
-Every track, course and article carries a flag. **Only an explicit `public: true` shows it to everyone**; without the flag (the state every new one starts in) only admins see it, marked "לא ציבורי". For anyone else it does not exist: it is left out of every list and of the RSS feed, and its address, its lessons, its course-app files and its progress API answer 404.
+Every track, course, article and simulator carries a flag. **Only an explicit `public: true` shows it to everyone**; without the flag (the state every new one starts in) only admins see it, marked "לא ציבורי". For anyone else it does not exist: it is left out of every list and of the RSS feed, and its address, its lessons, its course-app files and its progress API answer 404.
 
 | What | Where the flag is |
 | --- | --- |
@@ -33,12 +33,13 @@ Every track, course and article carries a flag. **Only an explicit `public: true
 | Course under `/courses` | `public` in `apps/web/src/lib/courses/index.ts` |
 | New unit or lesson inside a public track | `public: false` on the module or on the lesson in `catalog.ts` |
 | Article | `public` in the frontmatter of `content/articles/<slug>.mdx` |
+| Simulator | `public` on its row in `packages/db/src/seed.ts` (the seed runs on every deploy and writes it to the `simulator` table) |
 
 - **Units and lessons** work the other way round: they are public with their track unless marked `public: false`. To visitors a held-back lesson looks like one that is not written yet ("בקרוב", and no content at its address), so its title in the catalog is visible; admins read it, marked. Remove the line to publish.
-- **The check:** `lib/visibility.ts` (`visibleTo` for lists, `canView` for one item, `canViewLesson` for a lesson path). A new page that shows a track, a course or an article must go through it, in `generateMetadata` too: the title gives a hidden course away. `getCourseAccess(course)` already includes it.
+- **The check:** `lib/visibility.ts` (`visibleTo` for lists, `canView` for one item, `canViewLesson` for a lesson path). `getSimulator` and `listSimulators` (`lib/simulators.ts`) already include it, so the simulator pages, `/cookies`, the dashboard, the session token and the progress events cannot disagree. A new page that shows a track, a course or an article must go through it, in `generateMetadata` too: the title gives a hidden course away. `getCourseAccess(course)` already includes it.
 - **The mark:** `<HiddenBadge item={…} />`, which renders nothing for public content.
 - **Admins** are accounts with `role = 'admin'` in the user table: `node db/access.mjs admin <email>`, back with `member <email>` (see "Payments" for how to run it). The role is about seeing; what needs Pro still needs Pro.
-- **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The short introductions of the final-project units (`lib/finalProjectUnits.ts`) are part of the page's JavaScript, held back or not. `/my-project` stays open if that track is hidden, so learners keep their own work. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
+- **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The short introductions of the final-project units (`lib/finalProjectUnits.ts`) are part of the page's JavaScript, held back or not. `/my-project` stays open if that track is hidden, so learners keep their own work. What a hidden simulator stores (`lib/consent/registry.ts`) is part of the page's JavaScript too. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
 
 ## Data (Postgres + Drizzle)
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).
@@ -69,8 +70,8 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 **Pro without a payment** (the owner, testers, guests) is an ordinary `subscription` row with provider `manual`, written straight to the database by a small command line, `packages/db/src/access.ts`: `access list`, `access pro <email>`, `access revoke <email>` (and `access admin|member <email>` for the site's admins). In production it is bundled into the web image as `db/access.mjs`; run `node db/access.mjs pro <email>` inside the web container (a Coolify scheduled task executed once, or the container's terminal). Locally: `pnpm --filter @electricademy/db access pro <email>`. The account must exist, so the person signs in once first. Nothing about it lives in the code or in the environment, and paid rows are never touched.
 
 ## Simulators
-- The existing simulators stay **standalone in their own repos** and are deployed separately (hv-edu: Vite + three.js; genset-edu: Next 14 + R3F; agl-edu and protect-edu: static HTML).
-- The `simulator` table is the registry (URL, level, topics, tier, `embeddable`). `/simulators/[slug]` opens an embeddable simulator in an iframe inside the site layout; Pro simulators show the paywall. None of the four labs sends `X-Frame-Options` or `frame-ancestors`, so all are embeddable.
+- The existing simulators stay **standalone in their own repos** and are deployed separately (hv-edu: Vite + three.js; genset-edu: Next 14 + R3F; agl-edu and protect-edu: static HTML; ladder: Vite, private repo, not public on the site yet).
+- The `simulator` table is the registry (URL, level, topics, tier, `embeddable`). `/simulators/[slug]` opens an embeddable simulator in an iframe inside the site layout; Pro simulators show the paywall. None of the labs sends `X-Frame-Options` or `frame-ancestors`, so all are embeddable.
 - **Hub side (implemented):** `components/SimFrame.tsx` listens with `listenToSimulators([simulator origin])`. On `ready` it calls the `issueSimSession` server action and replies with `sendSession` (user, plan, signed token). `progress` and `completed` go to the `recordSimEvent` server action, which writes `sim_session` for signed-in users: only progress that beats the best recorded value is stored, and the first `completed` per module awards 20 XP. Every visit is logged as `opened`, so the dashboard ("המעבדות שלי") shows labs even before they report progress.
 - **Tokens:** `@electricademy/auth/sim-token` (server-only) signs `{ sub, name, plan, sim, exp }` with HMAC-SHA256 under `AUTH_SECRET`, valid 15 minutes and bound to one simulator. Simulators verify with `POST /api/sim/verify`; CORS is open only to the registered simulator origins.
 - **Simulator side (to do per lab repo):** see [SIMULATOR_INTEGRATION.md](SIMULATOR_INTEGRATION.md).
