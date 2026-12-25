@@ -20,34 +20,11 @@ if (!process.argv[2] || !existsSync(path.join(src, "js/faultgame.js"))) throw ne
 
 /** Corrections to the copy, found when the simulators were reviewed: [file, from, to, how many times]. */
 const FIXES = [
-  // R60/R15 is the absorption ratio; the polarization index is R10min/R1min (IEEE 43)
-  ["js/faultgame.js", '" · PI " +', '" · R60/R15 " +', 1],
-  ["js/faultgame.js", "· PI ${iso(", "· R60/R15 ${iso(", 1],
-  ["js/faultgame.js", "to get the polarization index.", "to get the absorption ratio (R60/R15).", 1],
-  ["js/he.js", '"Hold a test for 60 s to get the polarization index.": "החזיקו בדיקה 60 שניות כדי לקבל את מקדם הקיטוב."', '"Hold a test for 60 s to get the absorption ratio (R60/R15).": "החזיקו בדיקה 60 שניות כדי לקבל את יחס הספיגה (R60/R15)."', 1],
-  ["index.html", "to get the polarization index. Healthy insulation keeps rising (PI about 2)", "to get the absorption ratio, R60/R15. Healthy insulation keeps rising (a ratio of about 2)", 1],
-  ["js/he-static.js", "to get the polarization index. Healthy insulation keeps rising (PI about 2)", "to get the absorption ratio, R60/R15. Healthy insulation keeps rising (a ratio of about 2)", 1],
-  ["js/he-static.js", "את מקדם הקיטוב (PI). בידוד תקין ממשיך לעלות (PI של כ־2)", "את יחס הספיגה, R60/R15. בידוד תקין ממשיך לעלות (יחס של כ־2)", 1],
-  // a cold tungsten filament has a small fraction of its hot resistance
-  ["js/faultgame.js", "? 1.21 : 1.38", "? 0.27 : 0.3", 1],
-  ["index.html", "the lamp side reads about 1.4 Ω, the transformer secondary about 0.3 Ω. Far less means shorted turns.", "a good lamp reads about 0.3 Ω when it is cold (much more when hot), and the transformer secondary about 0.3 Ω. A secondary that reads far less has shorted turns.", 1],
-  ["js/he-static.js", "the lamp side reads about 1.4 Ω, the transformer secondary about 0.3 Ω. Far less means shorted turns.", "a good lamp reads about 0.3 Ω when it is cold (much more when hot), and the transformer secondary about 0.3 Ω. A secondary that reads far less has shorted turns.", 1],
-  ["js/he-static.js", "צד הנורה מראה כ־1.4 Ω, משני השנאי כ־0.3 Ω. הרבה פחות פירושו כריכות מקוצרות.", "נורה תקינה מראה כ־0.3 Ω כשהיא קרה (והרבה יותר כשהיא חמה), ומשני השנאי כ־0.3 Ω. משני שמראה הרבה פחות סובל מכריכות מקוצרות.", 1],
-  // the note on the model gave another efficiency than the model uses
-  ["index.html", "through transformers of 85 % efficiency", "through transformers, at an efficiency of 88 % for halogen and 75 % for LED", 1],
-  ["js/he-static.js", "through transformers of 85 % efficiency", "through transformers, at an efficiency of 88 % for halogen and 75 % for LED", 1],
-  ["js/he-static.js", "דרך שנאים בנצילות של 85 %", "דרך שנאים, בנצילות של 88 % בהלוגן ו־75 % ב־LED", 1],
   // centreline lights alternate between the circuits in pairs: with single lights, the 900-300 m stretch, where red and
   // white alternate, lost all of one colour with one circuit and gave the pilot a false distance to go
   // (ICAO Doc 9157 Part 5, 6.3.4: the arrangement of figure 6-4 (a), which keeps the colour coding)
   ["js/airfield.js", 'light("rcl", X0 + d * K, CY, c, { circ: i % 2 ?', 'light("rcl", X0 + d * K, CY, c, { circ: (i >> 1) % 2 ?', 1],
-  // the location sign stands outboard of the runway designation sign
-  ["js/airfield.js", 'el("rect", { x: sx, y: 286, width: 14', 'el("rect", { x: sx + 33, y: 286, width: 14', 1],
-  ["js/airfield.js", "const t1 = el(\"text\", { x: sx + 7,", "const t1 = el(\"text\", { x: sx + 40,", 1],
-  ["js/airfield.js", 'el("rect", { x: sx + 15, y: 286, width: 32', 'el("rect", { x: sx, y: 286, width: 32', 1],
-  ["js/airfield.js", "const t2 = el(\"text\", { x: sx + 31,", "const t2 = el(\"text\", { x: sx + 16,", 1],
   // wording
-  ["js/vault-data.js", "מתנעי נחשולים", "מגיני נחשולים", 1],
   ["js/he.js", "מעגלים משולבים", "מעגלים שזורים", 2],
   ["js/he-static.js", '"מעגלים משולבים"', '"מעגלים שזורים"', 1],
   ["js/he-static.js", "כל פנס שני כבוי בשוליים משולבים הוא מעגל שלם אחד.", "כשכל פנס שני כבוי בשוליים שמוזנים משני מעגלים שזורים, מעגל שלם אחד כבוי.", 1],
@@ -63,8 +40,8 @@ const FIXES = [
 /** Shown on the pages where the learner works on a circuit after locking it out. Current first, with a clamp meter: a
  * voltage detector alone can miss a live series circuit (FAA AC 150/5340-26C, 2.2.4, 2.4.1 and 4.1.6). */
 const PROVE_DEAD = [
-  "<strong>In the field, prove it dead.</strong> After you isolate and lock out, first check with a true-RMS clamp meter that no current flows in the cable. A voltage detector alone is not enough: near the middle of a series loop it may show nothing while current still flows. Zero current is not enough either: a broken loop carries no current, but can still hold thousands of volts. So then test for absence of voltage with a detector rated for the circuit's voltage. Check both instruments on a known live circuit before and after. Discharge and earth the cable by the site's procedure, and only then open a connector or touch a conductor. This simulator does not ask you to do these steps.",
-  "<strong>בשטח מוודאים שהמעגל מת.</strong> אחרי ניתוק ונעילה, בודקים קודם במד זרם צבת (True RMS) שלא זורם זרם בכבל. גלאי מתח לבדו לא מספיק: באזור אמצע הלולאה הטורית הוא עלול לא להראות דבר, גם כשעדיין זורם זרם. גם אפס זרם לא מספיק: במעגל עם נתק לא זורם זרם, אבל עלול להיות בו מתח של אלפי וולט. לכן בודקים אחר כך היעדר מתח בגלאי שמתאים למתח המעגל. את שני המכשירים בודקים על מעגל חי ידוע, לפני המדידה ואחריה. פורקים ומאריקים את הכבל לפי הנוהל באתר, ורק אז פותחים מחבר או נוגעים במוליך. הסימולטור לא דורש מכם את הצעדים האלה.",
+  "<strong>In the field, prove it dead.</strong> After you isolate and lock out, first check with a true-RMS clamp meter that no current flows in the cable. A voltage detector alone is not enough: near the middle of a series loop it may show nothing while current still flows. Zero current is not enough either: a broken loop carries no current, but can still hold thousands of volts. So then test for absence of voltage with a detector rated for the circuit's voltage. Check both instruments before and after: the detector on a known live circuit, the clamp meter on one that carries current. Discharge and earth the cable by the site's procedure, and only then open a connector or touch a conductor. This simulator does not ask you to do these steps.",
+  "<strong>בשטח מוודאים שהמעגל מת.</strong> אחרי ניתוק ונעילה, בודקים קודם במד זרם צבת (True RMS) שלא זורם זרם בכבל. גלאי מתח לבדו לא מספיק: באזור אמצע הלולאה הטורית הוא עלול לא להראות דבר, גם כשעדיין זורם זרם. גם אפס זרם לא מספיק: במעגל עם נתק לא זורם זרם, אבל עלול להיות בו מתח של אלפי וולט. לכן בודקים אחר כך היעדר מתח בגלאי שמתאים למתח המעגל. את שני המכשירים בודקים לפני המדידה ואחריה: את הגלאי על מעגל שידוע שהוא חי, ואת מד הזרם על מעגל שזורם בו זרם. פורקים את מטען הכבל ומאריקים אותו לפי הנוהל באתר, ורק אז פותחים מחבר או נוגעים במוליך. הסימולטור לא דורש מכם את הצעדים האלה.",
 ];
 const LOOP = ["The circuit is one loop: it leaves the constant current regulator (CCR), passes through every light base and returns to it.", "המעגל הוא לולאה אחת: היא יוצאת מווסת הזרם הקבוע (CCR), עוברת בכל בסיסי הפנסים וחוזרת אליו."];
 const LEVELS = { easy: "הרמה הקלה", medium: "הרמה הבינונית", hard: "הרמה הקשה" };
@@ -112,7 +89,8 @@ const stamped = (f) => `${f}?v=${createHash("sha1").update(readFileSync(path.joi
 const html = read("index.html");
 function lesson(code) {
   const section = html.match(new RegExp(`<section class="module"[^>]*data-code="${code[0]}"[^>]*>[\\s\\S]*?</section>`))?.[0];
-  const found = section?.match(/<article class="lesson"[\s\S]*?<\/article>/g)?.[code[1] - 1];
+  // the course's own safety line points at another lesson; PROVE_DEAD takes its place here
+  const found = section?.match(/<article class="lesson"[\s\S]*?<\/article>/g)?.[code[1] - 1]?.replace(/\s*<p class="lede-small game-safety">.*?<\/p>/, "");
   if (!found) throw new Error(`no lesson ${code}`);
   if (/href="#/.test(found)) throw new Error(`lesson ${code} links to another lesson`);
   return found;
