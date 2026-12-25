@@ -1,11 +1,14 @@
-import { FINAL_PROJECT_TRACK, getLesson, getTrack, isLessonPublic, lessonPath } from "@electricademy/content";
-import { isAdmin } from "@/lib/visibility";
+// the questions sit in a component that is not edited from the site, so the repository's text is the right one
+// eslint-disable-next-line no-restricted-imports
+import { FINAL_PROJECT_TRACK, getLesson, isLessonPublic, lessonPath } from "@electricademy/content";
+import { getTrack } from "@/lib/edits/catalog";
+import { seesHidden } from "@/lib/visibility";
 import { ExaminerDeck, type DeckQuestion } from "./ExaminerDeck";
 
 /** Every examiner question of the course in one place, read from the review lessons so that none is written twice. */
 export async function ExaminerReview() {
-  const track = getTrack(FINAL_PROJECT_TRACK)!;
-  const admin = await isAdmin();
+  const track = (await getTrack(FINAL_PROJECT_TRACK))!;
+  const admin = await seesHidden();
   const questions = track.modules.flatMap((module) =>
     module.lessons.flatMap((ref): DeckQuestion[] => {
       if (!admin && !isLessonPublic(track, module, ref)) return [];

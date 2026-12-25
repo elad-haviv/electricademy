@@ -2,11 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { can } from "@electricademy/auth";
-import { FINAL_PROJECT_TRACK, getTrack, hasLesson, isLessonPublic, requiredFeature, type Module } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK, hasLesson, isLessonPublic, requiredFeature, type Module } from "@electricademy/content";
 import { SheetTable } from "@/components/final-project/SheetTable";
 import { sheetProgress, sheetRows, type SheetDef } from "@/lib/projectSheets";
 import { unitSheets } from "@/lib/sheetDefs";
-import { isAdmin } from "@/lib/visibility";
+import { getTrack } from "@/lib/edits/catalog";
+import { seesHidden } from "@/lib/visibility";
 import { loadRow, summarizeLoads, type LoadRowResult } from "@electricademy/calc";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
 import { Figure, Ltr } from "@/components/final-project/fields";
@@ -45,8 +46,8 @@ export default async function MyProjectPage() {
   const total = summarizeLoads(valid(data.loads));
   const main = summarizeLoads(valid(data.loads), { simultaneity: data.simultaneity });
   const circuits = Object.values(data.circuits);
-  const course = getTrack(FINAL_PROJECT_TRACK)!;
-  const admin = await isAdmin();
+  const course = (await getTrack(FINAL_PROJECT_TRACK))!;
+  const admin = await seesHidden();
   const sheetUnits = course.modules.flatMap((module) => {
     const sheets = unitSheets(module.slug).map((def) => ({ def, progress: sheetProgress(def, data) }));
     // A unit that is still being written has nowhere to fill its sheets in.

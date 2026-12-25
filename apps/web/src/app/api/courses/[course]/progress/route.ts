@@ -18,7 +18,7 @@ const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const fail = (status: number, error: string) => Response.json({ error }, { status, headers });
 
 async function learner(slug: string) {
-  const course = findCourse(slug);
+  const course = await findCourse(slug);
   if (!course) return { error: fail(404, "אין קורס כזה.") };
   const access = await getCourseAccess(course);
   if (access.status === "hidden") return { error: fail(404, "אין קורס כזה.") };

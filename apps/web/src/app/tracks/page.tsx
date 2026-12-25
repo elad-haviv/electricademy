@@ -3,15 +3,16 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
-import { countReadyLessons, FINISH_MODULE, TRACKS } from "@electricademy/content";
+import { countReadyLessons, FINISH_MODULE } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { CategoryChips } from "@/components/categories/CategoryChips";
 import { groupByCategory } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
-import { COURSES } from "@/lib/courses";
+import { getCourses, getTracks } from "@/lib/edits/catalog";
+import { ItemTools, SiteText } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { lessonCountText } from "@/lib/lessonCount";
-import { isAdmin, visibleTo } from "@/lib/visibility";
+import { seesHidden, visibleTo } from "@/lib/visibility";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ function tracksHref({ category, tier }: Search): string {
 }
 
 export default async function TracksPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const [admin, visible, courses, layout, search] = await Promise.all([isAdmin(), visibleTo(TRACKS), visibleTo(COURSES), getLayout("tracks"), searchParams]);
+  const [admin, visible, courses, layout, search] = await Promise.all([seesHidden(), getTracks().then(visibleTo), getCourses().then(visibleTo), getLayout("tracks"), searchParams]);
   const tier = search.tier === "free" || search.tier === "pro" ? search.tier : undefined;
   const tracks = tier ? visible.filter((t) => t.tier === tier) : visible;
   const all = groupByCategory("tracks", layout, tracks).filter((g) => g.items.length > 0);
@@ -34,7 +35,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const groups = category ? all.filter((g) => g.id === category) : all;
   return (
     <>
-      <PageBanner title="מסלולי לימוד" subtitle="From Zero to Hero: מהיסודות ועד מערכות הספק ובחינות רישוי." image="/images/tracks/academic.webp" />
+      <PageBanner title="מסלולי לימוד" subtitle={<SiteText k="tracks.intro" />} image="/images/tracks/academic.webp" />
       {admin && (
         <Link href="/admin/categories" className={buttonClass("secondary", "mb-4")}>
           עריכת קטגוריות ודף הבית
@@ -63,7 +64,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             </h2>
             <ul className="grid gap-4 lg:grid-cols-2">
               {g.items.map((t) => (
-                <li key={t.slug}>
+                <li key={t.slug} className="relative">
                   <Link href={`/tracks/${t.slug}`}>
                     <Card className="flex h-full items-start gap-4 transition hover:ring-brand-400">
                       <span className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl bg-[#0d1a4a] sm:w-32">
@@ -82,6 +83,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
                       </div>
                     </Card>
                   </Link>
+                  <ItemTools kind="track" id={t.slug} title={t.title} className="absolute end-3 top-3 z-10" />
                 </li>
               ))}
             </ul>

@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { ItemTools } from "@/components/manage/ItemTools";
 import { TrackIcon } from "./EngineeringIcons";
 
 export interface TrackCardData {
@@ -19,7 +21,7 @@ export interface TrackCardData {
 }
 
 /** The home page's few chosen tracks; the rest are on /tracks. */
-export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
+export function TrackGrid({ tracks, title, intro }: { tracks: TrackCardData[]; title: ReactNode; intro: ReactNode }) {
   return (
     <>
       <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -27,9 +29,9 @@ export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
           <span className="mb-3 inline-flex rounded-full border border-sky-200 bg-sky-100/90 px-3 py-1 text-xs font-extrabold text-sky-800 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300">
             מפת למידה אחת, מהיסודות ועד מתח גבוה
           </span>
-          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">למי זה מתאים? מתחילים כאן</h2>
+          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
           <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-400">
-            מלימודי יסוד חינמיים ועד התמחות במערכות הספק. אפשר להתחיל בכל נקודה ולהתקדם הלאה.
+            {intro}
           </p>
         </div>
         <AllTracksLink className="self-start md:self-auto" />
@@ -37,10 +39,10 @@ export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {tracks.map((t) => (
+          <div key={t.slug} className="relative flex flex-col">
           <Link
-            key={t.slug}
             href={`/tracks/${t.slug}`}
-            className="group flex flex-col overflow-hidden rounded-2xl border-2 border-slate-200/90 bg-white shadow-xs transition-all duration-200 hover:border-slate-900 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
+            className="group flex flex-1 flex-col overflow-hidden rounded-2xl border-2 border-slate-200/90 bg-white shadow-xs transition-all duration-200 hover:border-slate-900 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
           >
             <div className="relative">
               <div className="relative aspect-[16/10] overflow-hidden bg-[#0d1a4a]">
@@ -84,6 +86,8 @@ export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
               </div>
             </div>
           </Link>
+          <ItemTools kind="track" id={t.slug} title={t.title} className="absolute start-3 top-3 z-10" />
+          </div>
         ))}
       </div>
     </>

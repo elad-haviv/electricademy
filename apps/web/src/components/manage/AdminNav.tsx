@@ -1,0 +1,39 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@electricademy/ui";
+
+const PAGES = [
+  ["/admin", "סקירה ותוכן"],
+  ["/admin/media", "ספריית מדיה"],
+  ["/admin/notes", "הערות ל-Claude"],
+  ["/admin/history", "היסטוריה"],
+  ["/admin/categories", "קטגוריות"],
+  ["/admin/site", "טקסטים ופרטי האתר"],
+  ["/admin/users", "משתמשים"],
+] as const;
+
+export function AdminNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="מרכז הניהול" className="mb-6 overflow-x-auto border-b border-slate-200 dark:border-slate-700">
+      <ul className="flex gap-1">
+        {PAGES.map(([href, name]) => (
+          <li key={href}>
+            <Link
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center border-b-3 px-3 text-sm font-bold whitespace-nowrap",
+                pathname === href ? "border-violet-700 text-violet-800 dark:border-violet-300 dark:text-violet-200" : "border-transparent hover:bg-violet-50 dark:hover:bg-violet-950",
+              )}
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

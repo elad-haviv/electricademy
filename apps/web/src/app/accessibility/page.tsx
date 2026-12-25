@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Card } from "@electricademy/ui";
-import { ACCESSIBILITY_CONTACT, ACCESSIBILITY_REVIEWED_AT, isPlaceholder, SITE_OWNER } from "@/lib/siteOwner";
+import { getLegal } from "@/lib/legal";
+import { ACCESSIBILITY_CONTACT, ACCESSIBILITY_REVIEWED_AT, isPlaceholder } from "@/lib/siteOwner";
 
 export const metadata: Metadata = {
   title: "הצהרת נגישות",
@@ -46,8 +47,9 @@ const LIMITS = [
   },
 ];
 
-export default function AccessibilityPage() {
-  const c = ACCESSIBILITY_CONTACT;
+export default async function AccessibilityPage() {
+  const legal = await getLegal();
+  const c = { ...ACCESSIBILITY_CONTACT, coordinatorName: legal.coordinatorName, phone: legal.coordinatorPhone, email: legal.coordinatorEmail };
   return (
     <article className="mx-auto max-w-3xl space-y-8">
       <header className="space-y-3">
@@ -148,11 +150,11 @@ export default function AccessibilityPage() {
             </dd>
             <dt className="font-semibold text-slate-600 dark:text-slate-400">כתובת למשלוח דואר</dt>
             <dd>
-              <Value>{SITE_OWNER.postalAddress}</Value>
+              <Value>{legal.controllerAddress}</Value>
             </dd>
             <dt className="font-semibold text-slate-600 dark:text-slate-400">מפעיל האתר</dt>
             <dd>
-              <Value>{SITE_OWNER.legalName}</Value>
+              <Value>{legal.controllerName}</Value>
             </dd>
           </dl>
         </Card>

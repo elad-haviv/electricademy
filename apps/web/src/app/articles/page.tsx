@@ -2,13 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
-import { listArticles } from "@electricademy/content";
+import { listArticles } from "@/lib/edits/catalog";
+import { ItemTools, SiteText } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { NewArticle } from "@/components/manage/NewArticle";
 import { CategoryChips } from "@/components/categories/CategoryChips";
 import { groupByCategory } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
-import { isAdmin, visibleTo } from "@/lib/visibility";
+import { seesHidden, visibleTo } from "@/lib/visibility";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
@@ -16,7 +18,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "מאמרים וחדשות" };
 
 export default async function ArticlesPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const [admin, all, layout, search] = await Promise.all([isAdmin(), visibleTo(listArticles()), getLayout("articles"), searchParams]);
+  const [admin, all, layout, search] = await Promise.all([seesHidden(), listArticles().then(visibleTo), getLayout("articles"), searchParams]);
   const groups = groupByCategory("articles", layout, all).filter((g) => g.items.length > 0);
   const selected = groups.find((g) => g.id === search.category);
   // the newest first, in a category too
@@ -27,7 +29,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
       <SectionHeading
         level={1}
         title="מאמרים וחדשות"
-        subtitle="מערכות הספק, תקנות, מתקנים וחידושים בעולם החשמל."
+        subtitle={<SiteText k="articles.intro" />}
         action={
           <a href="/articles/rss.xml" className="text-sm text-brand-700 dark:text-brand-300">
             RSS
@@ -35,9 +37,12 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         }
       />
       {admin && (
-        <Link href="/admin/categories?kind=articles" className={buttonClass("secondary", "mb-4")}>
-          עריכת קטגוריות
-        </Link>
+        <div className="mb-4 flex flex-wrap gap-2">
+          <NewArticle categories={layout.categories.map((c) => ({ id: c.id, name: c.name }))} />
+          <Link href="/admin/categories?kind=articles" className={buttonClass("secondary")}>
+            עריכת קטגוריות
+          </Link>
+        </div>
       )}
       <CategoryChips
         label="סינון לפי קטגוריה"
@@ -48,7 +53,8 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
       />
       <div className="grid items-start gap-4 md:grid-cols-2">
         {articles.map((a) => (
-          <Link key={a.slug} href={`/articles/${a.slug}`}>
+          <div key={a.slug} className="relative h-full">
+          <Link href={`/articles/${a.slug}`}>
             <Card className="h-full overflow-hidden transition hover:ring-brand-400">
               {a.image && (
                 <div className="relative -mx-5 -mt-5 mb-4 aspect-[3/2] bg-[#0d1a4a]">
@@ -64,6 +70,8 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{a.summary}</p>
             </Card>
           </Link>
+          <ItemTools kind="article" id={a.slug} title={a.title} className="absolute end-3 top-3 z-10" />
+          </div>
         ))}
       </div>
     </>

@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 import { can } from "@electricademy/auth";
-import { FINAL_PROJECT_TRACK, getModule, requiredFeature } from "@electricademy/content";
+import { getModule } from "./edits/catalog";
+import { FINAL_PROJECT_TRACK, requiredFeature } from "@electricademy/content";
 import { circuitSchema, draftSchema, electricalChange, loadSchema, MAIN_BOARD_ID, panelLinksValid, panelSchema, type ProjectFileState } from "./projectFile";
 import { sheetSchema } from "./projectSheets";
 import { SHEETS } from "./sheetDefs";
@@ -107,7 +108,7 @@ export async function saveSheet(input: z.input<typeof sheetInput>): Promise<Save
   const { baseRevision, id, sheet } = parsed.data;
   const def = SHEETS.find((s) => s.id === id);
   if (!def) return { ok: false, error: "invalid", message: "אין גיליון כזה" };
-  const course = getModule(FINAL_PROJECT_TRACK, def.unit);
+  const course = await getModule(FINAL_PROJECT_TRACK, def.unit);
   if (!course || !can(await getCurrentAccess(), requiredFeature(course.track, course.module))) return { ok: false, error: "locked", message: "היחידה הזאת היא חלק מהקורס בתשלום" };
   const keys = new Set(def.fields.map((f) => f.key));
   if (sheet.rows.some((r) => Object.keys(r.values).some((k) => !keys.has(k)))) return { ok: false, error: "invalid", message: "יש בגיליון שדה לא מוכר. טענו את הדף מחדש" };

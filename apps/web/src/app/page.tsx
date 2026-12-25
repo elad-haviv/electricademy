@@ -1,18 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Users } from "lucide-react";
-import { countReadyLessons, listArticles, TRACKS, type Track } from "@electricademy/content";
+import { countReadyLessons, type Track } from "@electricademy/content";
 import { homeItems } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
-import { isAdmin, visibleTo } from "@/lib/visibility";
+import { getCourses, getTracks, listArticles } from "@/lib/edits/catalog";
+import { seesHidden, visibleTo } from "@/lib/visibility";
+import { ItemTools, SiteText } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { BlueGridWidget } from "@/components/home/BlueGridWidget";
 import { LabShowcase } from "@/components/home/LabShowcase";
 import { TrackGrid, type TrackCardData } from "@/components/home/TrackGrid";
 import { showcaseSamples } from "@/lib/licenseExam";
 import { CourseCard } from "@/components/courses/CourseCard";
-import { COURSES } from "@/lib/courses";
 import { lessonCountText } from "@/lib/lessonCount";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
@@ -33,8 +34,8 @@ const trackCard = (t: Track, admin: boolean): TrackCardData => ({
 
 export default async function HomePage() {
   const [admin, tracks, courses, allArticles, layout] = await Promise.all([
-    isAdmin(),
-    visibleTo(TRACKS), visibleTo(COURSES), visibleTo(listArticles()), getLayout("tracks")]);
+    seesHidden(),
+    getTracks().then(visibleTo), getCourses().then(visibleTo), listArticles().then(visibleTo), getLayout("tracks")]);
   const articles = allArticles.slice(0, 2);
   return (
     <div className="space-y-16 lg:space-y-20">
@@ -52,24 +53,27 @@ export default async function HomePage() {
           <div className="min-w-0 space-y-6 lg:col-span-5">
             <span className="inline-flex items-center gap-2.5 rounded-full border border-spark-400/40 bg-spark-400/15 px-3.5 py-1.5 text-xs font-extrabold text-spark-300 sm:text-sm">
               <span aria-hidden className="size-2 rounded-full bg-spark-400" />
-              מאפס למומחיות ·{" "}
+              <SiteText k="home.badge" /> ·{" "}
               <span dir="ltr" className="font-mono font-semibold">
                 From Zero to Hero
               </span>
             </span>
             <h1 className="text-4xl leading-[1.15] font-black tracking-tight drop-shadow-lg sm:text-5xl">
-              לומדים חשמל, <span className="underline decoration-spark-400 decoration-4 underline-offset-8">מהנורה הראשונה</span> ועד תחנת
-              הכוח.
+              <SiteText k="home.title-start" />{" "}
+              <span className="underline decoration-spark-400 decoration-4 underline-offset-8">
+                <SiteText k="home.title-mark" plain />
+              </span>{" "}
+              <SiteText k="home.title-end" />
             </h1>
             <p className="text-lg leading-relaxed text-brand-100">
-              מסלולי לימוד מובנים, סימולטורים אינטראקטיביים, מחשבונים מקצועיים והכנה לבחינות הרישוי. במקום אחד, ובעברית.
+              <SiteText k="home.intro" />
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/tracks/basics"
                 className="flex items-center gap-2 rounded-2xl border border-spark-300 bg-spark-400 px-6 py-3.5 text-base font-black text-slate-950 shadow-lg shadow-spark-500/25 transition-colors hover:bg-spark-300"
               >
-                מתחילים מאפס
+                <SiteText k="home.start" plain />
                 <ChevronLeft className="size-5" aria-hidden />
               </Link>
               <Link
@@ -92,12 +96,14 @@ export default async function HomePage() {
       </section>
 
       <section id="tracks" className="scroll-mt-20">
-        <TrackGrid tracks={homeItems(layout, tracks).map((t) => trackCard(t, admin))} />
+        <TrackGrid tracks={homeItems(layout, tracks).map((t) => trackCard(t, admin))} title={<SiteText k="home.tracks-title" />} intro={<SiteText k="home.tracks-intro" />} />
       </section>
 
       {courses.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-2xl font-black sm:text-3xl">קורסים שלמים</h2>
+          <h2 className="text-2xl font-black sm:text-3xl">
+            <SiteText k="home.courses-title" />
+          </h2>
           {courses.map((c) => (
             <CourseCard key={c.slug} course={c} />
           ))}
@@ -113,7 +119,9 @@ export default async function HomePage() {
               <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                 מגזין מקצועי
               </span>
-              <h2 className="mt-3 text-2xl font-black sm:text-3xl">מאמרים ומדריכי שטח</h2>
+              <h2 className="mt-3 text-2xl font-black sm:text-3xl">
+                <SiteText k="home.articles-title" />
+              </h2>
             </div>
             <Link href="/articles" className="flex items-center gap-1 text-sm font-extrabold text-slate-700 hover:text-amber-700 dark:text-slate-300 dark:hover:text-spark-300">
               לכל המאמרים
@@ -121,8 +129,8 @@ export default async function HomePage() {
             </Link>
           </div>
           {articles.map((a) => (
+            <div key={a.slug} className="relative">
             <Link
-              key={a.slug}
               href={`/articles/${a.slug}`}
               className="group block overflow-hidden rounded-2xl border-2 border-slate-200/90 bg-white p-6 shadow-xs transition-all hover:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
             >
@@ -144,6 +152,8 @@ export default async function HomePage() {
                 <ChevronLeft className="size-4" aria-hidden />
               </p>
             </Link>
+            <ItemTools kind="article" id={a.slug} title={a.title} className="absolute end-3 top-3 z-10" />
+            </div>
           ))}
           {articles.length === 0 && <p className="text-slate-500 dark:text-slate-400">מאמרים חדשים בדרך.</p>}
         </div>
@@ -163,8 +173,10 @@ export default async function HomePage() {
             </span>
             <span className="text-sm font-bold text-brand-100">קהילת לומדים ואנשי מקצוע</span>
           </span>
-          <h2 className="text-2xl font-black">שואלים, עונים, לומדים יחד</h2>
-          <p className="mt-2 text-brand-100">מתלמידי בגרות ועד מהנדסי מערכות הספק: הארקות, הגנות, תכנון ושחזורי שאלות מוועדות הרישוי.</p>
+          <h2 className="text-2xl font-black">
+            <SiteText k="home.community-title" plain />
+          </h2>
+          <p className="mt-2 text-brand-100"><SiteText k="home.community-text" plain /></p>
           <span className="mt-5 block rounded-xl bg-spark-400 py-3 text-center text-sm font-extrabold text-slate-950 transition-colors group-hover:bg-spark-300">
             הצטרפות לקהילה (ללא עלות)
           </span>

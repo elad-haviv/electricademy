@@ -1,0 +1,336 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { contentRequests, getDb, givePro, posts, revokePro, threads } from "@electricademy/db";
+import { EDIT_COOKIE, VIEW_COOKIE, viewMode } from "../manageMode";
+import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem } from "../media";
+import { canManage, getSignedInUser } from "../session";
+import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, type ItemInfo } from "./info";
+import { articleMetaSchema, EDIT_KINDS, editKey, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
+import { DocError, fromDoc, mergeBody, type DocNode } from "./mdx";
+import { listHistory, readEdits, readRevision, writeEdit, type EditChange } from "./store";
+
+/**
+ * Everything the owner does from inside the site. Each function is reachable by a direct POST, so each one checks
+ * by itself who is asking (`manager`) and what was sent.
+ */
+
+export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string; reason?: "signed-out" | "stale" };
+
+const SIGNED_OUT = { ok: false, reason: "signed-out", error: "צריך להתחבר שוב. הטקסט לא יאבד." } as const;
+const STALE = { ok: false, reason: "stale", error: "הטקסט השתנה בינתיים במקום אחר. צריך לרענן ולנסות שוב." } as const;
+const FAILED = { ok: false, error: "השמירה נכשלה. הטקסט נשאר כאן." } as const;
+
+async function manager<T extends object = object>(run: (userId: string) => Promise<Result<T>>): Promise<Result<T>> {
+  const user = await getSignedInUser();
+  if (!user || !(await canManage())) return SIGNED_OUT;
+  try {
+    return await run(user.id);
+  } catch (error) {
+    if (error instanceof DocError) return { ok: false, error: error.message };
+    if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? "קלט לא תקין" };
+    console.error("[edits] action failed", error);
+    return FAILED;
+  }
+}
+
+const refreshSite = () => revalidatePath("/", "layout");
+const itemId = z.object({ kind: z.enum(EDIT_KINDS), id: z.string().max(200) });
+const revision = z.number().int().min(0);
+
+export async function getItemInfo(kind: EditKind, id: string): Promise<Result<{ info: ItemInfo }>> {
+  return manager(async () => {
+    const item = itemId.parse({ kind, id });
+    const info = await readItemInfo(item.kind, item.id);
+    return info ? { ok: true, info } : { ok: false, error: "הפריט לא נמצא" };
+  });
+}
+
+const saveInput = z.object({ key: z.string().max(300), value: z.unknown(), revision, mode: z.enum(["publish", "draft"]) });
+
+/** Saves one field, on the site or as a draft. Every field but a text with formatting and the publicity flag. */
+export async function saveField(input: { key: string; value: unknown; revision: number; mode: "publish" | "draft" }): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    const p = saveInput.parse(input);
+    const key = parseKey(p.key);
+    if (!key || key.field === "body" || key.field === "public" || key.field === "created") return { ok: false, error: "אי אפשר לערוך את השדה הזה" };
+    const base = await baseItem(key.kind, key.id);
+    if (!base || base[key.field] === undefined) return { ok: false, error: "הפריט לא נמצא" };
+    const value = VALUE_SCHEMAS[key.field].parse(p.value);
+    return write(p.key, { action: p.mode, value, base: base[key.field] ?? null }, p.revision, userId);
+  });
+}
+
+async function write(key: string, change: EditChange, at: number, userId: string): Promise<Result<{ revision: number }>> {
+  const saved = await writeEdit(key, change, at, userId);
+  if (saved === null) return STALE;
+  refreshSite();
+  return { ok: true, revision: saved };
+}
+
+/** Drops the draft, or the owner's published version, of a field. */
+export async function dropEdit(key: string, what: "discard" | "reset", at: number): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    if (!parseKey(key)) {
+      // an edit of an item that no longer exists can only be dropped
+      if (!(await readEdits()).edits.has(key) && !key.endsWith("#body")) return { ok: false, error: "השינוי לא נמצא" };
+    }
+    return write(z.string().max(300).parse(key), { action: z.enum(["discard", "reset"]).parse(what) }, revision.parse(at), userId);
+  });
+}
+
+/** The owner chooses their own version over a newer one in the repository. */
+export async function keepMine(key: string, at: number): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    const k = parseKey(key);
+    const edit = (await readEdits()).edits.get(key);
+    const base = k && (await baseItem(k.kind, k.id));
+    if (!k || !edit || !base) return { ok: false, error: "השינוי לא נמצא" };
+    return write(key, { action: "publish", value: edit.value, base: base[k.field] ?? null }, revision.parse(at), userId);
+  });
+}
+
+async function setPublicity(kind: EditKind, id: string, value: boolean, userId: string, at?: number): Promise<Result<{ revision: number }>> {
+  const base = await baseItem(kind, id);
+  if (typeof base?.public !== "boolean") return { ok: false, error: "הפריט לא נמצא" };
+  const key = editKey(kind, id, "public");
+  const current = (await readEdits()).edits.get(key)?.revision ?? 0;
+  return write(key, { action: "publish", value, base: base.public }, at ?? current, userId);
+}
+
+/** Publishes or hides an item, and with it the course or the track that shows the same content. */
+export async function setPublic(kind: EditKind, id: string, value: boolean, at: number): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    const item = itemId.parse({ kind, id });
+    const on = z.boolean().parse(value);
+    // the one it depends on first, so that no moment shows the track without its course
+    const partner = publicPartner(item.kind, item.id, on);
+    if (partner) {
+      const done = await setPublicity(partner.kind, partner.id, on, userId);
+      if (!done.ok) return done;
+    }
+    return setPublicity(item.kind, item.id, on, userId, revision.parse(at));
+  });
+}
+
+/** Publishes or hides several items of the management centre's table. */
+export async function setPublicMany(items: { kind: EditKind; id: string }[], value: boolean): Promise<Result<{ done: number }>> {
+  return manager(async (userId) => {
+    const list = z.array(itemId).min(1).max(200).parse(items);
+    const on = z.boolean().parse(value);
+    let done = 0;
+    for (const { kind, id } of list) {
+      const partner = publicPartner(kind, id, on);
+      if (partner) await setPublicity(partner.kind, partner.id, on, userId);
+      if ((await setPublicity(kind, id, on, userId)).ok) done++;
+    }
+    return done === list.length ? { ok: true, done } : { ok: false, error: `${done} מתוך ${list.length} עודכנו. אפשר לרענן ולנסות שוב את השאר.` };
+  });
+}
+
+/* ───────────── Texts ───────────── */
+
+const docSchema = z.custom<DocNode>((v) => {
+  // depth and size only: the conversion itself accepts nothing it does not know
+  let left = 20_000;
+  const ok = (n: unknown, depth: number): boolean => {
+    if (!n || typeof n !== "object" || depth > 12 || left-- <= 0) return false;
+    const { type, content, text } = n as DocNode;
+    return typeof type === "string" && (text === undefined || typeof text === "string") && (content === undefined || (Array.isArray(content) && content.every((c) => ok(c, depth + 1))));
+  };
+  return ok(v, 0);
+}, "העמוד גדול מדי או לא תקין");
+
+const bodyKey = z.object({ kind: z.enum(["lesson", "article"]), id: z.string().max(200) });
+
+/** Saves a text from the visual editor. The document holds no code: see ./mdx. */
+export async function saveBody(input: { kind: "lesson" | "article"; id: string; doc: unknown; revision: number; mode: "publish" | "draft" }): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    const { kind, id } = bodyKey.parse(input);
+    const state = await editorState(kind, id);
+    if (!state) return { ok: false, error: "העמוד לא נמצא" };
+    if (state.revision !== revision.parse(input.revision)) return STALE;
+    if (state.conflicts.length && input.mode === "publish") return { ok: false, error: "קודם צריך לבחור נוסח בקטעים שהשתנו." };
+    const text = fromDoc(docSchema.parse(input.doc), state.text, [state.base, state.published]);
+    return write(editKey(kind, id, "body"), { action: z.enum(["publish", "draft"]).parse(input.mode), value: text, base: state.base }, state.revision, userId);
+  });
+}
+
+/** The owner chose, for each place that both changed, which version stays. */
+export async function resolveConflicts(input: { kind: "lesson" | "article"; id: string; revision: number; keep: ("mine" | "theirs")[] }): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    const { kind, id } = bodyKey.parse(input);
+    const keep = z.array(z.enum(["mine", "theirs"])).max(1000).parse(input.keep);
+    const state = await editorState(kind, id);
+    if (!state || typeof state.edit?.value !== "string") return { ok: false, error: "העמוד לא נמצא" };
+    if (state.revision !== input.revision || state.conflicts.length !== keep.length) return STALE;
+    const { text } = mergeBody(state.edit.value, String(state.edit.base ?? ""), state.base, keep);
+    return write(editKey(kind, id, "body"), { action: "publish", value: text, base: state.base }, state.revision, userId);
+  });
+}
+
+/* ───────────── History ───────────── */
+
+/** Puts back what was there before a change. That is a change too, so it can be undone as well. */
+export async function undoChange(id: number): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    const row = await readRevision(z.number().int().positive().parse(id));
+    const key = row && parseKey(row.key);
+    if (!row || !key) return { ok: false, error: "השינוי לא נמצא" };
+    const base = await baseItem(key.kind, key.id);
+    if (!base && key.field !== "created") return { ok: false, error: "הפריט כבר לא באתר" };
+    const at = key.field === "body" ? (await editorState(key.kind as "lesson", key.id))?.revision : (await readEdits()).edits.get(row.key)?.revision;
+    const ofDraft = row.action === "draft" || row.action === "discard";
+    const change: EditChange =
+      row.before === null
+        ? { action: ofDraft ? "discard" : "reset" }
+        : { action: ofDraft ? "draft" : "publish", value: row.before, base: base?.[key.field] ?? null };
+    return write(row.key, change, at ?? 0, userId);
+  });
+}
+
+/** Undoes the last change of a field, for the "ביטול" button right after a save. */
+export async function undoLast(key: string, at: number): Promise<Result<{ revision: number }>> {
+  if (!(await canManage())) return SIGNED_OUT;
+  const [last] = (await listHistory({ key: z.string().max(300).parse(key) })).rows;
+  const now = key.endsWith("#body") ? null : (await readEdits()).edits.get(key)?.revision;
+  if (!last || (now !== null && now !== at)) return STALE;
+  return undoChange(last.id);
+}
+
+/* ───────────── New articles ───────────── */
+
+const newArticle = z.object({
+  title: articleMetaSchema.shape.title,
+  summary: articleMetaSchema.shape.summary,
+  category: articleMetaSchema.shape.category,
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "הכתובת יכולה להכיל רק אותיות באנגלית, ספרות ומקפים").max(80, "הכתובת ארוכה מדי"),
+});
+
+/** Opens a new article, hidden from visitors until it is published. */
+export async function createArticle(input: { title: string; summary: string; slug: string; category: string }): Promise<Result<{ href: string }>> {
+  return manager(async (userId) => {
+    const { slug, ...meta } = newArticle.parse(input);
+    if (await baseItem("article", slug)) return { ok: false, error: "כבר יש מאמר בכתובת הזאת. צריך לבחור כתובת אחרת." };
+    const key = editKey("article", slug, "created");
+    const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+    const value = articleMetaSchema.parse({ ...meta, date, author: "צוות Electricademy" });
+    const saved = await write(key, { action: "publish", value, base: null }, (await readEdits()).edits.get(key)?.revision ?? 0, userId);
+    return saved.ok ? { ok: true, href: `/articles/${slug}?edit=1` } : saved;
+  });
+}
+
+/** Removes an article that was created on the site. Its text stays in the history and can be brought back. */
+export async function removeArticle(slug: string): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    const key = editKey("article", z.string().max(100).parse(slug), "created");
+    const edit = (await readEdits()).edits.get(key);
+    if (!edit?.value) return { ok: false, error: "אפשר למחוק רק מאמר שנוצר באתר" };
+    // back to hidden, so that an article brought back is not suddenly public
+    await setPublicity("article", slug, false, userId);
+    return write(key, { action: "reset" }, edit.revision, userId);
+  });
+}
+
+/* ───────────── What the owner is shown ───────────── */
+
+const cookie = { path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" } as const;
+
+export async function setEditing(on: boolean): Promise<void> {
+  if (!(await canManage())) return;
+  const jar = await cookies();
+  jar.delete(VIEW_COOKIE);
+  if (on) jar.set(EDIT_COOKIE, "1", cookie);
+  else jar.delete(EDIT_COOKIE);
+  refreshSite();
+}
+
+export async function setViewMode(mode: string | null): Promise<void> {
+  if (!(await canManage())) return;
+  const jar = await cookies();
+  const chosen = viewMode(mode ?? undefined);
+  if (chosen) jar.set(VIEW_COOKIE, chosen, cookie);
+  else jar.delete(VIEW_COOKIE);
+  refreshSite();
+}
+
+/* ───────────── Notes for Claude ───────────── */
+
+const noteInput = z.object({
+  path: z.string().regex(/^\/[^\s]*$/).max(300),
+  excerpt: z.string().max(4000).nullable(),
+  note: z.string().trim().min(3, "ההערה קצרה מדי").max(4000, "ההערה ארוכה מדי"),
+});
+
+export async function sendNote(input: { path: string; excerpt: string | null; note: string }): Promise<Result> {
+  return manager<object>(async () => {
+    await getDb().insert(contentRequests).values(noteInput.parse(input));
+    revalidatePath("/admin", "layout");
+    return { ok: true };
+  });
+}
+
+export async function setNoteStatus(id: number, status: "open" | "closed"): Promise<Result> {
+  return manager<object>(async () => {
+    await getDb()
+      .update(contentRequests)
+      .set({ status: z.enum(["open", "closed"]).parse(status), updatedAt: new Date() })
+      .where(eq(contentRequests.id, z.number().int().parse(id)));
+    revalidatePath("/admin", "layout");
+    return { ok: true };
+  });
+}
+
+/* ───────────── People ───────────── */
+
+export async function setPro(email: string, on: boolean): Promise<Result> {
+  return manager<object>(async () => {
+    const address = z.email().parse(email);
+    const done = on ? await givePro(getDb(), address) : await revokePro(getDb(), address);
+    if (done === "no-account" || done === null) return { ok: false, error: "אין חשבון עם הכתובת הזאת" };
+    if (done === 0) return { ok: false, error: "המנוי הזה לא ניתן ידנית, ולכן אי אפשר לבטל אותו מכאן." };
+    revalidatePath("/admin/users");
+    return { ok: true };
+  });
+}
+
+/** Hides a discussion or a reply from everyone but the admins, or shows it again. */
+export async function hideFromCommunity(type: "thread" | "post", id: number, hidden: boolean): Promise<Result> {
+  return manager<object>(async () => {
+    const table = z.enum(["thread", "post"]).parse(type) === "thread" ? threads : posts;
+    await getDb().update(table).set({ hiddenAt: hidden ? new Date() : null }).where(eq(table.id, z.number().int().parse(id)));
+    revalidatePath("/community", "layout");
+    return { ok: true };
+  });
+}
+
+/* ───────────── Media library ───────────── */
+
+const mediaId = z.uuid();
+
+export async function getLibrary(): Promise<Result<{ items: MediaItem[]; site: { src: string; name: string }[] }>> {
+  return manager(async () => ({ ok: true, items: await listMedia(), site: await listSitePictures() }));
+}
+
+export async function getMediaUsage(id: string): Promise<Result<{ used: { title: string; href: string }[] }>> {
+  return manager(async () => ({ ok: true, used: await mediaUsage(mediaId.parse(id)) }));
+}
+
+export async function describeMedia(id: string, name: string, alt: string): Promise<Result> {
+  return manager<object>(async () => {
+    await setMediaAlt(mediaId.parse(id), z.string().trim().max(500).parse(alt), z.string().trim().min(1, "לקובץ צריך שם").max(120).parse(name));
+    return { ok: true };
+  });
+}
+
+/** Deletes a file for good, unless a page still holds it. */
+export async function deleteMedia(id: string): Promise<Result> {
+  return manager<object>(async () => {
+    const blocked = await removeMedia(mediaId.parse(id));
+    if (blocked) return { ok: false, error: `אי אפשר למחוק: הקובץ מופיע ב: ${blocked.used.map((u) => u.title).join(", ")}` };
+    return { ok: true };
+  });
+}

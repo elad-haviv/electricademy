@@ -26,7 +26,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ course: str
   const notFound = () => new Response("Not found", { status: 404, headers: closed });
   const redirect = (to: string) => new Response(null, { status: 307, headers: { ...closed, Location: to } });
 
-  const course = findCourse(slug);
+  const course = await findCourse(slug);
   if (!course) return notFound();
   const access = await getCourseAccess(course);
   if (access.status === "hidden") return notFound();

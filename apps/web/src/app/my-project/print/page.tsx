@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { DEVICE_LABELS, loadRow, roundTo, summarizeLoads, type LoadRowResult } from "@electricademy/calc";
-import { FINAL_PROJECT_TRACK, getTrack } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK } from "@electricademy/content";
+import { getTrack } from "@/lib/edits/catalog";
 import { buttonClass } from "@electricademy/ui";
 import { SheetTable } from "@/components/final-project/SheetTable";
 import { sheetProgress, sheetRows } from "@/lib/projectSheets";
@@ -221,7 +222,7 @@ export default async function PrintProjectPage() {
         </section>
       )}
 
-      {getTrack(FINAL_PROJECT_TRACK)!.modules.map((module) => {
+      {(await getTrack(FINAL_PROJECT_TRACK))!.modules.map((module) => {
         const sheets = unitSheets(module.slug).filter((def) => sheetProgress(def, data).started > 0);
         if (sheets.length === 0) return null;
         return (

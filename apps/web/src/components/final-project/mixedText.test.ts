@@ -34,6 +34,12 @@ describe("splitMixed", () => {
     expect(runs("חפירה: 5,000 × 0.4 × 0.45 = 900 m³")).toEqual(["5,000 × 0.4 × 0.45 = 900 m³"]);
   });
 
+  it("leaves a closing bracket with the one that the Hebrew opened", () => {
+    expect(runs("מתח (V)")).toEqual(["V"]);
+    expect(runs("זרם נקוב (37 kW) 66.8 A")).toEqual(["37 kW", "66.8 A"]);
+    expect(runs("(1.2 + 3) / 2")).toEqual(["(1.2 + 3) / 2"]);
+  });
+
   it("returns the text unchanged when joined", () => {
     const text = "ב-2% שהוקצו, K1 צורך 97.8 kW (בערך).";
     expect(splitMixed(text).map((p) => p.text).join("")).toBe(text);

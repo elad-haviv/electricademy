@@ -24,7 +24,7 @@ function moved<T>(list: T[], from: number, step: -1 | 1): T[] {
 }
 
 const iconButton =
-  "inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-800";
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-800";
 const field = "rounded-lg border border-slate-400 bg-white px-3 py-2 text-slate-900 dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100";
 
 export function CategoryEditor({ kind, items, initial, revision: initialRevision }: { kind: CategoryKind; items: Item[]; initial: CategoryLayout; revision: number }) {

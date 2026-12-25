@@ -22,9 +22,9 @@ export interface LessonRef {
   minutes?: number;
   /**
    * false = written, but only admins see it; visitors see "coming soon", as for a lesson with no file.
-   * Left out = public whenever the track is.
+   * Left out = public whenever the track is. The owner can change it from the site (true = published there).
    */
-  public?: false;
+  public?: boolean;
 }
 
 export interface Module {
@@ -33,7 +33,7 @@ export interface Module {
   description: string;
   lessons: LessonRef[];
   /** false = the whole unit is held back, like `public` of a lesson. */
-  public?: false;
+  public?: boolean;
   /** Shown instead of the running number, e.g. "0" for an opening unit or "א" for an extension unit. */
   label?: string;
   /** In a paid track: open to every signed-in user. */

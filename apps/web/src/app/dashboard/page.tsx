@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { lessonPath, TRACKS } from "@electricademy/content";
+import { lessonPath } from "@electricademy/content";
 import { getDb, lessonProgress, users } from "@electricademy/db";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
 import { COURSE_FEATURE, COURSES } from "@/lib/courses";
+import { getCourses, getTracks } from "@/lib/edits/catalog";
 import { summarize } from "@/lib/courses/progress";
 import { doneLessons } from "@/lib/courses/trackPlaces";
 import { loadProgress } from "@/lib/courses/progressStore";
@@ -32,8 +33,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     getCurrentAccess(),
     listSimEvents(user.id),
     listSimulators(),
-    visibleTo(TRACKS),
-    visibleTo(COURSES),
+    getTracks().then(visibleTo),
+    getCourses().then(visibleTo),
   ]);
   const done = new Set(progress.map((p) => p.path));
   // a track made of a course app shows the course's progress

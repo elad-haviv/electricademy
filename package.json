@@ -8,6 +8,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "content:pull": "node apps/web/scripts/content-pull.mjs",
     "db:generate": "pnpm --filter @electricademy/db generate",
     "db:migrate": "pnpm --filter @electricademy/db migrate",
     "db:seed": "pnpm --filter @electricademy/db seed"

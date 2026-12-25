@@ -57,6 +57,13 @@
       "when": 1798190809421,
       "tag": "0007_category_layout",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798232050517,
+      "tag": "0008_in_site_editing",
+      "breakpoints": true
     }
   ]
 }

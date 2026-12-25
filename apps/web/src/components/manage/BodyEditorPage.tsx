@@ -1,0 +1,30 @@
+import type { ReactNode } from "react";
+import { MdxPiece } from "@/components/Mdx";
+import { editorState, itemHref } from "@/lib/edits/info";
+import { toDoc } from "@/lib/edits/mdx";
+import { BodyEditorLoader } from "./BodyEditorLoader";
+import { ConflictChooser } from "./ConflictChooser";
+
+/** The visual editor of a lesson or an article, in the place of its text. The page checks that a manager asks for it. */
+export async function BodyEditorPage({ kind, id }: { kind: "lesson" | "article"; id: string }) {
+  const state = await editorState(kind, id);
+  if (!state) return null;
+  const href = itemHref(kind, id);
+  if (state.conflicts.length) {
+    return <ConflictChooser key={state.revision} kind={kind} id={id} href={href} revision={state.revision} conflicts={state.conflicts} />;
+  }
+  const { doc, pieces } = toDoc(state.text);
+  const rendered: Record<string, ReactNode> = Object.fromEntries(pieces.map((p) => [p.ref, <MdxPiece key={p.ref} source={p.source} inline={p.inline} />]));
+  return (
+    <BodyEditorLoader
+      kind={kind}
+      id={id}
+      href={href}
+      doc={doc}
+      rendered={rendered}
+      names={Object.fromEntries(pieces.map((p) => [p.ref, p.name]))}
+      revision={state.revision}
+      isDraft={state.isDraft}
+    />
+  );
+}

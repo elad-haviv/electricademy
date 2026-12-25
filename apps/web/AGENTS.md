@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## The owner edits the site from inside it
+
+Names, texts, order and what is public can be changed on the live site, over what is in this repository (docs/ARCHITECTURE.md, "Editing from the site"). Before changing content, run `pnpm content:pull` and start from the owner's version. The output is in `.content-pull/`; the repository is public, so never commit it or quote notes from it in a pull request.

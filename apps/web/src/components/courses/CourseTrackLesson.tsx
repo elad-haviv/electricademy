@@ -17,7 +17,7 @@ export function courseLessonTitle(track: Track, module: string, lesson: string):
 
 /** A lesson (or a tool) of a track made of a course app: the player for those who may take the course, the paywall for others. */
 export async function CourseTrackLesson({ track, place }: { track: Track; place: Place }) {
-  const course = findCourse(track.course!);
+  const course = await findCourse(track.course!);
   const title = courseLessonTitle(track, place.module, place.lesson);
   if (!course || !title || !(await canView(track))) notFound();
   // the course's own check, the one its files are behind
