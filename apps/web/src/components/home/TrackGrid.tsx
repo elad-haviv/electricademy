@@ -1,6 +1,3 @@
-"use client";
-
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
@@ -21,18 +18,8 @@ export interface TrackCardData {
   lessons: string;
 }
 
-type Filter = "all" | "free" | "pro";
-
+/** The home page's few chosen tracks; the rest are on /tracks. */
 export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
-  const [filter, setFilter] = useState<Filter>("all");
-  const visible = filter === "all" ? tracks : tracks.filter((t) => t.tier === filter);
-  const counts = { all: tracks.length, free: tracks.filter((t) => t.tier === "free").length, pro: tracks.filter((t) => t.tier === "pro").length };
-  const tabs: { id: Filter; label: string }[] = [
-    { id: "all", label: `כל המסלולים (${counts.all})` },
-    { id: "free", label: `חינם (${counts.free})` },
-    { id: "pro", label: `Pro (${counts.pro})` },
-  ];
-
   return (
     <>
       <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -40,32 +27,16 @@ export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
           <span className="mb-3 inline-flex rounded-full border border-sky-200 bg-sky-100/90 px-3 py-1 text-xs font-extrabold text-sky-800 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300">
             מפת למידה אחת, מהיסודות ועד מתח גבוה
           </span>
-          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">למי זה מתאים? בחרו מסלול</h2>
+          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">למי זה מתאים? מתחילים כאן</h2>
           <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-400">
             מלימודי יסוד חינמיים ועד התמחות במערכות הספק. אפשר להתחיל בכל נקודה ולהתקדם הלאה.
           </p>
         </div>
-        <div role="group" aria-label="סינון מסלולים" className="inline-flex self-start rounded-xl border border-slate-300/80 bg-slate-200/80 p-1.5 md:self-auto dark:border-slate-700 dark:bg-slate-800">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              aria-pressed={filter === tab.id}
-              onClick={() => setFilter(tab.id)}
-              className={`rounded-lg px-4 py-2 text-sm font-extrabold transition-all ${
-                filter === tab.id
-                  ? "bg-slate-900 text-white shadow-xs dark:bg-white dark:text-slate-900"
-                  : "text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <AllTracksLink className="self-start md:self-auto" />
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {visible.map((t) => (
+        {tracks.map((t) => (
           <Link
             key={t.slug}
             href={`/tracks/${t.slug}`}
@@ -116,5 +87,17 @@ export function TrackGrid({ tracks }: { tracks: TrackCardData[] }) {
         ))}
       </div>
     </>
+  );
+}
+
+function AllTracksLink({ className = "" }: { className?: string }) {
+  return (
+    <Link
+      href="/tracks"
+      className={`inline-flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-extrabold text-white transition-colors hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 ${className}`}
+    >
+      לכל המסלולים
+      <ChevronLeft className="size-4" aria-hidden />
+    </Link>
   );
 }

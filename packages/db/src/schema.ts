@@ -356,3 +356,19 @@ export const projectFiles = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.course] })],
 );
+
+/* ───────────── Categories of tracks and articles ───────────── */
+
+/**
+ * How the site's owner divided the tracks or the articles into categories, edited at /admin/categories.
+ * One row per kind; no row = the default division. The shape of `data` is owned by the web app
+ * (apps/web/src/lib/categories.ts) and validated there.
+ */
+export const categoryLayouts = pgTable("category_layout", {
+  /** "tracks" | "articles" */
+  kind: text("kind").primaryKey(),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+  /** Bumped on every save; a save from an outdated copy (phone vs. computer) is refused. */
+  revision: integer("revision").notNull().default(1),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+});

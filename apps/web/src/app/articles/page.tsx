@@ -1,19 +1,27 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Badge, Card, SectionHeading } from "@electricademy/ui";
-import { ARTICLE_CATEGORIES, listArticles } from "@electricademy/content";
+import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
+import { listArticles } from "@electricademy/content";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { CategoryChips } from "@/components/categories/CategoryChips";
+import { groupByCategory } from "@/lib/categories";
+import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
-import { visibleTo } from "@/lib/visibility";
+import { isAdmin, visibleTo } from "@/lib/visibility";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "מאמרים וחדשות" };
 
-export default async function ArticlesPage() {
-  const articles = await visibleTo(listArticles());
+export default async function ArticlesPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const [admin, all, layout, search] = await Promise.all([isAdmin(), visibleTo(listArticles()), getLayout("articles"), searchParams]);
+  const groups = groupByCategory("articles", layout, all).filter((g) => g.items.length > 0);
+  const selected = groups.find((g) => g.id === search.category);
+  // the newest first, in a category too
+  const articles = selected ? all.filter((a) => selected.items.includes(a)) : all;
+  const categoryName = new Map(groups.flatMap((g) => g.items.map((a) => [a.slug, g.name])));
   return (
     <>
       <SectionHeading
@@ -26,6 +34,18 @@ export default async function ArticlesPage() {
           </a>
         }
       />
+      {admin && (
+        <Link href="/admin/categories?kind=articles" className={buttonClass("secondary", "mb-4")}>
+          עריכת קטגוריות
+        </Link>
+      )}
+      <CategoryChips
+        label="סינון לפי קטגוריה"
+        options={[
+          { key: "all", name: "כל המאמרים", count: all.length, href: "/articles", active: !selected },
+          ...groups.map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: `/articles?category=${g.id}`, active: g === selected })),
+        ]}
+      />
       <div className="grid items-start gap-4 md:grid-cols-2">
         {articles.map((a) => (
           <Link key={a.slug} href={`/articles/${a.slug}`}>
@@ -36,7 +56,7 @@ export default async function ArticlesPage() {
                 </div>
               )}
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <Badge tone="brand">{ARTICLE_CATEGORIES[a.category] ?? a.category}</Badge>
+                <Badge tone="brand">{categoryName.get(a.slug)}</Badge>
                 {formatDate(a.date)}
                 <HiddenBadge item={a} />
               </div>

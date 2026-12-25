@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Badge } from "@electricademy/ui";
-import { ARTICLE_CATEGORIES, getArticle } from "@electricademy/content";
+import { getArticle } from "@electricademy/content";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx } from "@/components/Mdx";
+import { groupByCategory } from "@/lib/categories";
+import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
 import { canView } from "@/lib/visibility";
 
@@ -21,13 +23,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const article = getArticle((await params).slug);
   if (!article || !(await canView(article.meta))) notFound();
   const { meta, body } = article;
+  const category = groupByCategory("articles", await getLayout("articles"), [meta]).find((g) => g.items.length > 0);
   return (
     <article className="mx-auto max-w-3xl">
       <Link href="/articles" className="text-sm text-brand-700 dark:text-brand-300">
         → כל המאמרים
       </Link>
       <div className="mt-4 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-        <Badge tone="brand">{ARTICLE_CATEGORIES[meta.category] ?? meta.category}</Badge>
+        {category && <Badge tone="brand">{category.name}</Badge>}
         {formatDate(meta.date)} · {meta.author}
         <HiddenBadge item={meta} />
       </div>

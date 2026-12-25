@@ -41,6 +41,13 @@ Every track, course, article and simulator carries a flag. **Only an explicit `p
 - **Admins** are accounts with `role = 'admin'` in the user table: `node db/access.mjs admin <email>`, back with `member <email>` (see "Payments" for how to run it). The role is about seeing; what needs Pro still needs Pro.
 - **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The short introductions of the final-project units (`lib/finalProjectUnits.ts`) are part of the page's JavaScript, held back or not. `/my-project` stays open if that track is hidden, so learners keep their own work. What a hidden simulator stores (`lib/consent/registry.ts`) is part of the page's JavaScript too. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.
 
+### Categories
+Tracks and articles are divided into categories, each item in one. An admin edits the division at `/admin/categories` (404 for anyone else): names, order, which item is where, and which tracks are on the home page. It is saved in the `category_layout` table and needs no deploy.
+
+- **Defaults** (nothing saved yet, or the database is down): `lib/categories.ts` for tracks, the `category` in the frontmatter for articles.
+- **A new track** must be added to the defaults in `lib/categories.ts`; a test checks it. In a division that was already saved, a new track or article goes to its default category, or to "נושאים נוספים" if that category was deleted.
+- A category whose items are all hidden from the visitor is not shown.
+
 ## Data (Postgres + Drizzle)
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).
 
@@ -49,6 +56,7 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 - **Community:** `thread` (optionally linked to a lesson), `post`, `vote`, `report`.
 - **Commerce:** `subscription`, `entitlement`, `product`, `waitlist`.
 - **Simulators:** `simulator` (the registry), `sim_session` (progress events from sim-sdk).
+- **Categories:** `category_layout` (see "Categories").
 - **License-exam content protection:** `exam_content_access`, `rate_limit_counter`, `content_abuse_event` (see "Content protection" below).
 
 `getDb()` creates the connection lazily, so `next build` doesn't need a database. Pages that query the DB are marked `dynamic = "force-dynamic"`.
