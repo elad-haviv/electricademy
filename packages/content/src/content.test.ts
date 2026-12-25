@@ -136,6 +136,7 @@ describe("files", () => {
     const articles = listArticles();
     expect(articles.length).toBeGreaterThan(0);
     const dates = articles.map((a) => a.date);
+    for (const d of dates) expect(d).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect([...dates].sort().reverse()).toEqual(dates);
   });
 });

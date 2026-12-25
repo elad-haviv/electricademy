@@ -85,11 +85,16 @@ export interface ArticleFrontmatter extends Publishable {
   date: string;
   author: string;
   category: ArticleCategory;
+  /** Picture for the article's card, from `public/`. */
+  image?: string;
 }
 
 export interface ArticleDoc extends ArticleFrontmatter {
   slug: string;
 }
+
+/** YAML reads an unquoted date as a Date object, whose text starts with the name of the weekday and cannot be sorted. */
+const isoDate = (date: unknown) => (date instanceof Date ? date.toISOString().slice(0, 10) : String(date));
 
 export function listArticles(): ArticleDoc[] {
   const dir = path.join(contentRoot(), "articles");
@@ -100,7 +105,7 @@ export function listArticles(): ArticleDoc[] {
     .map((f) => {
       const slug = f.replace(/\.mdx$/, "");
       const doc = readMdx<ArticleFrontmatter>(path.join(dir, f))!;
-      return { slug, ...doc.frontmatter, date: String(doc.frontmatter.date) };
+      return { slug, ...doc.frontmatter, date: isoDate(doc.frontmatter.date) };
     })
     .sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -108,5 +113,5 @@ export function listArticles(): ArticleDoc[] {
 export function getArticle(slug: string): { meta: ArticleDoc; body: string } | null {
   if (!SAFE_SEGMENT.test(slug)) return null;
   const doc = readMdx<ArticleFrontmatter>(path.join(contentRoot(), "articles", `${slug}.mdx`));
-  return doc ? { meta: { slug, ...doc.frontmatter, date: String(doc.frontmatter.date) }, body: doc.body } : null;
+  return doc ? { meta: { slug, ...doc.frontmatter, date: isoDate(doc.frontmatter.date) }, body: doc.body } : null;
 }

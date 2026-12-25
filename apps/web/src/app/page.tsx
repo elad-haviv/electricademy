@@ -122,8 +122,13 @@ export default async function HomePage() {
             <Link
               key={a.slug}
               href={`/articles/${a.slug}`}
-              className="group block rounded-2xl border-2 border-slate-200/90 bg-white p-6 shadow-xs transition-all hover:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
+              className="group block overflow-hidden rounded-2xl border-2 border-slate-200/90 bg-white p-6 shadow-xs transition-all hover:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
             >
+              {a.image && (
+                <div className="relative -mx-6 -mt-6 mb-5 aspect-[3/2] bg-[#0d1a4a]">
+                  <Image src={a.image} alt="" fill sizes="(min-width: 1024px) 660px, 100vw" className="object-cover" />
+                </div>
+              )}
               <p className="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                 <time dateTime={a.date}>{formatDate(a.date)}</time>
                 <span aria-hidden>·</span>
