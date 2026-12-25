@@ -34,6 +34,7 @@ const SIM_NAMES: Record<string, string> = {
   "genset-edu": "מעבדת גנרטורים",
   "protect-edu": "מעבדת הגנות",
   "agl-edu": "מעבדת תאורת מסלולים",
+  ladder: "Ladder, סימולטור בקרים",
 };
 
 const policyDate = new Date(POLICY_VERSION).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" });

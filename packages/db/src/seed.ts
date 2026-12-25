@@ -63,6 +63,19 @@ const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
     public: true,
     sortOrder: 4,
   },
+  {
+    slug: "ladder",
+    name: "Ladder: תכנות בקרים (PLC)",
+    description:
+      "כותבים תוכנית לבקר מתוכנת בדיאגרמת סולם או בטקסט מובנה, ומריצים אותה על מתקנים מדומים עם תקלות יזומות. שמונה תרגילים עם בדיקה אוטומטית, מנורה ועד כוכב־משולש ובקרת מפלס.",
+    url: "https://ladder.haviv.pro",
+    repo: "elad-haviv/ladder",
+    level: "technician",
+    topics: ["control", "plc", "motors"],
+    tier: "free",
+    embeddable: true,
+    sortOrder: 5,
+  },
 ];
 
 const productRows: (typeof schema.products.$inferInsert)[] = [

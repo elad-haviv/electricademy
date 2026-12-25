@@ -127,7 +127,8 @@ export function SimFrame({
             title={name}
             className="block h-[calc(100dvh-15rem)] min-h-[560px] w-full bg-white"
             allow="fullscreen; xr-spatial-tracking; clipboard-write"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
+            // allow-modals: without it the browser blocks window.print(), which Ladder's documentation pack uses
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
             referrerPolicy="strict-origin-when-cross-origin"
           />
         </div>
