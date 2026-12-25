@@ -68,6 +68,12 @@
 
   /* ---------- utilities ---------- */
   C.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  /* a number with its unit; a unit in Latin letters stays to the right of the number */
+  C.qty = function (num, unit) {
+    unit = unit || "";
+    if (/[א-ת]/.test(unit)) return '<bdi dir="ltr">' + C.esc(num) + "</bdi> " + C.esc(unit);
+    return '<bdi dir="ltr">' + C.esc(num) + (unit === "%" ? "" : " ") + C.esc(unit) + "</bdi>";
+  };
   C.md = function (s) {
     var h = C.esc(s);
     h = h.replace(/`([^`]+)`/g, function (_, x) { return '<span class="ltr num" dir="ltr">' + x + "</span>"; });
@@ -129,7 +135,8 @@
     var st = C.chapterStatus(ch); var left = 0;
     (ch.segments || []).forEach(function (s, i) { if (!S.segDone[C.segKey(ch.id, i)]) left += s.minutes || 6; });
     (ch.practice || []).forEach(function (p, i) { if (!S.practice[ch.id + "-" + i]) left += p.minutes || 8; });
-    if (!st.passed) left += 12;
+    /* what the chapter's own total leaves for the quiz and the flashcards */
+    if (!st.passed) left += Math.max(12, (ch.minutes || 0) - (ch.segments || []).reduce(function (a, s) { return a + (s.minutes || 6); }, 0) - (ch.practice || []).reduce(function (a, p) { return a + (p.minutes || 8); }, 0));
     return left;
   };
   C.dueCards = function () {
@@ -271,6 +278,11 @@
     }
     C.go("#/");
   };
+  /* the skip link moves the focus; its #main must not reach the router */
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest(".skip")) return;
+    e.preventDefault(); var m = C.$("#main"); m.setAttribute("tabindex", "-1"); m.focus(); m.scrollIntoView();
+  });
   /* Nothing is drawn before boot has the chapters (and the account copy, on a host that keeps one). */
   window.addEventListener("hashchange", function () { if (C.ready) C.render(); });
 

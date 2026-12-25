@@ -34,7 +34,7 @@
     var d = C.dueCards();
     h += '<section class="card row" style="flex-wrap:nowrap"><span class="numbox" style="background:var(--accent);color:var(--on-accent);border-color:var(--accent)">' + d.list.length + '</span><span style="flex:1;min-width:0"><strong>חזרה יומית</strong><br><span class="small muted">' + (d.list.length ? d.list.length + " כרטיסיות מחכות · כ־" + Math.max(1, Math.round(d.list.length * 0.3)) + " דק׳" : "אין כרטיסיות להיום") + '</span></span><a class="btn" href="#/review">' + (d.list.length ? "להתחיל" : "פרטים") + "</a></section>";
     var next = C.list().filter(function (ch) { return !C.chapterStatus(ch).complete && (!last || ch.id !== last.id); }).slice(0, 3);
-    if (next.length) h += '<section class="stack" style="gap:8px"><div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:1.1rem">הפרקים הבאים</h2><a href="#/chapters">לכל הפרקים</a></div><div class="list">' + next.map(chRow).join("") + "</div></section>";
+    if (next.length) h += '<section class="stack" style="gap:8px"><div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:1.1rem">הפרקים הבאים</h2><a class="tap" href="#/chapters">לכל הפרקים</a></div><div class="list">' + next.map(chRow).join("") + "</div></section>";
     h += '<section class="grid">' + (C.caseStudy ? '<a class="card" href="#/case" style="text-decoration:none;color:inherit"><strong>' + C.svg(CFG.caseIcon, ' style="width:20px;height:20px;vertical-align:-4px"') + " " + esc(CFG.caseLabel) + '</strong><br><span class="small muted">' + esc(C.caseStudy.name) + ": " + esc(CFG.caseBlurb) + "</span></a>" : "") + "<a class=\"card\" href=\"#/final\" style=\"text-decoration:none;color:inherit\"><strong>מבחן גמר</strong><br><span class=\"small muted\">" + CFG.finalDraw + " שאלות" + esc(CFG.finalCardNote) + (C.S.final ? " · הציון שלך " + C.S.final.best + "%" : "") + '</span></a><a class="card" href="#/progress" style="text-decoration:none;color:inherit"><strong>התקדמות ורשומת סיום</strong><br><span class="small muted">מעבר בין מכשירים, הדפסת רשומה</span></a></section>';
     h += "</div>";
     main.innerHTML = h;
@@ -48,7 +48,7 @@
       for (var i = p.from; i <= p.to; i++) { var ch = C.chapters[i]; h += ch ? chRow(ch) : '<div><span class="numbox" style="opacity:.5">' + i + '</span><span class="grow"><span class="t muted">' + esc((C.cfg.chapterTitles || [])[i - 1] || "") + '</span><span class="s">בהכנה</span></span></div>'; }
       h += "</div>";
     });
-    h += '<div class="list" style="margin-top:8px"><a href="#/final"><span class="numbox">' + C.svg("flag", ' style="width:20px"') + '</span><span class="grow"><span class="t">מבחן גמר</span><span class="s">40 שאלות · ציון עובר 70%</span></span></a></div></div>';
+    h += '<div class="list" style="margin-top:8px"><a href="#/final"><span class="numbox">' + C.svg("flag", ' style="width:20px"') + '</span><span class="grow"><span class="t">מבחן גמר</span><span class="s">' + CFG.finalDraw + " שאלות · ציון עובר " + CFG.finalPass + '%</span></span></a></div></div>';
     main.innerHTML = h;
   });
 
@@ -68,7 +68,7 @@
   function plain(s) { return String(s || "").replace(/[`*]|\[\[|\]\]/g, ""); }
   C.route("/search", function (main, p, q) {
     C.shell({ title: "חיפוש" });
-    main.innerHTML = '<div class="wrap stack"><h1>חיפוש בקורס</h1><label class="sr" for="sq">מה לחפש</label><input type="search" id="sq" placeholder="למשל: מז״ח, תרמוגרפיה, SLA" value="' + esc(q.q || "") + '"><div id="sr" aria-live="polite"></div></div>';
+    main.innerHTML = '<div class="wrap stack"><h1>חיפוש בקורס</h1><label class="sr" for="sq">מה לחפש</label><input type="search" id="sq" placeholder="למשל: SF6, מקצר, בוכהולץ" value="' + esc(q.q || "") + '"><div id="sr" aria-live="polite"></div></div>';
     var idx = [];
     C.list().forEach(function (ch) {
       ch.segments.forEach(function (sg, si) {
@@ -97,7 +97,7 @@
     C.shell({ title: "התקדמות" });
     var S = C.S, chs = C.list();
     var h = '<div class="wrap stack"><h1>התקדמות ורשומת סיום</h1><div class="tbl"><table><thead><tr><th scope="col">פרק</th><th scope="col">מקטעים</th><th scope="col">תרגול</th><th scope="col">מבחן</th></tr></thead><tbody>' +
-      chs.map(function (ch) { var st = C.chapterStatus(ch); return '<tr><th scope="row" style="font-weight:500"><a href="#/ch/' + ch.id + '">' + ch.id + " · " + esc(ch.title) + "</a></th><td>" + st.done + "/" + st.segs + "</td><td>" + st.practice + "/" + st.practiceTotal + "</td><td>" + (st.quizBest != null ? st.quizBest + "%" + (st.passed ? " ✓" : "") : "–") + "</td></tr>"; }).join("") +
+      chs.map(function (ch) { var st = C.chapterStatus(ch); return '<tr><th scope="row" style="font-weight:500"><a class="tap" href="#/ch/' + ch.id + '">' + ch.id + " · " + esc(ch.title) + "</a></th><td>" + st.done + "/" + st.segs + "</td><td>" + st.practice + "/" + st.practiceTotal + "</td><td>" + (st.quizBest != null ? st.quizBest + "%" + (st.passed ? " ✓" : "") : "–") + "</td></tr>"; }).join("") +
       '<tr><th scope="row"><a href="#/final">מבחן גמר</a></th><td></td><td></td><td>' + (S.final ? S.final.best + "%" : "–") + "</td></tr></tbody></table></div>";
     var all = chs.length === N && chs.every(function (ch) { return C.chapterStatus(ch).complete; }) && S.final && S.final.best >= CFG.finalPass;
     h += '<section class="card framed stack"><h2 style="margin:0">רשומת סיום</h2><p style="margin:0">רשומה של לימוד עצמי. היא אינה תעודה רשמית, אינה הסמכה ואינה מעידה על רישיון. ' + (all ? "סיימת את כל הפרקים ועברת את מבחן הגמר." : "הרשומה מלאה אחרי שמסיימים את כל " + N + " הפרקים, עוברים את מבחניהם ואת מבחן הגמר. אפשר להדפיס רשומה חלקית בכל שלב.") + '</p><label for="nm">השם שיופיע ברשומה</label><input type="text" id="nm" value="' + esc(S.name) + '" autocomplete="name"><a class="btn primary" href="#/certificate">להציג ולהדפיס</a></section>';
@@ -130,9 +130,9 @@
     (b.sections || []).forEach(function (s) {
       if (s.heading) { h += "<h2>" + esc(s.heading) + "</h2>"; return; }
       var body = s.table
-        ? '<div class="tbl" role="region" tabindex="0" aria-label="' + md(s.title) + '"><table><thead><tr>' + s.table.head.map(function (x) { return '<th scope="col">' + md(x) + "</th>"; }).join("") + "</tr></thead><tbody>" + s.table.rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + md(String(c)) + "</td>" : '<th scope="row" style="font-weight:500">' + md(String(c)) + "</th>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"
+        ? '<div class="tbl" role="region" tabindex="0" aria-label="' + esc(String(s.title).replace(/`/g, "")) + '"><table><thead><tr>' + s.table.head.map(function (x) { return '<th scope="col">' + md(x) + "</th>"; }).join("") + "</tr></thead><tbody>" + s.table.rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + md(String(c)) + "</td>" : '<th scope="row" style="font-weight:500">' + md(String(c)) + "</th>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"
         : '<ul style="margin:0">' + (s.items || []).map(function (i) { return "<li>" + md(i) + "</li>"; }).join("") + "</ul>";
-      if (s.chapter) h += '<section class="card"><h3 style="margin-top:0">' + (C.sysColor[s.chapter] ? '<span class="sw" style="background:' + C.sysColor[s.chapter] + ';margin-inline-end:6px"></span>' : "") + md(s.title) + ' <a class="small" href="#/ch/' + s.chapter + '">פרק ' + s.chapter + "</a></h3>" + body + "</section>";
+      if (s.chapter) h += '<section class="card"><h3 style="margin-top:0">' + (C.sysColor[s.chapter] ? '<span class="sw" style="background:' + C.sysColor[s.chapter] + ';margin-inline-end:6px"></span>' : "") + md(s.title) + ' <a class="small tap" href="#/ch/' + s.chapter + '">פרק ' + s.chapter + "</a></h3>" + body + "</section>";
       else h += "<h2>" + md(s.title) + "</h2>" + body;
     });
     main.innerHTML = h + "</div>";

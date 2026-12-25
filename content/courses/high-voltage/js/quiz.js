@@ -63,7 +63,7 @@
       }).join("") + "</div>";
     } else if (it.type === "numeric") {
       h += '<div class="numin"><label class="sr" for="numa">התשובה</label><input id="numa" inputmode="decimal" autocomplete="off" value="' + esc(x.ans == null ? "" : x.ans) + '"' + (locked ? " disabled" : "") + "><span>" + esc(it.unit || "") + "</span></div>";
-      if (locked) h += '<p class="small" style="margin-top:8px"><strong>התשובה:</strong> <bdi dir="ltr">' + C.fmtNum(x.correct, 2) + "</bdi> " + esc(it.unit || "") + " (סטייה של עד " + Math.round((it.tol == null ? 0.02 : it.tol) * 100) + "% מתקבלת)</p>";
+      if (locked) h += '<p class="small" style="margin-top:8px"><strong>התשובה:</strong> ' + C.qty(C.fmtNum(x.correct, 2), it.unit) + " (סטייה של עד " + Math.round((it.tol == null ? 0.02 : it.tol) * 100) + "% מתקבלת)</p>";
     }
     return h;
   };
@@ -149,19 +149,38 @@
     h += "<p>" + Math.min(C.cfg.finalDraw, F.items.length) + " שאלות על כל הקורס, כ־" + C.cfg.finalMinutes + " דקות. " + (FC.name ? esc(C.cfg.finalCaseLead) + " " + md(FC.name) + ". " : "") + "המשוב מוצג בסוף, לפי נושא. ציון עובר " + C.cfg.finalPass + '%. אפשר לחזור ולשנות תשובות עד ההגשה.</p>' + (FC.intro ? '<section class="card framed"><h2 style="margin-top:0;font-size:1.1rem">' + esc(C.cfg.finalCaseTitle) + '</h2><p style="margin:0">' + md(FC.intro) + "</p></section>" : "");
     h += '<p class="muted small">ניגשתם למבחנים של ' + ready + " מתוך " + C.cfg.finalCovers + " הפרקים. מומלץ לגשת אחרי כולם, אבל זה לא חובה.</p>";
     if (rec) h += '<p>הציון הטוב שלך: <strong>' + rec.best + "%</strong></p>";
-    h += '<button class="btn primary" id="go">להתחיל את מבחן הגמר</button></div>';
+    var kept = loadExam(F);
+    h += '<div class="row">' + (kept ? '<button class="btn primary" id="res">להמשיך את המבחן שהתחלת</button><button class="btn" id="go">להתחיל מבחן חדש</button>' : '<button class="btn primary" id="go">להתחיל את מבחן הגמר</button>') + "</div></div>";
     main.innerHTML = h;
-    C.$("#go").onclick = function () { runFinal(main, F); };
+    if (kept) C.$("#res").onclick = function () { runFinal(main, F, kept); };
+    C.$("#go").onclick = function () { dropExam(); runFinal(main, F); };
   });
-  function runFinal(main, F) {
-    var items = C.drawItems(F.items, C.cfg.finalDraw).map(C.prepItem); var i = 0; var flags = {};
+  /* An exam in progress survives leaving the page: in memory always, in this browser when storing is allowed. */
+  var EKEY = C.cfg.key + ".v1.exam", exam = null;
+  function dropExam() { exam = null; try { localStorage.removeItem(EKEY); } catch (e) { /* blocked */ } }
+  function loadExam(F) {
+    var d = exam;
+    if (!d && C.canStore()) try { d = JSON.parse(localStorage.getItem(EKEY) || "null"); } catch (e) { d = null; }
+    if (!d || !d.items || d.version !== C.version) return null;
+    var byId = {}; F.items.forEach(function (it) { byId[it.id] = it; });
+    var items = d.items.map(function (x) { return byId[x.id] && Object.assign({}, x, { it: byId[x.id] }); });
+    return items.every(Boolean) ? { items: items, i: d.i, flags: d.flags || {} } : null;
+  }
+  function runFinal(main, F, kept) {
+    var items = kept ? kept.items : C.drawItems(F.items, C.cfg.finalDraw).map(C.prepItem); var i = kept ? kept.i : 0; var flags = kept ? kept.flags : {};
+    var FC = F["case"] || {};
+    function keep() {
+      exam = { version: C.version, i: i, flags: flags, items: items.map(function (x) { var o = Object.assign({}, x, { id: x.it.id }); delete o.it; return o; }) };
+      if (C.canStore()) try { localStorage.setItem(EKEY, JSON.stringify(exam)); } catch (e) { /* storage full or blocked */ }
+    }
     function draw() {
+      keep();
       var x = items[i];
-      var h = '<div class="wrap stack"><div class="qhead"><span>מבחן גמר</span><span>שאלה ' + (i + 1) + " מתוך " + items.length + "</span></div><h1 class=\"sr\">שאלה " + (i + 1) + "</h1>" + C.itemHTML(x, false);
+      var h = '<div class="wrap stack"><div class="qhead"><span>מבחן גמר</span><span>שאלה ' + (i + 1) + " מתוך " + items.length + "</span></div><h1 class=\"sr\">שאלה " + (i + 1) + "</h1>" + (FC.intro ? "<details><summary>" + esc(C.cfg.finalCaseTitle) + " " + md(FC.name || "") + "</summary><p>" + md(FC.intro) + "</p></details>" : "") + C.itemHTML(x, false);
       h += '<div class="row"><button class="btn" id="prev"' + (i === 0 ? " disabled" : "") + '>הקודמת</button><button class="btn" id="flag" aria-pressed="' + !!flags[i] + '">' + C.svg("flag") + (flags[i] ? "מסומנת לבדיקה" : "לסמן לבדיקה") + '</button><button class="btn primary" id="nx">' + (i + 1 < items.length ? "הבאה" : "לסקירה והגשה") + "</button></div>";
       h += '<details><summary>מפת השאלות</summary><div class="row" style="gap:6px">' + items.map(function (y, k) { return '<button class="btn" data-j="' + k + '" style="min-width:48px;padding:0 6px;' + (k === i ? "border-color:var(--link);" : "") + (C.answered(y) ? "background:var(--alt);" : "") + '" aria-label="שאלה ' + (k + 1) + (C.answered(y) ? ", נענתה" : "") + (flags[k] ? ", מסומנת" : "") + '">' + (k + 1) + (flags[k] ? "*" : "") + "</button>"; }).join("") + "</div></details></div>";
       main.innerHTML = h;
-      C.wireItem(main, x, function (redraw, sel) { if (redraw) { C.noFocus = true; draw(); if (sel) { var e = C.$(sel, main); if (e) e.focus(); } } });
+      C.wireItem(main, x, function (redraw, sel) { keep(); if (redraw) { C.noFocus = true; draw(); if (sel) { var e = C.$(sel, main); if (e) e.focus(); } } });
       C.$("#prev").onclick = function () { i--; draw(); };
       C.$("#flag").onclick = function () { flags[i] = !flags[i]; draw(); };
       C.$("#nx").onclick = function () { if (i + 1 < items.length) { i++; draw(); } else review(); };
@@ -170,11 +189,14 @@
     }
     function review() {
       var un = items.filter(function (y) { return !C.answered(y); }).length;
-      main.innerHTML = '<div class="wrap stack"><h1>סקירה לפני הגשה</h1><p>' + (un ? un + " שאלות עדיין בלי תשובה." : "כל השאלות נענו.") + " " + Object.keys(flags).filter(function (k) { return flags[k]; }).length + ' שאלות מסומנות לבדיקה.</p><div class="row"><button class="btn" id="bk">לחזור לשאלות</button><button class="btn primary" id="sub">להגיש</button></div></div>';
-      C.$("#bk").onclick = function () { i = 0; draw(); };
+      var open = items.map(function (y, k) { return k; }).filter(function (k) { return !C.answered(items[k]) || flags[k]; });
+      main.innerHTML = '<div class="wrap stack"><h1>סקירה לפני הגשה</h1><p>' + (un ? un + " שאלות עדיין בלי תשובה." : "כל השאלות נענו.") + " " + Object.keys(flags).filter(function (k) { return flags[k]; }).length + ' שאלות מסומנות לבדיקה.</p>' + (open.length ? '<div class="row" style="gap:6px">' + open.map(function (k) { return '<button class="btn" data-j="' + k + '" style="min-width:48px" aria-label="לשאלה ' + (k + 1) + (C.answered(items[k]) ? "" : ", בלי תשובה") + (flags[k] ? ", מסומנת" : "") + '">' + (k + 1) + (flags[k] ? "*" : "") + "</button>"; }).join("") + "</div>" : "") + '<div class="row"><button class="btn' + (un ? " primary" : "") + '" id="bk">' + (open.length ? "לשאלה הראשונה שברשימה" : "לחזור לשאלות") + '</button><button class="btn' + (un ? "" : " primary") + '" id="sub">להגיש</button></div></div>';
+      C.$$("[data-j]", main).forEach(function (b) { b.onclick = function () { i = Number(b.dataset.j); draw(); }; });
+      C.$("#bk").onclick = function () { i = open.length ? open[0] : 0; draw(); };
       C.$("#sub").onclick = submit;
     }
     function submit() {
+      dropExam();
       var res = items.map(C.grade); var right = res.filter(Boolean).length; var pct = Math.round(right / items.length * 100);
       var by = {}; items.forEach(function (x, k) { var c = x.it.chapter; by[c] = by[c] || [0, 0]; by[c][1]++; if (res[k]) by[c][0]++; });
       var r = C.S.final || { best: 0, attempts: 0 }; r.best = Math.max(r.best, pct); r.attempts++; r.last = pct; r.at = Date.now(); C.S.final = r; C.save();
@@ -203,9 +225,10 @@
     function nx() { i++; if (i < items.length) { draw(); C.$("#qq").setAttribute("tabindex", "-1"); C.$("#qq").focus(); } else done(); }
     function done() {
       var res = items.map(function (x) { return x.ans === x.it.answer; });
+      var first = items.filter(function (x, k) { return !res[k]; }).map(function (x) { return x.it.chapter; }).sort(function (a, b) { return a - b; })[0] || 1;
       C.S.diag = { at: Date.now(), right: res.filter(Boolean).length }; C.save();
-      var h = '<div class="wrap stack"><h1>תוצאות האבחון</h1><p class="score">' + res.filter(Boolean).length + " / " + items.length + '</p><p>האבחון לא נשמר כציון. הוא מראה מאיפה כדאי להתחיל. נושא שלא ידעת הוא סיבה טובה להתחיל בפרק שלו.</p><div class="list">' +
-        items.map(function (x, k) { var c = C.chapters[x.it.chapter]; return '<a href="#/ch/' + x.it.chapter + '"><span class="station ' + (res[k] ? "done" : "") + '">' + (res[k] ? C.svg("check", ' style="width:18px"') : k + 1) + '</span><span class="grow"><span class="t">' + md(x.it.q) + '</span><span class="s">' + (res[k] ? "ידעת" : "מומלץ: ") + (res[k] ? "" : "פרק " + x.it.chapter + (c ? " · " + esc(c.title) : "")) + "</span></span></a>"; }).join("") + '</div><a class="btn primary" href="#/ch/1">להתחיל בפרק 1</a></div>';
+      var h = '<div class="wrap stack"><h1>תוצאות האבחון</h1><p class="score">' + res.filter(Boolean).length + " מתוך " + items.length + '</p><p>האבחון לא נשמר כציון. הוא מראה מאיפה כדאי להתחיל. הוא בודק חלק מהפרקים בלבד, ולכן כדאי לעבור גם על רשימת הפרקים.</p><a class="btn primary" href="#/ch/' + first + '">להתחיל בפרק ' + first + '</a><div class="list">' +
+        items.map(function (x, k) { var c = C.chapters[x.it.chapter]; return '<a href="#/ch/' + x.it.chapter + '"><span class="station ' + (res[k] ? "done" : "") + '">' + (res[k] ? C.svg("check", ' style="width:18px"') : k + 1) + '</span><span class="grow"><span class="t">' + md(x.it.q) + '</span><span class="s">' + (res[k] ? "ידעת" : "מומלץ: ") + (res[k] ? "" : "פרק " + x.it.chapter + (c ? " · " + esc(c.title) : "")) + "</span>" + (res[k] ? "" : '<span class="s"><strong>התשובה:</strong> ' + md(x.it.options[x.it.answer]) + ". " + md(x.it.explain || "") + "</span>") + "</span></a>"; }).join("") + "</div></div>";
       main.innerHTML = h;
     }
     draw();

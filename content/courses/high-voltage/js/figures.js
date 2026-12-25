@@ -45,7 +45,7 @@
   };
   C.photoHTML = function (p, hero) {
     var img = '<img src="' + p.src + "?v=" + C.version + '" width="' + p.w + '" height="' + p.h + '" alt="' + esc(p.alt) + '" decoding="async"' + (hero ? "" : ' loading="lazy"') + ">";
-    return '<figure class="photo' + (hero ? " opener" : "") + '">' + img + "<figcaption>" + esc(p.shows) + " " + C.credit(p) + "</figcaption></figure>";
+    return '<figure class="photo' + (hero ? " opener" + (p.tall ? " tall" : "") : "") + '">' + img + "<figcaption>" + esc(p.shows) + " " + C.credit(p) + "</figcaption></figure>";
   };
   C.photoList = function () { return Object.keys(C.photos || {}).map(function (k) { return C.photos[k]; }); };
   C.figureHTML = function (id) {

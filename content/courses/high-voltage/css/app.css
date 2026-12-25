@@ -137,7 +137,7 @@ p{margin:0 0 12px}
 .tbl{overflow-x:auto;border:1.5px solid var(--text);background:var(--surface)}
 .tbl table{border-collapse:collapse;width:100%;font-size:.95rem;line-height:1.5}
 .tbl caption{caption-side:top;text-align:start;font-weight:700;padding:8px 12px;font-size:.95rem;border-bottom:1px solid var(--line)}
-.tbl th,.tbl td{padding:8px 12px;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
+.tbl th,.tbl td{overflow-wrap:break-word;padding:8px 12px;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
 .tbl thead th{background:var(--alt);font-weight:700}
 .tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
 .formula{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
@@ -238,11 +238,12 @@ p{margin:0 0 12px}
 .mx{display:grid;grid-template-columns:auto repeat(5,minmax(44px,1fr));gap:3px;direction:ltr}
 .mx .ax{font-size:.8rem;color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center}
 .mx button{min-height:44px;border:1px solid var(--line);border-radius:4px;font-size:.8rem;font-weight:700;padding:2px;line-height:1.1;direction:rtl}
-.board{display:grid;gap:4px;overflow-x:auto}
+.board{display:grid;gap:4px;overflow-x:auto;grid-template-columns:repeat(var(--cols,4),minmax(140px,1fr))}
+@media (max-width:600px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .board .wk{border:1.5px solid var(--ctl);border-radius:var(--radius);background:var(--surface);padding:6px;min-height:90px;display:flex;flex-direction:column;gap:4px}
 .board .wk.over{border-color:var(--bad);background:var(--bad-bg)}
 .board .wk .hd{font-size:.8rem;font-weight:700;display:flex;justify-content:space-between}
-.board .task{font-size:.82rem;border:1px solid var(--line);border-radius:4px;padding:2px 6px;background:var(--alt);text-align:start;min-height:32px}
+.board .task{font-size:.82rem;border:1px solid var(--line);border-radius:4px;padding:2px 6px;background:var(--alt);text-align:start;min-height:44px}
 .board .task[aria-pressed="true"]{outline:2px solid var(--link)}
 .pool{display:flex;flex-wrap:wrap;gap:6px}
 .pool .task{font-size:.9rem;border:1.5px solid var(--ctl);border-radius:var(--radius);padding:6px 10px;background:var(--surface);min-height:44px;text-align:start}
@@ -293,7 +294,10 @@ figure.hero{padding:0!important;border:0!important;margin:0 0 4px;border-radius:
 .hero figcaption{position:absolute;bottom:0;inset-inline-start:0;background:rgba(11,14,18,.72);color:#EEF1F4;font-size:.75rem;padding:3px 8px;border-start-end-radius:6px}
 .hero figcaption a{color:#EEF1F4}
 .fig .frx{fill:#E5534B}.fig .ffire{fill:var(--cat4)}.fig .ftw2{fill:#fff}
-@media (max-width:600px){.fig{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:10px 6px 4px}.fig svg{min-width:500px}.fig::after{content:"החליקו הצידה לשרטוט המלא";display:block;position:sticky;inset-inline-start:0;font-size:.75rem;color:var(--muted);padding-top:4px}}
+@media (max-width:600px){.fig{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 6px 10px;
+  background:linear-gradient(to left,var(--surface) 30%,transparent) right/40px 100% local no-repeat,linear-gradient(to right,var(--surface) 30%,transparent) left/40px 100% local no-repeat,
+    linear-gradient(to left,rgba(0,0,0,.22),transparent) right/14px 100% scroll no-repeat,linear-gradient(to right,rgba(0,0,0,.22),transparent) left/14px 100% scroll no-repeat,var(--surface)}
+  .fig svg{min-width:500px}.fig svg.fit{min-width:0}.fig::before{content:"החליקו הצידה לשרטוט המלא";display:block;position:sticky;inset-inline-start:0;width:max-content;font-size:.8rem;color:var(--muted);padding-bottom:4px}.fig:has(svg.fit)::before{display:none}}
 .fig .fband0{fill:none}
 
 /* high-voltage course: the accent is under 3:1 on white, so primary buttons carry a text-coloured border */
@@ -324,7 +328,7 @@ figure.hero{padding:0!important;border:0!important;margin:0 0 4px;border-radius:
 /* the bar that leads back to the hosting site */
 .hostbar{background:var(--surface);border-bottom:1px solid var(--line);font-size:.875rem}
 .hostbar>div{max-width:1440px;margin:0 auto;padding:4px 12px;display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;justify-content:space-between}
-.hostbar a{display:inline-flex;align-items:center;gap:4px;min-height:36px;font-weight:600}
+.hostbar a{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:600}
 .hostbar svg{width:18px;height:18px}
 
 /* photographs: chapter openers and inside lessons */
@@ -332,6 +336,9 @@ figure.hero{padding:0!important;border:0!important;margin:0 0 4px;border-radius:
 .photo img{display:block;width:100%;height:auto;max-height:380px;object-fit:cover}
 .photo.opener{margin:0 0 4px}
 .photo.opener img{aspect-ratio:16/8;max-height:none}
+.photo.opener.tall img{aspect-ratio:4/3}
 .photo figcaption{padding:8px 12px;font-size:.9rem}
 .photo .credit{display:block;color:var(--muted);font-size:.8rem}
 @media print{.hostbar{display:none}}
+
+.tap{display:inline-flex;align-items:center;min-height:44px}

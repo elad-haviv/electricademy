@@ -42,7 +42,7 @@ window.COURSE_CONFIG = {
   finalPass: 80, finalDraw: 40, finalMinutes: 60, finalPool: 60,
   caseLabel: "המפעל המלווה",
   caseLink: "לנתוני המפעל",
-  caseBlurb: "גלעד־פלסט: הנתונים שמלווים את כל התרגילים",
+  caseBlurb: "הנתונים שמלווים את כל התרגילים",
   caseIcon: "building",
   finalCaseLead: "השאלות עוסקות במתקן שלא פגשתם בקורס:",
   finalCaseTitle: "המתקן",

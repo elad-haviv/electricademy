@@ -108,7 +108,7 @@
       });
       h += "</section>";
       h += '<section class="stack">' + pr.inputs.map(function (i) {
-        return '<div class="slider"><div class="top-l"><label for="in-' + i.id + '" style="font-weight:700">' + md(i.label) + '</label><output for="in-' + i.id + '" class="num"><bdi>' + C.fmtNum(vals[i.id], 2) + "</bdi> " + esc(i.unit || "") + '</output></div><div class="ctl"><button class="pm" data-d="-1" data-k="' + i.id + '" aria-label="להקטין: ' + esc(i.label) + '">−</button><input type="range" id="in-' + i.id + '" min="' + i.min + '" max="' + i.max + '" step="' + i.step + '" value="' + vals[i.id] + '"><button class="pm" data-d="1" data-k="' + i.id + '" aria-label="להגדיל: ' + esc(i.label) + '">+</button></div></div>';
+        return '<div class="slider"><div class="top-l"><label for="in-' + i.id + '" style="font-weight:700">' + md(i.label) + '</label><output for="in-' + i.id + '" class="num">' + C.qty(C.fmtNum(vals[i.id], 2), i.unit) + '</output></div><div class="ctl"><button class="pm" data-d="-1" data-k="' + i.id + '" aria-label="להקטין: ' + esc(i.label) + '">−</button><input type="range" id="in-' + i.id + '" min="' + i.min + '" max="' + i.max + '" step="' + i.step + '" value="' + vals[i.id] + '"><button class="pm" data-d="1" data-k="' + i.id + '" aria-label="להגדיל: ' + esc(i.label) + '">+</button></div></div>';
       }).join("") + "</section>";
       var notes = (pr.notes || []).filter(function (n) { try { return C.evalExpr(n.when, s); } catch (e) { return false; } });
       if (notes.length) h += notes.map(function (n) { return "<p>" + md(n.text) + "</p>"; }).join("");
@@ -229,7 +229,8 @@
         h += '<li class="card framed"><div class="eyebrow">שלב ' + (i + 1) + " מתוך " + pr.steps.length + "</div><p style=\"margin:4px 0 8px\">" + md(s.text) + "</p>";
         if (s.given) h += '<div class="tomorrow" style="padding:8px 12px">' + md(s.given) + "</div>";
         else if (s.input) {
-          if (st.ok) h += '<div class="fb ok"><div class="v">נכון: <bdi dir="ltr">' + C.fmtNum(s.input.answer, 2) + "</bdi> " + esc(s.input.unit || "") + "</div></div>";
+          if (st.shown) h += '<div class="tomorrow" style="padding:8px 12px"><strong>הפתרון: ' + C.qty(C.fmtNum(s.input.answer, 2), s.input.unit) + "</strong><br>" + md(s.hints[2]) + "</div>";
+          else if (st.ok) h += '<div class="fb ok"><div class="v">נכון: ' + C.qty(C.fmtNum(s.input.answer, 2), s.input.unit) + "</div></div>";
           else {
             h += '<div class="numin"><label class="sr" for="f' + i + '">התשובה לשלב ' + (i + 1) + '</label><input id="f' + i + '" inputmode="decimal" value="' + esc(st.val) + '"><span>' + esc(s.input.unit || "") + '</span><button class="btn primary" data-chk="' + i + '">לבדוק</button></div>';
             if (st.wrong) h += '<p class="small" style="color:var(--bad);font-weight:700;margin:6px 0 0" role="status">עדיין לא. אפשר לבקש רמז.</p>';
@@ -253,7 +254,7 @@
           var nx = C.$("input", root); if (nx) nx.focus();
         };
       });
-      C.$$("[data-hint]", root).forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.hint); state[i].val = C.$("#f" + i, root).value; state[i].hint++; if (state[i].hint >= 3) { state[i].ok = true; } draw(); }; });
+      C.$$("[data-hint]", root).forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.hint); state[i].val = C.$("#f" + i, root).value; state[i].hint++; if (state[i].hint >= 3) { state[i].ok = state[i].shown = true; } draw(); }; });
       if (all) done();
     }
     draw();
@@ -266,13 +267,13 @@
     function load(w) { return pr.tasks.reduce(function (a, t, i) { return a + (at[i] === w ? t.hours : 0); }, 0); }
     function draw(checked) {
       var h = '<p class="muted small">בוחרים משימה ואז ' + per + " מותר עבורה. הקיבולת: " + pr.capacity + " " + esc(pr.unit || "שעות") + " בכל " + per + ". אפשר להחזיר משימה למאגר.</p>";
-      h += '<div class="pool" role="group" aria-label="משימות שטרם שובצו">' + pr.tasks.map(function (t, i) { return at[i] ? "" : '<button class="task" data-t="' + i + '" aria-pressed="' + (sel === i) + '">' + md(t.name) + " · " + t.hours + " · " + per + " " + t.from + "–" + t.to + "</button>"; }).join("") + "</div>";
-      h += '<div class="board" style="grid-template-columns:repeat(' + Math.min(pr.weeks, 4) + ',minmax(140px,1fr))">';
+      h += '<div class="pool" role="group" aria-label="משימות שטרם שובצו">' + pr.tasks.map(function (t, i) { return at[i] ? "" : '<button class="task" data-t="' + i + '" aria-pressed="' + (sel === i) + '">' + md(t.name) + " · " + t.hours + " " + esc(pr.unit || "שעות") + " · " + per + " " + t.from + "–" + t.to + "</button>"; }).join("") + "</div>";
+      h += '<div class="board" style="--cols:' + Math.min(pr.weeks, 4) + '">';
       for (var w = 1; w <= pr.weeks; w++) {
         var l = load(w); var ok = sel != null && w >= pr.tasks[sel].from && w <= pr.tasks[sel].to;
         h += '<div class="wk' + (l > pr.capacity ? " over" : "") + '"><div class="hd"><span>' + per + " " + w + '</span><span class="num">' + l + "/" + pr.capacity + "</span></div>" +
           pr.tasks.map(function (t, i) { return at[i] === w ? '<button class="task" data-back="' + i + '" aria-label="להחזיר למאגר: ' + esc(t.name) + '">' + md(t.name) + " · " + t.hours + "</button>" : ""; }).join("") +
-          (sel != null ? '<button class="btn" data-w="' + w + '" style="min-height:40px;font-size:.85rem;padding:0 8px"' + (ok ? "" : " disabled") + ">" + (ok ? "לשבץ כאן" : "מחוץ לחלון") + "</button>" : "") + "</div>";
+          (sel != null ? '<button class="btn" data-w="' + w + '" style="min-height:44px;font-size:.85rem;padding:0 8px"' + (ok ? "" : " disabled") + ">" + (ok ? "לשבץ כאן" : "מחוץ לחלון") + "</button>" : "") + "</div>";
       }
       h += "</div>";
       var placed = Object.keys(at).length; var over = 0; for (w = 1; w <= pr.weeks; w++) if (load(w) > pr.capacity) over++;
