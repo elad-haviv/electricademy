@@ -157,7 +157,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 return (
                   <Card key={sim.slug} className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-bold">{sim.name}</h3>
+                      <h3 className="flex flex-wrap items-center gap-2 font-bold">
+                        {sim.name} <HiddenBadge item={sim} />
+                      </h3>
                       <span className="text-xs text-slate-500 dark:text-slate-400">כניסה אחרונה: {formatDate(lab.lastAt.toISOString())}</span>
                     </div>
                     <p className="text-sm text-slate-600 dark:text-slate-400">

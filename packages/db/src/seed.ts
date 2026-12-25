@@ -9,6 +9,7 @@ const client = postgres(url, { max: 1, onnotice: () => {} });
 const db = drizzle(client, { schema });
 
 // Live deployments on Coolify (each simulator is a standalone app in its own repo).
+// A new row starts without `public: true`: only the site's admins see it until the owner asks to publish it.
 const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
   {
     slug: "hv-edu",
@@ -20,6 +21,7 @@ const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
     topics: ["medium-voltage", "switchgear", "safety"],
     tier: "free",
     embeddable: true,
+    public: true,
     sortOrder: 1,
   },
   {
@@ -32,6 +34,7 @@ const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
     topics: ["generators", "power-systems", "safety"],
     tier: "free",
     embeddable: true,
+    public: true,
     sortOrder: 2,
   },
   {
@@ -44,6 +47,7 @@ const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
     topics: ["protection", "earthing", "regulations"],
     tier: "free",
     embeddable: true,
+    public: true,
     sortOrder: 3,
   },
   {
@@ -56,6 +60,7 @@ const simulatorRows: (typeof schema.simulators.$inferInsert)[] = [
     topics: ["lighting", "series-circuits", "installations"],
     tier: "pro",
     embeddable: true,
+    public: true,
     sortOrder: 4,
   },
 ];
@@ -121,6 +126,7 @@ await db.insert(schema.simulators).values(simulatorRows).onConflictDoUpdate({
     topics: sql`excluded.topics`,
     // All four labs send no X-Frame-Options / frame-ancestors, so the hub can embed them.
     embeddable: sql`excluded.embeddable`,
+    public: sql`excluded.public`,
     sortOrder: sql`excluded.sort_order`,
   },
 });

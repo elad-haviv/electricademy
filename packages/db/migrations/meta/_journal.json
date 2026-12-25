@@ -43,6 +43,13 @@
       "when": 1798097402148,
       "tag": "0005_steep_paibok",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798184543165,
+      "tag": "0006_simulator_public",
+      "breakpoints": true
     }
   ]
 }

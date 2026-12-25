@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { Paywall } from "@/components/Paywall";
 import { SimFrame } from "@/components/SimFrame";
 import { LEVEL_LABELS } from "@/lib/labels";
@@ -34,6 +35,7 @@ export default async function SimulatorPage({ params }: { params: Promise<{ slug
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{sim.name}</h1>
             {sim.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
             <Badge>{LEVEL_LABELS[sim.level] ?? sim.level}</Badge>
+            <HiddenBadge item={sim} />
           </div>
           <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">{sim.description}</p>
         </div>

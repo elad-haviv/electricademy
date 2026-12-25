@@ -25,7 +25,7 @@ Workspace packages ship TypeScript source. `apps/web` compiles them through `tra
 - Later, if non-developers need to author content, move the catalog and lessons to the DB or a headless CMS, keeping the same slugs.
 
 ### Public or not
-Every track, course and article carries a flag. **Only an explicit `public: true` shows it to everyone**; without the flag (the state every new one starts in) only admins see it, marked "לא ציבורי". For anyone else it does not exist: it is left out of every list and of the RSS feed, and its address, its lessons, its course-app files and its progress API answer 404.
+Every track, course, article and simulator carries a flag. **Only an explicit `public: true` shows it to everyone**; without the flag (the state every new one starts in) only admins see it, marked "לא ציבורי". For anyone else it does not exist: it is left out of every list and of the RSS feed, and its address, its lessons, its course-app files and its progress API answer 404.
 
 | What | Where the flag is |
 | --- | --- |
@@ -33,9 +33,10 @@ Every track, course and article carries a flag. **Only an explicit `public: true
 | Course under `/courses` | `public` in `apps/web/src/lib/courses/index.ts` |
 | New unit or lesson inside a public track | `public: false` on the module or on the lesson in `catalog.ts` |
 | Article | `public` in the frontmatter of `content/articles/<slug>.mdx` |
+| Simulator | `public` on its row in `packages/db/src/seed.ts` (the seed runs on every deploy and writes it to the `simulator` table) |
 
 - **Units and lessons** work the other way round: they are public with their track unless marked `public: false`. To visitors a held-back lesson looks like one that is not written yet ("בקרוב", and no content at its address), so its title in the catalog is visible; admins read it, marked. Remove the line to publish.
-- **The check:** `lib/visibility.ts` (`visibleTo` for lists, `canView` for one item, `canViewLesson` for a lesson path). A new page that shows a track, a course or an article must go through it, in `generateMetadata` too: the title gives a hidden course away. `getCourseAccess(course)` already includes it.
+- **The check:** `lib/visibility.ts` (`visibleTo` for lists, `canView` for one item, `canViewLesson` for a lesson path). `getSimulator` and `listSimulators` (`lib/simulators.ts`) already include it, so the simulator pages, `/cookies`, the dashboard, the session token and the progress events cannot disagree. A new page that shows a track, a course or an article must go through it, in `generateMetadata` too: the title gives a hidden course away. `getCourseAccess(course)` already includes it.
 - **The mark:** `<HiddenBadge item={…} />`, which renders nothing for public content.
 - **Admins** are accounts with `role = 'admin'` in the user table: `node db/access.mjs admin <email>`, back with `member <email>` (see "Payments" for how to run it). The role is about seeing; what needs Pro still needs Pro.
 - **Limits:** cover images in `public/` can be opened by anyone who guesses their name. The short introductions of the final-project units (`lib/finalProjectUnits.ts`) are part of the page's JavaScript, held back or not. `/my-project` stays open if that track is hidden, so learners keep their own work. The flag hides content on the site only: while the repository is public, everything in it can be read on GitHub. `SiteFooter` links to a few tracks by name; remove the link when hiding one of them.

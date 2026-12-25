@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { CookieSettingsButton } from "@/components/consent/ConsentManager";
 import {
   CATEGORY_INFO,
@@ -11,6 +12,10 @@ import {
 } from "@/lib/consent/registry";
 import { CONSENT_MAX_AGE_DAYS, POLICY_VERSION } from "@/lib/consent/state";
 import { LEGAL } from "@/lib/legal";
+import { listSimulators } from "@/lib/simulators";
+
+// Which simulators are listed depends on the database and on who is asking.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "מדיניות עוגיות",
@@ -34,7 +39,12 @@ const SIM_NAMES: Record<string, string> = {
 const policyDate = new Date(POLICY_VERSION).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" });
 const months = Math.round(CONSENT_MAX_AGE_DAYS / 30.4);
 
-export default function CookiesPage() {
+export default async function CookiesPage() {
+  // the policy must stay readable when the database is down
+  const sims = await listSimulators().catch((error: unknown) => {
+    console.error("[cookies] could not list the simulators", error);
+    return [];
+  });
   return (
     <article className="mx-auto max-w-3xl space-y-8 leading-relaxed">
       <header className="space-y-2">
@@ -104,10 +114,13 @@ export default function CookiesPage() {
           כפתור טעינה, ותמיד אפשר לפתוח את המעבדה בלשונית חדשה. אין לנו גישה למה שהמעבדות שומרות באתר שלהן, ולכן ביטול ההסכמה מפסיק את הטעינה שלהן
           אבל לא מוחק את מה שכבר נשמר שם. כדי למחוק, נקו את נתוני האתר של כתובת המעבדה בהגדרות הדפדפן.
         </p>
-        {Object.entries(SIMULATOR_EMBEDS).map(([slug, embed]) => (
-          <div key={slug} className="space-y-2">
-            <h3 className="font-bold">
-              {SIM_NAMES[slug] ?? slug} <bdi dir="ltr" className="text-sm font-normal text-slate-600 dark:text-slate-400">{new URL(embed.origin).host}</bdi>
+        {sims.flatMap((sim) => {
+          const embed = SIMULATOR_EMBEDS[sim.slug];
+          return embed ? [{ sim, embed }] : [];
+        }).map(({ sim, embed }) => (
+          <div key={sim.slug} className="space-y-2">
+            <h3 className="flex flex-wrap items-center gap-2 font-bold">
+              {SIM_NAMES[sim.slug] ?? sim.name} <HiddenBadge item={sim} /> <bdi dir="ltr" className="text-sm font-normal text-slate-600 dark:text-slate-400">{new URL(embed.origin).host}</bdi>
             </h3>
             <p className="text-sm text-slate-700 dark:text-slate-300">
               נטענת אחרי הסכמה ל: {embed.requires.map((c) => CATEGORY_INFO[c].title).join(", ")}. לא שומרת עוגיות.

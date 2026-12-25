@@ -1,15 +1,16 @@
 import { verifySimToken } from "@electricademy/auth/sim-token";
-import { getSimulator, listSimulators, simulatorOrigin } from "@/lib/simulators";
+import { getRegisteredSimulator, listAllSimulators, simulatorOrigin } from "@/lib/simulators";
 
 /**
  * POST { simulator, token } → { valid, user? }
  * Lets an embedded simulator confirm who the hub says is signed in, and their plan, before
- * unlocking Pro content. CORS is open only to the origin registered for that simulator.
+ * unlocking Pro content. Called from the simulator's origin without the site's cookies, so there is no viewer
+ * to check; the signed token was only issued to someone who may see the simulator. CORS is open only to the origin registered for that simulator.
  */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { simulator?: unknown; token?: unknown } | null;
   const slug = typeof body?.simulator === "string" ? body.simulator : "";
-  const sim = slug ? await getSimulator(slug) : null;
+  const sim = slug ? await getRegisteredSimulator(slug) : null;
   const allowOrigin = sim ? simulatorOrigin(sim) : null;
   const origin = request.headers.get("origin");
   const cors: Record<string, string> = origin && origin === allowOrigin ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : { Vary: "Origin" };
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
 /** CORS preflight: simulators send JSON, which needs one. Allowed for any registered simulator origin. */
 export async function OPTIONS(request: Request) {
   const origin = request.headers.get("origin") ?? "";
-  const allowed = (await listSimulators()).some((s) => simulatorOrigin(s) === origin);
+  const allowed = (await listAllSimulators()).some((s) => simulatorOrigin(s) === origin);
   return new Response(null, {
     status: 204,
     headers: allowed
