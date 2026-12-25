@@ -268,6 +268,8 @@ export const simulators = pgTable("simulator", {
   topics: text("topics").array().notNull().default([]),
   tier: tierEnum("tier").notNull().default("free"),
   embeddable: boolean("embeddable").notNull().default(false),
+  /** Shown to everyone only when true; otherwise only the site's admins see it (lib/visibility.ts). Set in seed.ts. */
+  public: boolean("public").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 

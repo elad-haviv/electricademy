@@ -1,0 +1,1 @@
+ALTER TABLE "simulator" ADD COLUMN "public" boolean DEFAULT false NOT NULL;
