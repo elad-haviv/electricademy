@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, Card } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
-import { countReadyLessons, TRACKS } from "@electricademy/content";
+import { countReadyLessons, FINISH_MODULE, TRACKS } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { COURSES } from "@/lib/courses";
 import { HiddenBadge } from "@/components/HiddenBadge";
@@ -37,7 +37,7 @@ export default async function TracksPage() {
                   </div>
                   <p className="text-sm text-slate-600 dark:text-slate-400">{t.description}</p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {t.modules.length} מודולים · {lessonCountText(t.modules.reduce((n, m) => n + m.lessons.length, 0), countReadyLessons(t, admin))} · {t.audience}
+                    {t.course ? `${t.modules.filter((m) => m.slug !== FINISH_MODULE).length} פרקים` : `${t.modules.length} מודולים`} · {lessonCountText(t.modules.reduce((n, m) => n + m.lessons.length, 0), countReadyLessons(t, admin))} · {t.audience}
                   </p>
                 </div>
               </Card>

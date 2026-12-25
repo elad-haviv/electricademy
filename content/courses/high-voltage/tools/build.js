@@ -41,5 +41,7 @@ fs.writeFileSync(path.join(root, "../../../apps/web/src/lib/courses/high-voltage
   version: v, hours: Math.round(sum((c) => c.minutes) / 60), practices: sum((c) => c.practice.length), questions: sum((c) => c.quiz.length), cards: sum((c) => c.cards.length),
   chapters: chapters.map((c) => ({ id: c.id, title: c.title, minutes: c.minutes, segments: c.segments.length, practices: c.practice.length })),
 }, null, 2) + "\n");
+// ...and the titles of the track that is made of this course.
+spawnSync(process.execPath, [path.join(root, "../../../apps/web/scripts/course-track-outline.mjs"), "high-voltage"], { stdio: "inherit" });
 const planned = cfg.chapterCount, have = files.filter((f) => f !== "final.js").length;
 console.log("version", v, "·", have + "/" + planned, "chapters" + (files.includes("final.js") ? " + final exam" : ""));

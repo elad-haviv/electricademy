@@ -180,6 +180,18 @@ const PRO_FLOWS = [
     await open(page, "/courses/building-maintenance");
     await audit("course-pro");
   }],
+  // A track made of a course app; it needs an admin while the track is not public.
+  ["course-player", async (page, audit, mobile) => {
+    await open(page, "/tracks/building-maintenance");
+    await audit("course-player-track");
+    await open(page, "/tracks/building-maintenance/ch-6/s-1");
+    await page.frameLocator("iframe").locator("#nextBtn").waitFor();
+    await audit("course-player-lesson");
+    if (!mobile) return;
+    await page.getByRole("button", { name: "תוכן", exact: true }).click();
+    await page.getByRole("dialog", { name: "תוכן" }).waitFor();
+    await audit("course-player-list");
+  }],
   ["course-app", async (page, audit) => {
     await open(page, "/course-app/building-maintenance/index.html");
     if (!new URL(page.url()).pathname.startsWith("/course-app/")) throw new Error("the user in A11Y_PRO_EMAIL has no Pro subscription");

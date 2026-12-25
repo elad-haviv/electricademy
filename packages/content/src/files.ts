@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { isLessonPublic, type Track } from "./catalog";
+import { getModule, getTrack, isLessonPublic, type Track } from "./catalog";
 import type { Publishable } from "./visibility";
 
 /** Locates the /content directory: CONTENT_DIR, or the nearest ancestor containing it. */
@@ -43,14 +43,20 @@ export function getLesson(track: string, module: string, lesson: string): Lesson
   return readMdx<LessonFrontmatter>(path.join(contentRoot(), "lessons", track, module, `${lesson}.mdx`));
 }
 
+/** A lesson of a track made of a course app: it is written, but in the course and not as an MDX file. */
+function courseLesson(track: string, module: string, lesson: string) {
+  return getTrack(track)?.course ? getModule(track, module)?.module.lessons.find((l) => l.slug === lesson) : undefined;
+}
+
 export function hasLesson(track: string, module: string, lesson: string): boolean {
+  if (courseLesson(track, module, lesson)) return true;
   if (![track, module, lesson].every((s) => SAFE_SEGMENT.test(s))) return false;
   return fs.existsSync(path.join(contentRoot(), "lessons", track, module, `${lesson}.mdx`));
 }
 
-/** Reading time from the lesson's frontmatter, or null if the lesson isn't written yet. */
+/** Reading time from the lesson's frontmatter (or from the course app), or null if the lesson isn't written yet. */
 export function getLessonMinutes(track: string, module: string, lesson: string): number | null {
-  const minutes = getLesson(track, module, lesson)?.frontmatter.minutes;
+  const minutes = courseLesson(track, module, lesson)?.minutes ?? getLesson(track, module, lesson)?.frontmatter.minutes;
   return typeof minutes === "number" ? minutes : null;
 }
 

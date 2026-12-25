@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, eq, inArray } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { FINAL_PROJECT_TRACK, getLesson, getModule, isLessonPublic, lessonPath, requiredFeature, type LessonRef } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK, getLesson, getModule, getTrack, isLessonPublic, lessonPath, requiredFeature, type LessonRef } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
 import { HiddenBadge } from "@/components/HiddenBadge";
@@ -11,6 +11,7 @@ import { Mdx } from "@/components/Mdx";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
 import { CompleteAndNextButton, LessonCompleteButton } from "@/components/forms";
+import { CourseTrackLesson, courseLessonTitle } from "@/components/courses/CourseTrackLesson";
 import { CourseShell, type ShellPlace } from "@/components/final-project/CourseShell";
 import { ProjectProvider } from "@/components/final-project/ProjectContext";
 import { LessonLead, UnitIntro } from "@/components/final-project/UnitIntro";
@@ -37,6 +38,8 @@ type Params = Promise<{ track: string; module: string; lesson: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const p = await params;
+  const made = getTrack(p.track);
+  if (made?.course) return (await canView(made)) ? { title: courseLessonTitle(made, p.module, p.lesson) ?? undefined, description: made.description } : {};
   const found = getModule(p.track, p.module);
   const ref = found?.module.lessons.find((l) => l.slug === p.lesson);
   if (!found || !ref || !(isLessonPublic(found.track, found.module, ref) || (await isAdmin()))) return {};
@@ -44,8 +47,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: lesson?.frontmatter.title, description: lesson?.frontmatter.summary };
 }
 
-export default async function LessonPage({ params }: { params: Params }) {
+export default async function LessonPage({ params, searchParams }: { params: Params; searchParams: Promise<{ screen?: string | string[] }> }) {
   const p = await params;
+  const made = getTrack(p.track);
+  if (made?.course) {
+    const screen = Number((await searchParams).screen);
+    return <CourseTrackLesson track={made} place={{ module: p.module, lesson: p.lesson, screen: Number.isInteger(screen) && screen > 0 && screen < 100 ? screen : undefined }} />;
+  }
   const found = getModule(p.track, p.module);
   const ref = found?.module.lessons.find((l) => l.slug === p.lesson);
   if (!found || !ref || !(await canView(found.track))) notFound();

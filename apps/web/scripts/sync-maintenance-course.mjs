@@ -7,10 +7,12 @@
  *   node scripts/sync-maintenance-course.mjs ../../../mnt-course
  *   node scripts/sync-maintenance-course.mjs --stamp        # only re-stamp host.js after editing it
  *
+ * It also refreshes the titles of the track made of the course (course-track-outline.mjs).
  * Edit course content in the course repo, never in the copy. js/host.js is the one file that belongs to this site.
  * The service worker and the web-app manifest are left out: here the course is part of the site, not an app of its own.
  */
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -57,5 +59,6 @@ if (arg === "--stamp") {
     chapters: chapters.map((c) => ({ id: c.id, title: c.title, minutes: c.minutes, segments: c.segments.length, practices: c.practice.length })),
   };
   writeFileSync(path.join(web, "src/lib/courses/building-maintenance.json"), JSON.stringify(outline, null, 2) + "\n");
+  execFileSync(process.execPath, [path.join(import.meta.dirname, "course-track-outline.mjs"), "building-maintenance"], { stdio: "inherit" });
   console.log("synced", outline.version, outline.chapters.length, "chapters,", outline.hours, "hours,", outline.practices, "practices");
 }
