@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, eq, inArray } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { FINAL_PROJECT_TRACK, getLesson, getModule, getTrack, isLessonPublic, lessonPath, requiredFeature, type LessonRef } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK, getLesson, getModule, getTrack, isLessonPublic, lessonNeighbours, lessonPath, requiredFeature, type LessonPlace, type LessonRef } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
 import { HiddenBadge } from "@/components/HiddenBadge";
@@ -68,10 +68,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
   const path = lessonPath(track.slug, module.slug, ref.slug);
 
   const idx = module.lessons.findIndex((l) => l.slug === ref.slug);
-  const next = module.lessons[idx + 1];
-  // In the project course the units follow one another, so the last lesson of a unit leads to the next unit.
   const isCourse = track.slug === FINAL_PROJECT_TRACK;
-  const nextModule = isCourse && !next ? track.modules[track.modules.findIndex((m) => m.slug === module.slug) + 1] : undefined;
 
   // The course's unit introduction marks every finished lesson; elsewhere only this one matters.
   const paths = isCourse ? module.lessons.map((l) => lessonPath(track.slug, module.slug, l.slug)) : [path];
@@ -101,10 +98,15 @@ export default async function LessonPage({ params, searchParams }: { params: Par
   // While a unit is being written its introduction opens the first lesson that exists.
   const opensUnit = lessons.find((l) => l.minutes !== null)?.here;
 
-  const onward = next
-    ? { href: `/tracks/${track.slug}/${module.slug}/${next.slug}`, title: next.title, unit: false }
-    : nextModule?.lessons[0]
-      ? { href: `/tracks/${track.slug}/${nextModule.slug}/${nextModule.lessons[0].slug}`, title: nextModule.label ? `יחידה ${nextModule.label}, ${nextModule.title}` : nextModule.title, unit: true }
+  const { previous, next, moreToCome } = lessonNeighbours(track, module.slug, ref.slug, admin);
+  const linkTo = (to?: LessonPlace): LessonLink | null =>
+    to
+      ? {
+          href: `/tracks/${lessonPath(track.slug, to.module.slug, to.lesson.slug)}`,
+          title: to.lesson.title,
+          // set only when the lesson opens another module
+          module: to.module.slug === module.slug ? undefined : isCourse && to.module.label ? `יחידה ${to.module.label}, ${to.module.title}` : to.module.title,
+        }
       : null;
 
   const content = (
@@ -173,34 +175,18 @@ export default async function LessonPage({ params, searchParams }: { params: Par
         )}
       </div>
 
-      {inCourse && (
-        <CourseFooter path={path} completed={completed} next={onward} />
-      )}
-      {allowed && lesson && !inCourse && (
-        <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6 dark:border-slate-800">
-          {user ? (
-            <LessonCompleteButton lessonPath={path} completed={completed} />
-          ) : (
-            <Link href={`/login?callbackUrl=/tracks/${path}`} className={buttonClass("secondary")}>
-              התחברו כדי לשמור התקדמות
-            </Link>
-          )}
-          <div className="flex gap-2">
-            <Link href={`/community/new?lesson=${encodeURIComponent(path)}`} className={buttonClass("ghost")}>
-              💬 שאלה על השיעור
-            </Link>
-            {next && (
-              <Link href={`/tracks/${track.slug}/${module.slug}/${next.slug}`} className={buttonClass("primary")}>
-                הבא: {next.title} ←
-              </Link>
-            )}
-            {nextModule?.lessons[0] && (
-              <Link href={`/tracks/${track.slug}/${nextModule.slug}/${nextModule.lessons[0].slug}`} className={buttonClass("primary")}>
-                הבא: {nextModule.label ? `יחידה ${nextModule.label}` : nextModule.title} ←
-              </Link>
-            )}
-          </div>
-        </footer>
+      {allowed && (
+        <LessonFooter
+          path={path}
+          written={Boolean(lesson)}
+          loggedIn={Boolean(user)}
+          completed={completed}
+          previous={linkTo(previous)}
+          next={linkTo(next)}
+          moreToCome={moreToCome}
+          trackHref={`/tracks/${track.slug}`}
+          moduleWord={isCourse ? "יחידה" : "מודול"}
+        />
       )}
     </>
   );
@@ -224,28 +210,75 @@ export default async function LessonPage({ params, searchParams }: { params: Par
   );
 }
 
-/** The end of a course lesson: one main button that finishes it and goes on, and the quieter ways out. */
-function CourseFooter({ path, completed, next }: { path: string; completed: boolean; next: { href: string; title: string; unit: boolean } | null }) {
+interface LessonLink {
+  href: string;
+  title: string;
+  module?: string;
+}
+
+/** The end of a lesson: one main button that finishes it and goes on, and the quieter ways out. */
+function LessonFooter({
+  path,
+  written,
+  loggedIn,
+  completed,
+  previous,
+  next,
+  moreToCome,
+  trackHref,
+  moduleWord,
+}: {
+  path: string;
+  written: boolean;
+  loggedIn: boolean;
+  completed: boolean;
+  previous: LessonLink | null;
+  next: LessonLink | null;
+  moreToCome: boolean;
+  trackHref: string;
+  moduleWord: "יחידה" | "מודול";
+}) {
   const quiet = "inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline dark:text-brand-300";
+  const canMark = written && loggedIn;
+  const onward = !next?.module ? "לשיעור הבא" : moduleWord === "יחידה" ? "ליחידה הבאה" : "למודול הבא";
   return (
     <footer className="mt-12 space-y-3 border-t border-slate-200 pt-6 dark:border-slate-800">
-      {next && (
+      {next ? (
         <p>
-          <strong>{next.unit ? "היחידה הבאה:" : "השיעור הבא:"}</strong> {next.title}
+          <strong>{!next.module ? "השיעור הבא:" : moduleWord === "יחידה" ? "היחידה הבאה:" : "המודול הבא:"}</strong> {next.module ?? next.title}
         </p>
+      ) : (
+        <p>{moreToCome ? "השיעורים הבאים במסלול עוד בהכנה." : "זה השיעור האחרון במסלול."}</p>
       )}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {next && !completed ? (
-          <CompleteAndNextButton lessonPath={path} href={next.href} label={next.unit ? "סיימתי, ליחידה הבאה" : "סיימתי, לשיעור הבא"} />
+        {next && canMark && !completed ? (
+          <CompleteAndNextButton lessonPath={path} href={next.href} label={`סיימתי, ${onward}`} />
         ) : next ? (
           <Link href={next.href} className={buttonClass("primary", "min-h-12 text-base")}>
-            {next.unit ? "ליחידה הבאה" : "לשיעור הבא"} ←
+            {onward} ←
           </Link>
         ) : null}
-        {(completed || !next) && <LessonCompleteButton lessonPath={path} completed={completed} />}
-        {next && !completed && (
+        {canMark && (completed || !next) && <LessonCompleteButton lessonPath={path} completed={completed} />}
+        {!next && (
+          <Link href={trackHref} className={buttonClass(completed || !canMark ? "primary" : "secondary")}>
+            לעמוד המסלול
+          </Link>
+        )}
+        {next && canMark && !completed && (
           <Link href={next.href} className={quiet}>
             הבא, בלי לסמן שסיימתי
+          </Link>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5">
+        {previous && (
+          <Link href={previous.href} title={previous.title} className={quiet}>
+            → לשיעור הקודם
+          </Link>
+        )}
+        {written && !loggedIn && (
+          <Link href={`/login?callbackUrl=/tracks/${path}`} className={quiet}>
+            התחברו כדי לשמור התקדמות
           </Link>
         )}
         <Link href={`/community/new?lesson=${encodeURIComponent(path)}`} className={quiet}>
