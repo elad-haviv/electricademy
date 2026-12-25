@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>הזנת חשמל לתאורת מסלול | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>Power supply for runway lighting</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">The vault feeds the constant current regulators (CCRs), and each one feeds a circuit of lights. In low visibility, some circuits must be back within one second.</p>
+      <article class="lesson">
+        <div class="module-head">
+          <h2>The vault: where the airfield lighting is powered</h2>
+          <p class="lede">The AGL vault (substation) takes the airport's power supply, keeps it alive through failures, and turns it into the series currents that feed every circuit on the airfield. It is also where most switching, testing and fault finding starts.</p>
+        </div>
+        <h3>Inside the vault</h3>
+        <p class="lede-small">Power flows from top to bottom: two utility feeders, MV switchgear and a transformer, then the transfer switch that brings in the standby generator, the main LV switchboard, and one CCR per field circuit. Critical CCRs can run from a UPS no-break bus.</p>
+        <p class="scroll-hint">Swipe the diagram sideways to see all of it.</p>
+        <div class="sld-wrap" id="vault-sld"></div>
+        <aside class="panel" id="vault-sld-info" aria-live="polite"></aside>
+      </article>
+
+      <article class="lesson">
+        <h3>Mains failure and switch-over</h3>
+        <p class="lede-small">Fail the mains and watch the transfer switch start the generator while the UPS carries the no-break bus. Each circuit's recovery time is checked against the ICAO switch-over time for the operating category. Time runs at twice real speed.</p>
+        <div class="controls">
+          <span class="ctl-label">Operations
+            <span class="seg" id="vault-cat">
+              <button type="button" data-cat="1" aria-pressed="false">CAT I</button>
+              <button type="button" data-cat="3" aria-pressed="true">CAT II/III</button>
+            </span>
+          </span>
+          <button type="button" class="btn" id="vault-nobreak" aria-pressed="true">Critical CCRs on the UPS</button>
+          <span class="ctl-label">Generator ready after <span id="vault-gen-label" class="mono">10 s</span>
+            <input type="range" id="vault-gen" min="5" max="20" step="1" value="10" aria-label="Generator ready after (seconds)">
+          </span>
+          <button type="button" class="btn primary" id="vault-fail">Fail the mains</button>
+        </div>
+        <div id="vault-sim-status" class="alarms" aria-live="polite"></div>
+        <p class="scroll-hint">Swipe the diagram sideways to see all of it.</p>
+        <div class="sld-wrap" id="vault-sim"></div>
+        <div class="table-wrap"><table id="vault-sim-table"></table></div>
+        <div class="panel try">
+          <h4>Try this</h4>
+          <ol>
+            <li>With CAT II/III selected, fail the mains. Which circuits never go dark?</li>
+            <li>Restore, switch off "Critical CCRs on the UPS" and fail the mains again. Which circuits now fail their 1 s requirement?</li>
+            <li>Select CAT I. Does the generator alone meet every requirement?</li>
+            <li>Slide the generator time to 15 s or more. What happens to the 15 s circuits?</li>
+          </ol>
+        </div>
+      </article>
+      <div hidden><div id="vault-plan"></div><div id="vault-plan-info"></div><div id="vault-plan-list"></div></div>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=466be25711"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/vault-data.js?v=7cadd38b51"></script>
+<script src="js/vault.js?v=91c85e5887"></script>
+<script>AGL_HOST.start({"slug":"agl-vault-power","init":["Vault"],"text":[["Power supply for runway lighting","הזנת חשמל לתאורת מסלול"],["The vault feeds the constant current regulators (CCRs), and each one feeds a circuit of lights. In low visibility, some circuits must be back within one second.","מרכז החשמל מזין את וסתי הזרם (CCR), וכל וסת מזין מעגל פנסים אחד. בראות נמוכה חלק מהמעגלים חייבים לחזור בתוך שנייה."],["Back to the simulators","חזרה לסימולטורים"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>

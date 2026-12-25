@@ -54,6 +54,14 @@ export interface StorageItem {
 /** First-party items: set by this site's own code or by Auth.js. */
 export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
   {
+    name: "agl-lang",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "זוכרת אם בחרתם עברית או אנגלית בסימולטורים של תאורת המסלול שפועלים באתר.",
+    duration: "עד מחיקת נתוני האתר בדפדפן, או עד ביטול ההסכמה",
+  },
+  {
     name: "authjs.session-token",
     kind: "cookie",
     category: "necessary",

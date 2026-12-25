@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- Generated from elad-haviv/agl-edu by apps/web/scripts/sync-agl-simulators.mjs. Do not edit. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>איתור נתק במעגל תאורה | Electricademy</title>
+<link rel="stylesheet" href="fonts/fonts.css?v=05b8c66a54">
+<link rel="stylesheet" href="agl.css?v=2bbba4c008">
+<link rel="stylesheet" href="host.css?v=d00bd6ef80">
+<script src="host.js?v=3c75560aac"></script>
+</head>
+<body>
+<main class="sim-page" id="main">
+      <div class="sim-top">
+        <a class="sim-back" href="/simulators">Back to the simulators</a>
+        <h1>Find the open circuit</h1>
+        <div class="seg lang" id="lang-seg" role="group" aria-label="Language / שפה">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="he" lang="he" dir="rtl" aria-pressed="true">עברית</button>
+        </div>
+      </div>
+      <p class="sim-intro">The circuit is one loop: it leaves the constant current regulator (CCR), passes through every light base and returns to it.</p>
+      <div class="callout danger"><span class="sign"><span class="mand">SAFETY</span></span><div><p><strong>In the field, prove it dead.</strong> After you isolate and lock out, always test for absence of voltage with a detector rated for the circuit's voltage, and check the detector itself before and after. Only then touch a conductor. This simulator leaves that step out.</p></div></div>
+      <article class="lesson">
+        <h3 aria-level="2">Find the open circuit</h3>
+        <p class="lede-small">The CCR on a runway edge circuit trips on open circuit and every light is out: the loop is broken somewhere. Make it safe, bond one end of the loop to earth with an earthing jumper, then work along the circuit with the tester on its continuity range until you find the break.</p>
+        <details class="more">
+          <summary>How to play</summary>
+          <div class="prose">
+            <ol>
+              <li>In the vault, switch off and lock out the CCR and pull the series cutout plug. Set the tester to Ω and measure from field OUT to field RET: OL confirms the loop is open.</li>
+              <li>Drag an earthing jumper from the tray onto field OUT. That end of the loop is now bonded to earth, and the jumper stays there when you walk away.</li>
+              <li>At a base, open it, unplug a connector and measure from the cable side to the can earth. A low reading means the conductor is unbroken all the way back to the jumper; OL means the break is between here and the vault.</li>
+              <li>Plug the connector back in before you move on, or the next reading will stop at that split. Keep halving the circuit until you know which cable, connector or transformer is open. To test a transformer directly, unplug both sides and measure across its two leads.</li>
+              <li>Repair it, plug everything back in, take off every jumper and prove the loop from OUT to RET.</li>
+            </ol>
+            <p>Difficulty: on Easy a broken part inside a base can be seen when you open it. On Medium about half cannot: a burnt-open contact only shows when the connector is unplugged, and a burnt-open winding only shows on the meter. Hard has two or three breaks: from one jumper you can only see as far as the first one, so move the jumper or use a second one from the RET side.</p>
+          </div>
+        </details>
+        <div id="fo" class="fg-game" data-mode="open">
+          <div class="controls">
+            <span class="ctl-label">Circuit size
+              <span class="seg fg-level">
+                <button type="button" data-level="easy" aria-pressed="false">12 bases</button>
+                <button type="button" data-level="normal" aria-pressed="true">24 bases</button>
+                <button type="button" data-level="hard" aria-pressed="false">40 bases</button>
+              </span>
+            </span>
+            <span class="ctl-label">Difficulty
+              <span class="seg fg-diff">
+                <button type="button" data-diff="easy" aria-pressed="false">Easy</button>
+                <button type="button" data-diff="medium" aria-pressed="true">Medium</button>
+                <button type="button" data-diff="hard" aria-pressed="false">Hard</button>
+              </span>
+            </span>
+            <button type="button" class="btn fg-new">New fault</button>
+          </div>
+          <div class="readouts fg-stats"></div>
+          <p class="scroll-hint">Swipe the diagram sideways to see all of it.</p>
+          <div class="feedback fg-msg info" aria-live="polite"></div>
+          <div class="sld-wrap fg-map"></div>
+          <div class="panel"><h4 aria-level="3">Event log</h4><ol class="fg-log"></ol></div>
+        </div>
+      </article>
+</main>
+<script src="js/data.js?v=ac7d5381a8"></script>
+<script src="js/he.js?v=59e36d91fb"></script>
+<script src="js/he-static.js?v=466be25711"></script>
+<script src="js/i18n.js?v=c23f205708"></script>
+<script src="js/faultgame.js?v=ffa462ac88"></script>
+<script>AGL_HOST.start({"slug":"agl-find-open","init":["FaultGame"],"text":[["Find the open circuit","איתור נתק במעגל תאורה"],["The circuit is one loop: it leaves the constant current regulator (CCR), passes through every light base and returns to it.","המעגל הוא לולאה אחת: היא יוצאת מווסת הזרם הקבוע (CCR), עוברת בכל בסיסי הפנסים וחוזרת אליו."],["Back to the simulators","חזרה לסימולטורים"],["\u003cstrong>In the field, prove it dead.\u003c/strong> After you isolate and lock out, always test for absence of voltage with a detector rated for the circuit's voltage, and check the detector itself before and after. Only then touch a conductor. This simulator leaves that step out.","\u003cstrong>בשטח בודקים היעדר מתח.\u003c/strong> אחרי ניתוק ונעילה, תמיד בודקים היעדר מתח בגלאי שמתאים למתח המעגל, ובודקים את הגלאי עצמו לפני המדידה ואחריה. רק אז נוגעים במוליך. הסימולטור מדלג על השלב הזה."],["SAFETY","בטיחות"]],"levels":{"easy":"הרמה הקלה","medium":"הרמה הבינונית","hard":"הרמה הקשה"}});</script>
+</body>
+</html>
