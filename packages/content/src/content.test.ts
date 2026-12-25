@@ -10,6 +10,7 @@ import {
   getTrack,
   hasLesson,
   legislationHasQuote,
+  lessonNeighbours,
   extractInterpretationQuotes,
   interpretationHasQuote,
   isLessonPublic,
@@ -18,6 +19,7 @@ import {
   listArticles,
   requiredFeature,
   TRACKS,
+  type Track,
 } from "./index";
 import { SPECIALIST_TRACKS } from "./specialistTracks";
 
@@ -29,6 +31,34 @@ describe("catalog", () => {
   it("uses url-safe slugs", () => {
     for (const p of allLessonPaths()) expect(p).toMatch(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/);
     expect(TRACKS.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the way from one lesson to the next", () => {
+  const written = getTrack("airfield-lighting-maintenance")!;
+  const [first, second] = written.modules;
+  it("goes on to the next module after the last lesson of a module, and back", () => {
+    const last = first!.lessons.at(-1)!;
+    const on = lessonNeighbours(written, first!.slug, last.slug, true);
+    expect([on.next?.module.slug, on.next?.lesson.slug]).toEqual([second!.slug, second!.lessons[0]!.slug]);
+    const back = lessonNeighbours(written, second!.slug, second!.lessons[0]!.slug, true);
+    expect([back.previous?.module.slug, back.previous?.lesson.slug]).toEqual([first!.slug, last.slug]);
+  });
+  it("ends with the track", () => {
+    const m = written.modules.at(-1)!;
+    const end = lessonNeighbours(written, m.slug, m.lessons.at(-1)!.slug, true);
+    expect(end.next).toBeUndefined();
+    expect(end.moreToCome).toBe(false);
+    expect(lessonNeighbours(written, first!.slug, first!.lessons[0]!.slug, true).previous).toBeUndefined();
+  });
+  it("passes over lessons that are held back or not written", () => {
+    const [a, b, c] = first!.lessons;
+    const track: Track = { ...written, public: true, modules: [{ ...first!, lessons: [a!, { ...b!, public: false }, { ...b!, slug: "not-written" }, c!] }] };
+    expect(lessonNeighbours(track, first!.slug, a!.slug).next?.lesson.slug).toBe(c!.slug);
+    expect(lessonNeighbours(track, first!.slug, c!.slug).previous?.lesson.slug).toBe(a!.slug);
+    expect(lessonNeighbours(track, first!.slug, a!.slug, true).next?.lesson.slug).toBe(b!.slug);
+    const unfinished: Track = { ...track, modules: [{ ...first!, lessons: [a!, { ...b!, slug: "not-written" }] }] };
+    expect(lessonNeighbours(unfinished, first!.slug, a!.slug)).toMatchObject({ next: undefined, moreToCome: true });
   });
 });
 

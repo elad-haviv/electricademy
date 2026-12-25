@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { getModule, getTrack, isLessonPublic, type Track } from "./catalog";
+import { getModule, getTrack, isLessonPublic, type LessonRef, type Module, type Track } from "./catalog";
 import type { Publishable } from "./visibility";
 
 /** Locates the /content directory: CONTENT_DIR, or the nearest ancestor containing it. */
@@ -66,6 +66,26 @@ export function countReadyLessons(track: Track, withHeldBack = false): number {
     (n, m) => n + m.lessons.filter((l) => (withHeldBack || isLessonPublic(track, m, l)) && hasLesson(track.slug, m.slug, l.slug)).length,
     0,
   );
+}
+
+export interface LessonPlace {
+  module: Module;
+  lesson: LessonRef;
+}
+
+/**
+ * The lessons before and after this one in the order of the track, across its modules. Lessons that are not written
+ * yet are passed over, and so are those held back from visitors, unless `withHeldBack`.
+ * `moreToCome`: nothing can be opened after this lesson, but the syllabus goes on.
+ */
+export function lessonNeighbours(track: Track, module: string, lesson: string, withHeldBack = false): { previous?: LessonPlace; next?: LessonPlace; moreToCome: boolean } {
+  const all = track.modules.flatMap((m) => m.lessons.map((l): LessonPlace => ({ module: m, lesson: l })));
+  const here = all.findIndex((p) => p.module.slug === module && p.lesson.slug === lesson);
+  if (here < 0) return { moreToCome: false };
+  const ready = (p: LessonPlace) => (withHeldBack || isLessonPublic(track, p.module, p.lesson)) && hasLesson(track.slug, p.module.slug, p.lesson.slug);
+  const after = all.slice(here + 1);
+  const next = after.find(ready);
+  return { previous: all.slice(0, here).reverse().find(ready), next, moreToCome: !next && after.length > 0 };
 }
 
 export type ArticleCategory = "power-systems" | "regulations" | "installations" | "innovation" | "news";
