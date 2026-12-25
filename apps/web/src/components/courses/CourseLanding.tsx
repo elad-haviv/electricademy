@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { CourseProgressConsent } from "@/components/courses/CourseProgressConsent";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { EditText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { PageBanner } from "@/components/PageBanner";
 import { Paywall } from "@/components/Paywall";
@@ -31,8 +32,8 @@ export async function CourseLanding({ course, examNote, children }: { course: Co
   return (
     <div className="space-y-8">
       <PageBanner
-        title={course.title}
-        subtitle={course.description}
+        title={<EditText kind="course" id={course.slug} field="title">{course.title}</EditText>}
+        subtitle={<EditText kind="course" id={course.slug} field="description">{course.description}</EditText>}
         image={course.image}
         eyebrow={
           <div className="flex gap-2">

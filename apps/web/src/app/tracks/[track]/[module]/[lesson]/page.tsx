@@ -9,6 +9,7 @@ import { buttonClass } from "@electricademy/ui";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx } from "@/components/Mdx";
 import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
+import { EditText } from "@/components/manage/EditText";
 import { PageTools } from "@/components/manage/PageTools";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
@@ -114,6 +115,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
         }
       : null;
 
+  const title = lesson?.frontmatter.title ?? ref.title;
   const content = (
     <>
       {inCourse ? null : isCourse ? (
@@ -141,11 +143,11 @@ export default async function LessonPage({ params, searchParams }: { params: Par
           <HiddenBadge item={{ public: false }} />
         </div>
       )}
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{lesson?.frontmatter.title ?? ref.title}</h1>
+      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{editor ? title : <EditText kind="lesson" id={path} field="title">{title}</EditText>}</h1>
       <PageTools kind="lesson" id={path} title={ref.title} editor={editor} />
       {lesson && (
         <p className="mt-2 text-slate-600 dark:text-slate-400">
-          {lesson.frontmatter.summary} · {lesson.frontmatter.minutes} דק׳{isCourse ? "" : " קריאה"}
+          {editor ? lesson.frontmatter.summary : <EditText kind="lesson" id={path} field="summary">{lesson.frontmatter.summary}</EditText>} · {lesson.frontmatter.minutes} דק׳{isCourse ? "" : " קריאה"}
         </p>
       )}
 

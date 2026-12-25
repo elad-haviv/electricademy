@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { CardLink, EditText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { TrackIcon } from "./EngineeringIcons";
 
@@ -40,8 +41,9 @@ export function TrackGrid({ tracks, title, intro }: { tracks: TrackCardData[]; t
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {tracks.map((t) => (
           <div key={t.slug} className="relative flex flex-col">
-          <Link
+          <CardLink
             href={`/tracks/${t.slug}`}
+            label={t.title}
             className="group flex flex-1 flex-col overflow-hidden rounded-2xl border-2 border-slate-200/90 bg-white shadow-xs transition-all duration-200 hover:border-slate-900 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
           >
             <div className="relative">
@@ -61,11 +63,11 @@ export function TrackGrid({ tracks, title, intro }: { tracks: TrackCardData[]; t
             </div>
             <div className="flex flex-1 flex-col p-6 pt-9">
               <p className="mb-1 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
-                {t.audience}
+                <EditText kind="track" id={t.slug} field="audience">{t.audience}</EditText>
                 <HiddenBadge item={t} />
               </p>
-              <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300">{t.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t.description}</p>
+              <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300"><EditText kind="track" id={t.slug} field="title">{t.title}</EditText></h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400"><EditText kind="track" id={t.slug} field="description">{t.description}</EditText></p>
               <ul className="mt-4 mb-5 space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
                 {t.topics.map((topic) => (
                   <li key={topic} className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -85,7 +87,7 @@ export function TrackGrid({ tracks, title, intro }: { tracks: TrackCardData[]; t
                 </span>
               </div>
             </div>
-          </Link>
+          </CardLink>
           <ItemTools kind="track" id={t.slug} title={t.title} className="absolute start-3 top-3 z-10" />
           </div>
         ))}

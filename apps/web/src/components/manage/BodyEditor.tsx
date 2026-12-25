@@ -16,6 +16,7 @@ import { clearBackup, readBackup, writeBackup, type Backup } from "./backup";
 import { cleanPaste } from "./cleanPaste";
 import { BlockKeys, blockName, CalloutNode, Chip, EditorContext, Locked, MediaNode, moveBlock } from "./editorNodes";
 import { ItemButton } from "./ItemButton";
+import { useKeyboard } from "./useKeyboard";
 import { MediaPicker, type MediaAttrs } from "./MediaPicker";
 import { NoteDialog } from "./NoteDialog";
 import { call, iconButtonClass, ManageButton, manageButtonClass, manageField, StatusLine, type Message } from "./ui";
@@ -382,26 +383,6 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
 }
 
 /* ───────────── Toolbar ───────────── */
-
-/** Height of a phone's on-screen keyboard, 0 when it is closed. What is fixed to the bottom would hide behind it. */
-function useKeyboard(): number {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const view = window.visualViewport;
-    if (!view) return;
-    const measure = () => {
-      const hidden = window.innerHeight - view.height - view.offsetTop;
-      setHeight(view.scale === 1 && hidden > 120 ? Math.round(hidden) : 0);
-    };
-    view.addEventListener("resize", measure);
-    view.addEventListener("scroll", measure);
-    return () => {
-      view.removeEventListener("resize", measure);
-      view.removeEventListener("scroll", measure);
-    };
-  }, []);
-  return height;
-}
 
 function Tool({ label, on, disabled, onClick, className, children }: { label: string; on?: boolean; disabled?: boolean; onClick: () => void; className?: string; children: ReactNode }) {
   return (

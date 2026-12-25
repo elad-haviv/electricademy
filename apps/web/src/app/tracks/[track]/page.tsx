@@ -10,6 +10,7 @@ import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
+import { CardLink, EditText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { getTrack } from "@/lib/edits/catalog";
@@ -178,15 +179,15 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
       </nav>
 
       <PageBanner
-        title={track.title}
-        subtitle={track.description}
+        title={<EditText kind="track" id={track.slug} field="title">{track.title}</EditText>}
+        subtitle={<EditText kind="track" id={track.slug} field="description">{track.description}</EditText>}
         image={track.image}
         eyebrow={
           <span className="flex items-center gap-2 text-sm text-brand-200">
-            {track.audience}
+            <EditText kind="track" id={track.slug} field="audience">{track.audience}</EditText>
             {course ? <Badge tone="pro">קורס בתשלום</Badge> : track.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
             <HiddenBadge item={track} />
-            <ItemTools kind="track" id={track.slug} title={track.title} label="עריכת המסלול" />
+            <ItemTools kind="track" id={track.slug} title={track.title} label="הגדרות המסלול" />
           </span>
         }
       >
@@ -410,7 +411,7 @@ function ModuleCard({
         <div className="min-w-0 flex-1">
           <h3 className="font-bold">
             {chapterOf && !isChapter ? "" : `${unit ? "יחידה" : isChapter ? "פרק" : "מודול"} ${m.label}: `}
-            {m.title} {m.heldBack && <HiddenBadge item={{ public: false }} />}
+            <EditText kind="module" id={`${track}/${m.slug}`} field="title">{m.title}</EditText> {m.heldBack && <HiddenBadge item={{ public: false }} />}
           </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {m.lessons.length === 1 ? "שיעור אחד" : `${m.lessons.length} שיעורים`}{m.minutes > 0 && ` · ${formatDuration(m.minutes)}`}
@@ -431,10 +432,10 @@ function ModuleCard({
       </summary>
 
       <div className="px-5 pb-5">
-        <ItemTools kind="module" id={`${track}/${m.slug}`} title={m.title} label={unit ? "עריכת היחידה" : "עריכת המודול"} className="mb-3" />
+        <ItemTools kind="module" id={`${track}/${m.slug}`} title={m.title} label={unit ? "הגדרות היחידה" : "הגדרות המודול"} className="mb-3" />
         <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
           {unit && <span className="font-semibold text-slate-700 dark:text-slate-300">התוצר לספר הפרויקט: </span>}
-          {m.description}
+          <EditText kind="module" id={`${track}/${m.slug}`} field="description">{m.description}</EditText>
         </p>
         {m.objectives && (
           <div className="mb-4 text-sm">
@@ -482,13 +483,14 @@ function ModuleCard({
 
 function LessonRow({ lesson: l, locked, tools }: { lesson: LessonView; locked: boolean; tools: ReactNode }) {
   const clickable = l.state !== "soon";
+  const id = l.href.slice("/tracks/".length);
   const isNext = l.state === "next" && !locked;
   const body = (
     <>
       <span className="min-w-0 flex-1">
         <span className="me-2 text-xs font-semibold text-slate-500 tabular-nums dark:text-slate-400">{l.number}</span>
         <span className={cn("font-medium", l.state === "soon" && "text-slate-500 dark:text-slate-400", l.state === "done" && "text-slate-600 dark:text-slate-400")}>
-          {l.title}
+          <EditText kind="lesson" id={id} field="title">{l.title}</EditText>
         </span>
         {l.heldBack && (
           <span className="ms-2 inline-block">
@@ -500,7 +502,7 @@ function LessonRow({ lesson: l, locked, tools }: { lesson: LessonView; locked: b
           <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-spark-400 px-2 py-0.5 text-[11px] font-bold text-slate-900">הבא בתור</span>
         )}
         {l.state === "soon" && l.summary && (
-          <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-400">{l.summary}</span>
+          <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-400"><EditText kind="lesson" id={id} field="summary">{l.summary}</EditText></span>
         )}
       </span>
       {l.state === "soon" ? (
@@ -532,9 +534,9 @@ function LessonRow({ lesson: l, locked, tools }: { lesson: LessonView; locked: b
     <li className="relative flex items-center gap-3">
       <StatusNode state={l.state} locked={locked} />
       {clickable ? (
-        <Link href={l.href} className={rowClass}>
+        <CardLink href={l.href} label={l.title} className={rowClass}>
           {body}
-        </Link>
+        </CardLink>
       ) : (
         <div className={rowClass}>{body}</div>
       )}

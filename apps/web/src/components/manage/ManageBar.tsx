@@ -9,6 +9,7 @@ import { signOutAction } from "@/lib/actions";
 import { setEditing, setViewMode } from "@/lib/edits/actions";
 import { VIEW_MODES, type ViewMode } from "@/lib/manageMode";
 import { NoteDialog } from "./NoteDialog";
+import { TextBar, useUnsavedWarning } from "./TextBar";
 import { ManageButton, manageButtonClass } from "./ui";
 
 const row = "flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start font-semibold hover:bg-violet-50 dark:hover:bg-violet-950";
@@ -102,6 +103,8 @@ export function ManageBar({ editing, view }: { editing: boolean; view: ViewMode 
   const router = useRouter();
   const inEditor = useSearchParams().get("edit") === "1";
   const [busy, start] = useTransition();
+  // also where there is no bar for them, as in the visual editor
+  useUnsavedWarning();
   const bar =
     "fixed inset-x-0 bottom-0 z-[35] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-violet-300 bg-white px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm font-bold shadow-lg md:inset-x-auto md:bottom-4 md:start-1/2 md:translate-x-1/2 md:rounded-full md:border md:py-1.5 md:ps-5 md:pe-2 dark:border-violet-700 dark:bg-slate-900";
   if (view) {
@@ -114,8 +117,9 @@ export function ManageBar({ editing, view }: { editing: boolean; view: ViewMode 
       </div>
     );
   }
-  if (!editing || inEditor || pathname.startsWith("/admin")) return null;
-  return (
+  // the visual editor has a bar of its own
+  if (inEditor) return null;
+  const idle = !editing || pathname.startsWith("/admin") ? null : (
     <div role="region" aria-label="מצב עריכה" data-edit-bar className={bar}>
       <span className="text-violet-800 dark:text-violet-200">מצב עריכה</span>
       <ManageButton look="quiet" className="px-2!" disabled={busy} onClick={() => start(() => setViewMode("anonymous"))}>
@@ -135,4 +139,5 @@ export function ManageBar({ editing, view }: { editing: boolean; view: ViewMode 
       </ManageButton>
     </div>
   );
+  return <TextBar pathname={pathname} idle={idle} />;
 }

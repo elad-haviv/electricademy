@@ -1,5 +1,5 @@
 import { SectionHeading } from "@electricademy/ui";
-import { ItemButton } from "@/components/manage/ItemButton";
+import { EditText } from "@/components/manage/EditText";
 import { adminMetadata, managersOnly } from "@/lib/adminPage";
 import { siteTexts } from "@/lib/edits/catalog";
 import { SITE_TEXTS, type SiteTextKey } from "@/lib/siteTexts";
@@ -9,7 +9,7 @@ export const generateMetadata = adminMetadata("טקסטים ופרטי האתר"
 
 const GROUPS = {
   owner: { title: "פרטי בעל האתר", intro: "מופיעים במדיניות הפרטיות, בעמוד העוגיות ובהצהרת הנגישות. פרט שלא מולא מוצג שם בסוגריים." },
-  home: { title: "טקסטים של דף הבית ועמודי הרשימות", intro: "אפשר לערוך אותם גם במקום, במצב עריכה." },
+  home: { title: "טקסטים של דף הבית ועמודי הרשימות", intro: "אפשר להקליד ישר על הטקסט, כאן או בעמוד עצמו במצב עריכה." },
 };
 
 export default async function SitePage() {
@@ -28,12 +28,13 @@ export default async function SitePage() {
             {(Object.keys(SITE_TEXTS) as SiteTextKey[])
               .filter((k) => SITE_TEXTS[k].group === group)
               .map((k) => (
-                <div key={k} className="relative p-3 pe-18">
+                <div key={k} className="p-3">
                     <dt className="text-sm text-slate-600 dark:text-slate-400">{SITE_TEXTS[k].label}</dt>
-                    <dd className="font-semibold">{texts[k]}</dd>
-                  <dd className="absolute end-3 top-1/2 -translate-y-1/2">
-                    <ItemButton kind="site" id={k} title={SITE_TEXTS[k].label} />
-                  </dd>
+                    <dd className="font-semibold">
+                      <EditText kind="site" id={k} field="text" always>
+                        {texts[k]}
+                      </EditText>
+                    </dd>
                 </div>
               ))}
           </dl>

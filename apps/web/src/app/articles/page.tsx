@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
 import { listArticles } from "@/lib/edits/catalog";
-import { ItemTools, SiteText } from "@/components/manage/ItemTools";
+import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
+import { ItemTools } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { NewArticle } from "@/components/manage/NewArticle";
 import { CategoryChips } from "@/components/categories/CategoryChips";
@@ -28,7 +29,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
     <>
       <SectionHeading
         level={1}
-        title="מאמרים וחדשות"
+        title={<SiteText k="articles.title" />}
         subtitle={<SiteText k="articles.intro" />}
         action={
           <a href="/articles/rss.xml" className="text-sm text-brand-700 dark:text-brand-300">
@@ -54,7 +55,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
       <div className="grid items-start gap-4 md:grid-cols-2">
         {articles.map((a) => (
           <div key={a.slug} className="relative h-full">
-          <Link href={`/articles/${a.slug}`}>
+          <CardLink href={`/articles/${a.slug}`} label={a.title}>
             <Card className="h-full overflow-hidden transition hover:ring-brand-400">
               {a.image && (
                 <div className="relative -mx-5 -mt-5 mb-4 aspect-[3/2] bg-[#0d1a4a]">
@@ -66,10 +67,10 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
                 {formatDate(a.date)}
                 <HiddenBadge item={a} />
               </div>
-              <h2 className="mt-2 text-lg font-bold">{a.title}</h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{a.summary}</p>
+              <h2 className="mt-2 text-lg font-bold"><EditText kind="article" id={a.slug} field="title">{a.title}</EditText></h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400"><EditText kind="article" id={a.slug} field="summary">{a.summary}</EditText></p>
             </Card>
-          </Link>
+          </CardLink>
           <ItemTools kind="article" id={a.slug} title={a.title} className="absolute end-3 top-3 z-10" />
           </div>
         ))}

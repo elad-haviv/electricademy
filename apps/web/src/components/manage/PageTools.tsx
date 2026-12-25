@@ -17,7 +17,7 @@ export async function PageTools({ kind, id, title, editor }: { kind: "lesson" | 
         <FileText className="size-4" aria-hidden />
         {draft ? "המשך עריכת הטיוטה" : "עריכת התוכן"}
       </Link>
-      <ItemButton kind={kind} id={id} title={title} label="שם, תקציר ופרסום" />
+      <ItemButton kind={kind} id={id} title={title} label="פרסום והגדרות" />
       {draft && <p className="w-full text-sm font-semibold text-violet-800 dark:text-violet-200">יש טיוטה שעוד לא באתר. כאן רואים את הנוסח שבאתר.</p>}
     </div>
   );
