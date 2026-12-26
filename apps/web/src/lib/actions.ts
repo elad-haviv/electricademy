@@ -11,8 +11,7 @@ import { getDb, lessonProgress, users, waitlist } from "@electricademy/db";
 import { signIn, signOut } from "@/auth";
 import { getSessionUser, getViewMode } from "./session";
 import { canViewLesson } from "./visibility";
-
-const LESSON_XP = 10;
+import { LESSON_XP } from "./xp";
 
 export async function toggleLessonComplete(lessonPath: string, completed: boolean) {
   const user = await getSessionUser();

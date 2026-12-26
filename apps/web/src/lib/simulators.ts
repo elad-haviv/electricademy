@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { can, type Access } from "@electricademy/auth";
-import { getDb, simSessions, simulators } from "@electricademy/db";
+import { getDb, simulators } from "@electricademy/db";
 import { withSimEdits } from "./edits/catalog";
 import { canView, visibleTo } from "./visibility";
 
@@ -43,14 +43,4 @@ export function simulatorOrigin(sim: Pick<SimulatorRow, "url">): string | null {
 
 export function canUseSimulator(sim: Pick<SimulatorRow, "tier">, access: Access): boolean {
   return sim.tier === "free" || can(access, "simulators.pro");
-}
-
-/** A user's simulator events, latest first (dashboard). */
-export function listSimEvents(userId: string, limit = 500) {
-  return getDb()
-    .select({ slug: simSessions.simulatorSlug, event: simSessions.event, payload: simSessions.payload, at: simSessions.createdAt })
-    .from(simSessions)
-    .where(eq(simSessions.userId, userId))
-    .orderBy(desc(simSessions.createdAt))
-    .limit(limit);
 }
