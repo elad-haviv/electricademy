@@ -31,7 +31,37 @@ function writeAll(all: Record<string, Backup>) {
   }
 }
 
-export const readBackup = (id: string): Backup | null => readAll()[id] ?? null;
+/** The document as it matters to the reader: the editor itself adds empty lines at the end. */
+export function sameText(a: JSONContent, b: JSONContent): boolean {
+  const text = (doc: JSONContent) => {
+    const content = [...(doc.content ?? [])];
+    while (content.at(-1)?.type === "paragraph" && !content.at(-1)!.content?.length) content.pop();
+    return JSON.stringify(content);
+  };
+  return text(a) === text(b);
+}
+
+/**
+ * What waits in this browser for a page that opens now. Changes made on the version that is still saved go on from where
+ * they stopped (`current`). Those of another version are put aside under a name of their own (`older`), so that new typing
+ * does not take their place, and wait there until the owner chooses.
+ */
+export function openBackups(id: string, revision: number, base: string): { current: Backup | null; older: OldBackup | null } {
+  const all = readAll();
+  let current = all[id] ?? null;
+  if (current && (current.revision !== revision || current.base !== base)) {
+    all[`${id}~${current.at}`] = current;
+    delete all[id];
+    writeAll(all);
+    current = null;
+  }
+  const older = Object.entries(all)
+    .filter(([key]) => key.startsWith(`${id}~`))
+    .map(([key, backup]) => ({ ...backup, key }))
+    .sort((a, b) => b.at - a.at);
+  return { current, older: older[0] ?? null };
+}
+export type OldBackup = Backup & { key: string };
 export const writeBackup = (id: string, backup: Omit<Backup, "at">) => writeAll({ ...readAll(), [id]: { ...backup, at: Date.now() } });
 export function clearBackup(id: string) {
   const all = readAll();

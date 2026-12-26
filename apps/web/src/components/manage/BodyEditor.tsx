@@ -15,7 +15,7 @@ import type { QuoteAttrs } from "@/lib/edits/law";
 import type { DocNode } from "@/lib/edits/mdx";
 import type { Opened } from "@/lib/edits/open";
 import { tableOptions, type TableOption } from "@/lib/edits/table";
-import { clearBackup, readBackup, writeBackup, type Backup } from "./backup";
+import { clearBackup, openBackups, sameText, writeBackup, type OldBackup } from "./backup";
 import { cleanPaste } from "./cleanPaste";
 import { EditorContext } from "./editorContext";
 import { BlockKeys, blockName, CalloutNode, Chip, Locked, MediaNode, moveBlock } from "./editorNodes";
@@ -108,6 +108,8 @@ function compare(old: JSONContent, after: JSONContent, names: Record<string, str
   return { gone: without(a, b), added: without(b, a), blocks: [...count].map(([name, n]) => (n === 1 ? name : `${name} (${n})`)) };
 }
 
+const noteClass = "flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-700";
+const when = (ms: number) => new Date(ms).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" });
 const time = (ms: number) => new Date(ms).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 
 export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBase, rendered, names, open, laws, revision: firstRevision, isDraft }: BodyEditorProps) {
@@ -117,11 +119,15 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   const base = useRef(firstBase);
   /** The text on the site, to tell which numbers a save would change. */
   const saved = useRef<JSONContent | null>(null);
-  const [dirty, setDirty] = useState(false);
+  const [waiting] = useState(() => openBackups(backupId, firstRevision, firstBase));
+  /** Unsaved changes of this very version: the page opens with them, and the owner just goes on typing. */
+  const [resumed, setResumed] = useState(waiting.current);
+  /** Unsaved changes of a version that was replaced since. They wait beside the text. */
+  const [older, setOlder] = useState<OldBackup | null>(waiting.older);
+  const [dirty, setDirty] = useState(waiting.current !== null);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState(isDraft);
   const [message, setMessage] = useState<Message | null>(null);
-  const [found, setFound] = useState<Backup | null>(() => readBackup(backupId));
   const [asking, setAsking] = useState<{ leaveTo: string } | Changes | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [media, setMedia] = useState<{ pos: number; attrs: MediaAttrs } | { files?: File[] } | null>(null);
@@ -132,13 +138,15 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   const saveDraft = useRef(() => {});
   const openMath = useRef<(pos: number | null) => void>(() => {});
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The text as it was opened or last saved. */
+  const clean = useRef<JSONContent | null>(null);
   /** Writes what is still waiting for a pause in the typing. */
   const flush = useRef<(() => void) | null>(null);
 
   const keys = useMemo(() => BlockKeys.configure({ onSave: () => saveDraft.current(), onMath: (pos) => openMath.current(pos) }), []);
   const editor = useEditor({
     extensions: [...EXTENSIONS, keys],
-    content: doc as JSONContent,
+    content: waiting.current?.doc ?? (doc as JSONContent),
     immediatelyRender: true,
     editorProps: {
       attributes: {
@@ -172,9 +180,16 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
       if (docChanged) mathPlace.current = { at: p.at === null ? null : mapping.map(p.at), from: mapping.map(p.from), to: mapping.map(p.to) };
     },
     onUpdate: ({ editor: e }) => {
+      clearTimeout(timer.current);
+      // a click alone can add an empty line at the end, and that is no change of the owner's
+      if (clean.current && sameText(clean.current, e.getJSON())) {
+        flush.current = null;
+        clearBackup(backupId);
+        setDirty(false);
+        return;
+      }
       setDirty(true);
       setMessage(null);
-      clearTimeout(timer.current);
       flush.current = () => {
         clearTimeout(timer.current);
         flush.current = null;
@@ -185,8 +200,16 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   });
 
   useEffect(() => {
-    saved.current ??= editor.getJSON();
-  }, [editor]);
+    // an editor that React already replaced has no schema
+    if (saved.current || !editor.schema) return;
+    // as the editor writes it, with every attribute
+    saved.current = clean.current = editor.schema.nodeFromJSON(doc).toJSON() as JSONContent;
+    if (!sameText(clean.current, editor.getJSON())) return;
+    clearBackup(backupId);
+    // what was kept is what is saved: nothing to tell
+    setResumed(null);
+    setDirty(false);
+  }, [editor, doc, backupId]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -194,8 +217,6 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   useEffect(() => () => flush.current?.(), []);
-  // what was found waits for an answer: typing now would take its place
-  useEffect(() => editor.setEditable(!found, false), [editor, found]);
   // a link of the site does not unload the page, so the browser does not ask
   useEffect(() => {
     if (!dirty) return;
@@ -212,7 +233,7 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   }, [dirty, editor]);
 
   async function save(mode: "publish" | "draft", sure = false) {
-    if (busy || found) return;
+    if (busy) return;
     // plain objects: ProseMirror's attributes have no prototype, and those do not pass to a server action
     const now = JSON.parse(JSON.stringify(editor.getJSON())) as JSONContent;
     if (mode === "publish" && !sure && saved.current) {
@@ -256,6 +277,8 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
     flush.current = null;
     if (more) writeBackup(backupId, { doc: editor.getJSON(), base: base.current, revision: r.revision });
     else clearBackup(backupId);
+    clean.current = now;
+    setResumed(null);
     setDirty(more);
     setDraft(mode === "draft");
     if (mode === "publish") saved.current = now;
@@ -286,7 +309,7 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   useEffect(() => {
     saveDraft.current = () => void save("draft");
     openMath.current = (at) => {
-      if (found || math) return;
+      if (math) return;
       const { state, view } = editor;
       const node = at === null ? null : state.doc.nodeAt(at);
       const { selection } = state;
@@ -333,27 +356,45 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   return (
     <EditorContext.Provider value={context}>
       <div className="space-y-4">
-        {found && (
-          <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-700">
-            נמצאו במכשיר הזה שינויים שלא נשמרו, מ-{new Date(found.at).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })}.
-            {found.revision !== firstRevision && " מאז נשמר נוסח אחר של העמוד, והמשך עריכה יחליף אותו."}
+        {resumed && (
+          <div role="status" className={noteClass}>
+            ממשיכים מהשינויים שעוד לא נשמרו, מ-{when(resumed.at)}.
             <ManageButton
+              look="quiet"
               onClick={() => {
-                base.current = found.base;
-                editor.commands.setContent(found.doc, { emitUpdate: true });
-                setFound(null);
+                editor.chain().setContent(doc as JSONContent, { emitUpdate: true }).focus().run();
+                setResumed(null);
+                setMessage({ text: 'חזרת לנוסח השמור. "ביטול פעולה" מחזיר את השינויים.' });
               }}
             >
-              המשך עריכה
+              חזרה לנוסח השמור
+            </ManageButton>
+          </div>
+        )}
+        {older && (
+          <div role="status" className={noteClass}>
+            במכשיר הזה יש גם שינויים מ-{when(older.at)} שלא נשמרו, ומאז העמוד השתנה. אפשר פשוט להמשיך לכתוב, והם יחכו כאן.
+            <ManageButton
+              onClick={() => {
+                base.current = older.base;
+                editor.chain().setContent(older.doc, { emitUpdate: true }).focus().run();
+                // under the usual name before the other one goes
+                flush.current?.();
+                clearBackup(older.key);
+                setOlder(null);
+                setMessage({ text: 'השינויים הישנים במקום הטקסט. "ביטול פעולה" מחזיר אותו.' });
+              }}
+            >
+              מעבר לשינויים האלה
             </ManageButton>
             <ManageButton
               look="quiet"
               onClick={() => {
-                clearBackup(backupId);
-                setFound(null);
+                clearBackup(older.key);
+                setOlder(null);
               }}
             >
-              מחיקת השינויים
+              מחיקתם
             </ManageButton>
           </div>
         )}
@@ -418,10 +459,10 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
               <ManageButton look="quiet" className="px-2!" onClick={() => (dirty ? setAsking({ leaveTo: href }) : leave(href))}>
                 {dirty ? "יציאה" : "סיום"}
               </ManageButton>
-              <ManageButton className="px-3!" disabled={busy || !dirty || !!found} onClick={() => save("draft")}>
+              <ManageButton className="px-3!" disabled={busy || !dirty} onClick={() => save("draft")}>
                 שמירה כטיוטה
               </ManageButton>
-              <ManageButton look="solid" className="px-3!" disabled={busy || (!dirty && !draft) || !!found} onClick={() => save("publish")}>
+              <ManageButton look="solid" className="px-3!" disabled={busy || (!dirty && !draft)} onClick={() => save("publish")}>
                 שמירה באתר
               </ManageButton>
             </>
