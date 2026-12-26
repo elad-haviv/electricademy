@@ -2,11 +2,13 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft, ExternalLink } from "lucide-react";
 import { cn } from "@electricademy/ui";
 import { FlowEngineMark, FlowEngineWidget } from "@/components/home/FlowEngineWidget";
 import { SiteText } from "@/components/manage/EditText";
+import { siteText } from "@/lib/edits/catalog";
 import type { SiteTextKey } from "@/lib/siteTexts";
+import { seesHidden } from "@/lib/visibility";
 
 // Reads the owner's text changes on every request.
 export const dynamic = "force-dynamic";
@@ -69,7 +71,8 @@ const FEATURES: Feature[] = [
 
 const SHOT = "overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 shadow-xl";
 
-export default function FlowEnginePage() {
+export default async function FlowEnginePage() {
+  const [appUrl, manages] = await Promise.all([siteText("flow-engine.app-url"), seesHidden()]);
   return (
     <div className="space-y-16 lg:space-y-24">
       <header className="on-dark overflow-hidden rounded-3xl bg-[#0d1a4a] px-5 pt-8 text-white sm:px-10 sm:pt-12">
@@ -90,10 +93,23 @@ export default function FlowEnginePage() {
         <p className="mt-4 max-w-2xl text-lg text-brand-100">
           <SiteText k="flow-engine.intro" />
         </p>
-        <a href="#demo" className="mt-6 inline-flex items-center gap-1.5 rounded-2xl bg-white px-6 py-3 font-bold text-[#0d1a4a] transition-colors hover:bg-brand-100">
-          נסו את ההדגמה
-          <ChevronLeft className="size-4" aria-hidden />
-        </a>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a href={appUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3 font-bold text-[#0d1a4a] transition-colors hover:bg-brand-100">
+            <span>
+              פתיחת <bdi>Flow Engine</bdi>
+            </span>
+            <ExternalLink className="size-4" aria-label="נפתח בלשונית חדשה" />
+          </a>
+          <a href="#demo" className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-white/30 px-6 py-3 font-bold transition-colors hover:bg-white/10">
+            נסו את ההדגמה
+            <ChevronLeft className="size-4" aria-hidden />
+          </a>
+        </div>
+        {manages && (
+          <p className="mt-3 text-sm text-brand-100">
+            הכפתור פותח את <SiteText k="flow-engine.app-url" />
+          </p>
+        )}
         <div className="relative mt-8 aspect-[4/3] overflow-hidden rounded-t-2xl border border-b-0 border-slate-600 bg-slate-950 shadow-2xl sm:mt-10 sm:aspect-[16/10]">
           <Image
             src="/images/flow-engine/simulation.webp"
@@ -143,7 +159,7 @@ export default function FlowEnginePage() {
           איך עובדים איתו
         </h2>
         <dl className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-3">
-          <Fact title="איפה הוא רץ">בדפדפן, כתוכנה ניידת ל־Windows, או כקובץ אחד שנפתח גם בלי אינטרנט.</Fact>
+          <Fact title="איפה הוא רץ">בדפדפן, כתוכנה ניידת ל־Windows, או כקובץ אחד שנפתח גם בלי אינטרנט. בדפדפן נרשמים, והכניסה נפתחת אחרי אישור.</Fact>
           <Fact title="איפה נשמרת העבודה">במחשב, בקובץ או בענן. בענן נשמרות 50 הגרסאות האחרונות, ואפשר לשתף בקישור ולעבוד בצוות.</Fact>
           <Fact title="איך מתחילים">שלושה פרויקטים לדוגמה וסיור מודרך: הזנה רדיאלית, גיבוי גנרטור ותאורת מסלול.</Fact>
         </dl>

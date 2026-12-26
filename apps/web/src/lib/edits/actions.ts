@@ -12,7 +12,7 @@ import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type
 import { canManage, getSignedInUser } from "../session";
 import { isWriter } from "../writers";
 import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
-import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
+import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, valueSchema, type EditKind } from "./keys";
 import { resolveField } from "./resolve";
 import { changeSection, DocError, fromDoc, mergeBody, type DocNode, type SectionChange } from "./mdx";
 import { listHistory, readEdit, readEdits, readRevision, writeEdit, type EditChange } from "./store";
@@ -63,7 +63,7 @@ export async function saveField(input: { key: string; value: unknown; revision: 
     if (!key || key.field === "body" || key.field === "public" || key.field === "created") return { ok: false, error: "אי אפשר לערוך את השדה הזה" };
     const base = await baseItem(key.kind, key.id);
     if (!base || base[key.field] === undefined) return { ok: false, error: "הפריט לא נמצא" };
-    const value = VALUE_SCHEMAS[key.field].parse(p.value);
+    const value = valueSchema({ kind: key.kind, id: key.id, field: key.field }).parse(p.value);
     if (key.field === "writer" && value && !(await isWriter(String(value)))) return { ok: false, error: "אין משתמש כזה שיכול להיות כותב" };
     return write(p.key, { action: p.mode, value, base: base[key.field] ?? null, draftDone: true }, p.revision, userId);
   });
