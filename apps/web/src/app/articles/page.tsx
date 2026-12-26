@@ -1,12 +1,12 @@
 import Image from "next/image";
 import type { Metadata } from "next";
-import { Rss } from "lucide-react";
 import { Badge, Card, cn, SectionHeading } from "@electricademy/ui";
 import { listArticles } from "@/lib/edits/catalog";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
 import { ManageLink } from "@/components/manage/ManageLink";
 import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
+import { RssButton } from "@/components/articles/RssButton";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { NewArticle } from "@/components/manage/NewArticle";
 import { CategoryChips } from "@/components/categories/CategoryChips";
@@ -18,7 +18,10 @@ import { seesHidden, visibleTo } from "@/lib/visibility";
 // Admins also see what is not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "מאמרים וחדשות" };
+export const metadata: Metadata = {
+  title: "מאמרים וחדשות",
+  alternates: { types: { "application/rss+xml": "/articles/rss.xml" } },
+};
 
 export default async function ArticlesPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const [admin, all, layout, search] = await Promise.all([seesHidden(), listArticles().then(visibleTo), getLayout("articles"), searchParams]);
@@ -42,16 +45,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         level={1}
         title={<SiteText k="articles.title" />}
         subtitle={<SiteText k="articles.intro" />}
-        action={
-          <a
-            href="/articles/rss.xml"
-            title="עדכוני RSS על מאמרים חדשים"
-            aria-label="עדכוני RSS על מאמרים חדשים"
-            className="-mx-2.5 grid size-11 place-items-center rounded-xl text-orange-600 transition hover:bg-orange-100 dark:text-orange-400 dark:hover:bg-orange-950"
-          >
-            <Rss className="size-6" aria-hidden />
-          </a>
-        }
+        action={<RssButton path="/articles/rss.xml" />}
       />
       {/* the owner's buttons at the left end of the categories' row, above it when there is no room */}
       <div className="flex flex-wrap-reverse items-start justify-between gap-x-4">

@@ -62,7 +62,7 @@ export function ContentTable({ rows }: { rows: ContentRow[] }) {
       <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
         <input type="search" aria-label="חיפוש בתוכן" placeholder="חיפוש בכל התוכן" value={query} onChange={(e) => change(() => setQuery(e.target.value))} className={manageField} />
         <select aria-label="סוג" value={kind} onChange={(e) => change(() => setKind(e.target.value as EditKind | "all"))} className={manageField}>
-          <option value="track">מסלולים</option>
+          <option value="track">מסלולי לימוד</option>
           <option value="lesson">שיעורים</option>
           <option value="article">מאמרים</option>
           <option value="course">קורסים</option>
