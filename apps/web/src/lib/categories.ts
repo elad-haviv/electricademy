@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { ARTICLE_CATEGORIES } from "@electricademy/content";
+import { DEFAULT_LEVELS } from "./levels";
 
 /**
  * The categories that tracks and articles are divided into. The defaults are here; once an admin saves a division
  * at /admin/categories, the saved one (table `category_layout`) replaces them. See docs/ARCHITECTURE.md, "Categories".
  */
 export type CategoryKind = "tracks" | "articles";
+/** The levels of difficulty of the tracks (lib/levels.ts) are a division like the others, stored beside them. */
+export type LayoutKind = CategoryKind | "levels";
 
 export interface Category {
   id: string;
@@ -70,7 +73,8 @@ const DEFAULT_TRACKS: CategoryLayout = {
   home: ["basics", "bagrut", "licensing"],
 };
 
-export const DEFAULT_LAYOUTS: Record<CategoryKind, CategoryLayout> = {
+export const DEFAULT_LAYOUTS: Record<LayoutKind, CategoryLayout> = {
+  levels: DEFAULT_LEVELS,
   tracks: DEFAULT_TRACKS,
   articles: { categories: Object.entries(ARTICLE_CATEGORIES).map(([id, name]) => ({ id, name, items: [] })), none: [], home: [] },
 };
@@ -81,7 +85,7 @@ export interface Placeable {
   category?: string;
 }
 
-const defaultCategory = (kind: CategoryKind, item: Placeable) =>
+const defaultCategory = (kind: LayoutKind, item: Placeable) =>
   item.category ?? DEFAULT_LAYOUTS[kind].categories.find((c) => c.items.includes(item.slug))?.id;
 
 /**
@@ -89,7 +93,7 @@ const defaultCategory = (kind: CategoryKind, item: Placeable) =>
  * An item that the layout doesn't know, one added to the site after the last save, goes to its default category
  * if that still exists. A slug in the layout that no longer exists is ignored.
  */
-export function groupByCategory<T extends Placeable>(kind: CategoryKind, layout: CategoryLayout, items: readonly T[]): CategoryGroup<T>[] {
+export function groupByCategory<T extends Placeable>(kind: LayoutKind, layout: CategoryLayout, items: readonly T[]): CategoryGroup<T>[] {
   const left = new Map(items.map((i) => [i.slug, i]));
   const take = (slugs: string[]) =>
     slugs.flatMap((s) => {

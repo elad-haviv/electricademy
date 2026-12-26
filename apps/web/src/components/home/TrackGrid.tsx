@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { CardLink, EditText } from "@/components/manage/EditText";
+import { TrackLevel } from "@/components/manage/TrackLevel";
 import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { TrackIcon } from "./EngineeringIcons";
@@ -12,7 +13,6 @@ export interface TrackCardData {
   slug: string;
   public?: boolean;
   title: string;
-  audience: string;
   description: string;
   image: string;
   tier: "free" | "pro";
@@ -62,7 +62,7 @@ export function TrackGrid({ tracks, title, intro }: { tracks: TrackCardData[]; t
             </div>
             <div className="flex flex-1 flex-col p-6 pt-9">
               <p className="mb-1 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
-                <EditText kind="track" id={t.slug} field="audience">{t.audience}</EditText>
+                <TrackLevel slug={t.slug} title={t.title} />
                 <HiddenBadge item={t} />
               </p>
               <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300"><EditText kind="track" id={t.slug} field="title">{t.title}</EditText></h3>

@@ -18,6 +18,10 @@ describe("the default categories", () => {
     expect(DEFAULT_LAYOUTS.tracks.categories.flatMap((c) => c.items).sort()).toEqual(TRACKS.map((t) => t.slug).sort());
   });
 
+  it("give every track one level (a new track must be added to lib/levels.ts)", () => {
+    expect(DEFAULT_LAYOUTS.levels.categories.flatMap((c) => c.items).sort()).toEqual(TRACKS.map((t) => t.slug).sort());
+  });
+
   it("hold every article", () => {
     for (const a of listArticles()) expect(Object.keys(ARTICLE_CATEGORIES)).toContain(a.category);
   });
