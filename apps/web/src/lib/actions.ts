@@ -13,8 +13,7 @@ import { CODE_MINUTES, emailLoginEnabled, normalizeEmail, sendLoginCode } from "
 import { LOGIN_CODE_COOKIE, readLoginCookie, type LoginCodeState } from "./loginCookie";
 import { getSessionUser, getViewMode } from "./session";
 import { canViewLesson } from "./visibility";
-
-const LESSON_XP = 10;
+import { LESSON_XP } from "./xp";
 
 export async function toggleLessonComplete(lessonPath: string, completed: boolean) {
   const user = await getSessionUser();

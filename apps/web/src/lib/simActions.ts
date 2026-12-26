@@ -6,9 +6,7 @@ import { signSimToken } from "@electricademy/auth/sim-token";
 import { getDb, simSessions, users } from "@electricademy/db";
 import { getCurrentAccess, getSessionUser, getWriter } from "./session";
 import { canUseSimulator, getSimulator } from "./simulators";
-
-/** XP for finishing a simulator module, awarded once per module. */
-const SIM_MODULE_XP = 20;
+import { SIM_MODULE_XP } from "./xp";
 
 const moduleId = z.string().trim().min(1).max(80);
 const eventSchema = z.discriminatedUnion("type", [
