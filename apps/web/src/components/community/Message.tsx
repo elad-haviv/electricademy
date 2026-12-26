@@ -40,7 +40,7 @@ interface OpeningParts {
 }
 
 /** One message of a discussion: who, when, the text, and everything that was done to it. `opening` = the one that opened it. */
-export function Message({ m, thread, reader, opening }: { m: MessageView; thread: ThreadView; reader: Reader | null; opening?: OpeningParts }) {
+export function Message({ m, thread, reader, opening, landed = false }: { m: MessageView; thread: ThreadView; reader: Reader | null; opening?: OpeningParts; /** The link led to this message. :target alone misses a link followed inside the site. */ landed?: boolean }) {
   const place = "scroll-mt-24 py-5 lg:px-8";
   if (m.state === "deleted" || !m.author) {
     const gone = (
@@ -176,6 +176,7 @@ export function Message({ m, thread, reader, opening }: { m: MessageView; thread
   return (
     <article
       id={`m-${m.id}`}
+      data-landed={landed || undefined}
       aria-label={label}
       data-box={good || hidden ? "" : undefined}
       className={cn(

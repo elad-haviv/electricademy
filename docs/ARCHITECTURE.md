@@ -80,7 +80,7 @@ Each track has one level of difficulty from an ordered list, the easiest first. 
 
 ### Profiles and writers
 
-One public profile per user, at `/u/<user id>`, edited at `/dashboard/profile`: the name they chose (`user.display_name`, the same one as in the community), a few words, a picture, their articles and their latest public messages. An account that has not chosen a name has no profile, and the Google name and picture are never shown on one. Pictures are cut to a small square in the browser and kept in `profile_picture`, served at `/avatars/<id>`. A manager can take the picture and the words off (`clearProfile`), with a reason and a notification.
+One public profile per user, at `/u/<user id>`, edited at `/dashboard/profile`: the name they chose (`user.display_name`, the same one as in the community), a few words, a picture, their articles, the discussions they opened and their latest replies, with the full lists at `?show=threads|replies|articles&page=`. The lists hold only what everyone sees, for managers too. An account that has not chosen a name has no profile, and the Google name and picture are never shown on one. Pictures are cut to a small square in the browser and kept in `profile_picture`, served at `/avatars/<id>`. A manager can take the picture and the words off (`clearProfile`), with a reason and a notification.
 
 An article's `writer` is a user id: set by itself when an article is created on the site, `writer:` in the frontmatter of one in the repository, and changed by a manager in the article's settings. Until the writer has chosen a name, the article is signed with its `author` text. Show it with `Byline`, never `author` directly.
 
