@@ -102,7 +102,7 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 
 ## Community
 
-`/community`, `/community/<id>`, `/community/new`, `/community/rules`, `/notifications`, and for managers `/admin/community`. Code: `lib/community/` and `components/community/`.
+`/community`, `/community/<id>`, `/community/new`, `/community/rules`, `/notifications`, and for managers `/admin/community`. Code: `lib/community/` and `components/community/`. The bell in the header opens the latest notifications in a panel (`Bell.tsx`, `/api/community/notices`); `/notifications` has all of them.
 
 - **Messages** are a small JSON document (`doc.ts`), written with Tiptap and shown as React elements, never as HTML. `cleanDoc` rebuilds it on the server on every save. `body` holds the same message as plain text, for search and excerpts; a message from before the editor has only that.
 - **The discussion page:** the opening message is a sheet with a navy head (`Opening` in `Message.tsx`); the replies stand on the page itself, without a sheet. Beside them, `findBeside` gives what is like the discussion and what is new in its topic.

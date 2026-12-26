@@ -149,7 +149,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 function AllTracks() {
   return (
     <Link href="/tracks" className={more}>
-      לכל המסלולים
+      לכל מסלולי הלימוד
       <ChevronLeft className="size-4" aria-hidden />
     </Link>
   );

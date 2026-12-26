@@ -93,6 +93,9 @@ const FLOWS = [
     await audit("community-report");
     await open(page, "/notifications");
     await audit("notifications");
+    await page.getByRole("banner").getByRole("button", { name: /^התראות/ }).click();
+    await page.getByRole("dialog", { name: "התראות" }).getByRole("listitem").or(page.getByText("אין התראות. כאן")).first().waitFor();
+    await audit("notifications-panel");
   }],
   // The final-project course, as a free user: units 0–1 are open, the rest shows the course's paywall.
   ["course", async (page, audit, mobile) => {

@@ -8,3 +8,7 @@ export function onComposerRequest(run: (r: ComposerRequest) => void) {
   window.addEventListener(NAME, listen);
   return () => window.removeEventListener(NAME, listen);
 }
+
+/** Something was read: the bell counts again. */
+export const BELL = "community:notices";
+export const refreshBell = () => void window.dispatchEvent(new Event(BELL));
