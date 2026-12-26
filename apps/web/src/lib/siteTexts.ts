@@ -1,7 +1,7 @@
 import { ACCESSIBILITY_CONTACT, PRIVACY_DETAILS, SITE_OWNER } from "./siteOwner";
 
 /**
- * Short texts of the site itself that the owner can change from the site: the home page and the legal details.
+ * Short texts of the site itself that the owner can change from the site: the home page, the page of Flow Engine and the legal details.
  * The key is stored with the change, so don't rename one. Browser-safe.
  */
 export const SITE_TEXTS = {
@@ -35,6 +35,19 @@ export const SITE_TEXTS = {
   "articles.intro": { group: "home", label: "עמוד המאמרים: תת־כותרת", text: "מערכות הספק, תקנות, מתקנים וחידושים בעולם החשמל." },
   "simulators.title": { group: "home", label: "עמוד הסימולטורים: כותרת", text: "סימולטורים ולומדות" },
   "simulators.intro": { group: "home", label: "עמוד הסימולטורים: תת־כותרת", text: "לומדים בידיים: מודלים בתלת־ממד, תרגילי נוהל ותרחישי תקלות." },
+  "flow-engine.title": { group: "flow-engine", label: "Flow Engine: כותרת", text: "משרטטים רשת חשמל, ומפעילים אותה" },
+  "flow-engine.intro": { group: "flow-engine", label: "Flow Engine: פתיח", text: "עורך תרשימים חד־קוויים וסימולטור רשת בכלי אחד, בעברית. לחשמלאים, להנדסאים ולמהנדסים, וגם למי שעוד לומד." },
+  "flow-engine.demo-title": { group: "flow-engine", label: "Flow Engine: כותרת ההדגמה", text: "נסו רשת קטנה כאן בעמוד" },
+  "flow-engine.demo-text": { group: "flow-engine", label: "Flow Engine: הסבר על ההדגמה", text: "זו גרסה מוקטנת של מצב הסימולציה. לוחצים על רכיב, רואים את הנתונים שלו ומפעילים אותו." },
+  "flow-engine.draw-title": { group: "flow-engine", label: "Flow Engine: כותרת השרטוט", text: "משרטטים מתוך ספרייה של 40 רכיבים" },
+  "flow-engine.draw-text": { group: "flow-engine", label: "Flow Engine: הסבר על השרטוט", text: "מרשת ההזנה והשנאי ועד המפסק והעומס, כולל גנרטורים, אל־פסק, מערכת סולארית ועמדות טעינה." },
+  "flow-engine.calc-title": { group: "flow-engine", label: "Flow Engine: כותרת החישובים", text: "החישובים נעשים על אותו תרשים" },
+  "flow-engine.calc-text": { group: "flow-engine", label: "Flow Engine: הסבר על החישובים", text: "משנים חתך של כבל או מפסק, והדוח מתעדכן לפי הרשת ששרטטתם." },
+  "flow-engine.docs-title": { group: "flow-engine", label: "Flow Engine: כותרת המסמכים", text: "מהתרשים יוצאים גם המסמכים" },
+  "flow-engine.docs-text": { group: "flow-engine", label: "Flow Engine: הסבר על המסמכים", text: "הנתונים כבר בשרטוט, ולכן לא מעתיקים אותם ביד. לפי סוג המסמך, מייצאים ל־Word, ל־Excel או ל־PDF." },
+  "flow-engine.agl-title": { group: "flow-engine", label: "Flow Engine: כותרת תאורת המסלול", text: "גם תאורת מסלול בשדות תעופה" },
+  "flow-engine.agl-text": { group: "flow-engine", label: "Flow Engine: הסבר על תאורת המסלול", text: "בונים את המעגל הטורי, מפעילים אותו ומתרגלים איתור תקלות." },
+  "flow-engine.note": { group: "flow-engine", label: "Flow Engine: הערת אחריות", text: "Flow Engine הוא כלי עזר לתכנון ולתרגול, ונמצא עדיין בשלב ניסיוני. את תוצאות החישובים צריך לבדוק באופן עצמאי, ופקודת מיתוג טעונה אישור של מהנדס המתקן." },
   "owner.legal-name": { group: "owner", label: "שם העסק או החברה", text: SITE_OWNER.legalName },
   "owner.company-id": { group: "owner", label: "מספר חברה או עוסק", text: SITE_OWNER.companyId },
   "owner.address": { group: "owner", label: "כתובת למשלוח דואר", text: SITE_OWNER.postalAddress },
@@ -48,7 +61,7 @@ export const SITE_TEXTS = {
   "owner.accessibility-name": { group: "owner", label: "רכז/ת הנגישות", text: ACCESSIBILITY_CONTACT.coordinatorName },
   "owner.accessibility-phone": { group: "owner", label: "טלפון לפניות נגישות", text: ACCESSIBILITY_CONTACT.phone },
   "owner.accessibility-email": { group: "owner", label: "מייל לפניות נגישות", text: ACCESSIBILITY_CONTACT.email },
-} as const satisfies Record<string, { group: "home" | "owner"; label: string; text: string }>;
+} as const satisfies Record<string, { group: "home" | "flow-engine" | "owner"; label: string; text: string }>;
 
 /** The pictures of the dark block at the top of the site's own pages. The key is stored with a change, so don't rename one. */
 export const SITE_IMAGES = {
