@@ -11,9 +11,10 @@ import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { CardLink, EditText } from "@/components/manage/EditText";
+import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
-import { getTrack } from "@/lib/edits/catalog";
+import { getTrack, hasOwnTier } from "@/lib/edits/catalog";
 import { canView, seesHidden } from "@/lib/visibility";
 import { findCourse } from "@/lib/courses/access";
 import { loadProgress } from "@/lib/courses/progressStore";
@@ -182,10 +183,11 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
         title={<EditText kind="track" id={track.slug} field="title">{track.title}</EditText>}
         subtitle={<EditText kind="track" id={track.slug} field="description">{track.description}</EditText>}
         image={track.image}
+        imageOf={{ kind: "track", id: track.slug }}
         eyebrow={
-          <span className="flex items-center gap-2 text-sm text-brand-200">
+          <span className="flex flex-wrap items-center gap-2 text-sm text-brand-200">
             <EditText kind="track" id={track.slug} field="audience">{track.audience}</EditText>
-            {course ? <Badge tone="pro">קורס בתשלום</Badge> : track.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
+            <Tags kind="track" id={track.slug} title={track.title} tier={track.tier} ownTier={hasOwnTier(track)} price={course ? "קורס בתשלום" : undefined} />
             <HiddenBadge item={track} />
             <ItemTools kind="track" id={track.slug} title={track.title} label="הגדרות המסלול" />
           </span>

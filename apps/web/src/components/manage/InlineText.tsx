@@ -7,7 +7,7 @@ import { focusText, inlineStore, savedRevision, typeText, type InlineField } fro
 const useBrowserLayoutEffect = typeof window === "undefined" ? () => {} : useLayoutEffect;
 
 /** A short text of the page that the owner types over where it stands. TextBar, at the bottom, saves it. */
-export function InlineText(field: InlineField) {
+export function InlineText({ autoFocus = false, ...field }: InlineField & { /** The cursor goes to its end as soon as it is there. */ autoFocus?: boolean }) {
   const { id, label, start, revision, hasDraft, state } = field;
   const conflict = state === "conflict";
   const ref = useRef<HTMLSpanElement>(null);
@@ -28,6 +28,15 @@ export function InlineText(field: InlineField) {
     if (document.activeElement === ref.current) focusText({ id, label, start, live, hasDraft, state, base, revision });
   }, [id, label, start, live, hasDraft, state, base, revision]);
   const onFocus = useRef(start);
+
+  useBrowserLayoutEffect(() => {
+    const el = ref.current;
+    if (!autoFocus || !el) return;
+    el.focus();
+    window.getSelection()?.selectAllChildren(el);
+    window.getSelection()?.collapseToEnd();
+    // once, when it takes the place of the plain text
+  }, []);
 
   return (
     <>
@@ -65,9 +74,12 @@ export function InlineText(field: InlineField) {
           }
         }}
         className={cn(
-          "relative z-[2] cursor-text rounded-sm whitespace-pre-wrap py-1 outline-1 outline-violet-600/40 outline-dashed hover:bg-violet-500/10 hover:outline-violet-600 focus:outline-2 focus:outline-violet-600 focus:outline-solid [.on-dark_&]:outline-violet-300/50 [.on-dark_&]:hover:outline-violet-300 [.on-dark_&]:focus:outline-violet-300",
-          "empty:inline-block empty:min-h-[1em] empty:min-w-24",
-          pending && "outline-amber-600! [.on-dark_&]:outline-amber-300!",
+          "relative z-[2] cursor-text rounded-sm whitespace-pre-wrap decoration-violet-600 decoration-2 underline-offset-4 outline-none focus:underline dark:decoration-violet-300 [.on-dark_&]:decoration-violet-300",
+          // the header of a reading page is dark from lg up only
+          "lg:[.reading-header_&]:decoration-violet-300",
+          "empty:inline-block empty:min-h-[1em] empty:min-w-24 empty:border-b-2 empty:border-violet-600",
+          // typed and not saved
+          pending && "underline decoration-amber-600! dark:decoration-amber-300! [.on-dark_&]:decoration-amber-300! lg:[.reading-header_&]:decoration-amber-300!",
         )}
       >
         {first}

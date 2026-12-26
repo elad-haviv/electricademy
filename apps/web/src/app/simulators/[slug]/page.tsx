@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
+import { Tags } from "@/components/manage/Tags";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { EditText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
@@ -36,7 +37,7 @@ export default async function SimulatorPage({ params }: { params: Promise<{ slug
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl"><EditText kind="sim" id={sim.slug} field="title">{sim.name}</EditText></h1>
-            {sim.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
+            <Tags kind="sim" id={sim.slug} title={sim.name} tier={sim.tier === "pro" ? "pro" : "free"} ownTier />
             <Badge>{LEVEL_LABELS[sim.level] ?? sim.level}</Badge>
             <HiddenBadge item={sim} />
             <ItemTools kind="sim" id={sim.slug} title={sim.name} />

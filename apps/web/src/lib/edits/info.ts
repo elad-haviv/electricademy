@@ -6,9 +6,9 @@ import * as repo from "@electricademy/content";
 import { isLessonPublic, isPublic } from "@electricademy/content";
 import { getDb, lessonProgress, simulators } from "@electricademy/db";
 import { COURSES } from "../courses";
-import { SITE_TEXTS, type SiteTextKey } from "../siteTexts";
-import { getArticle, getCourse, getCourses, getModule, getTrack, getTracks, listArticles, listBaseArticles, withSimEdits } from "./catalog";
-import { editKey, FIELD_LABELS, FIELDS, KIND_LABELS, parseKey, type EditField, type EditKind } from "./keys";
+import { SITE_IMAGES, SITE_TEXTS, type SiteImageKey, type SiteTextKey } from "../siteTexts";
+import { getArticle, getCourse, getCourses, getModule, getTrack, getTracks, hasOwnTier, listArticles, listBaseArticles, withSimEdits } from "./catalog";
+import { editKey, FIELD_LABELS, FIELDS, KIND_LABELS, parseKey, PRICE_TAG, type EditField, type EditKind } from "./keys";
 import { mergeBody } from "./mdx";
 import { resolveField, type EditState } from "./resolve";
 import { listBodyEdits, readEdit, readEdits } from "./store";
@@ -20,7 +20,7 @@ export async function baseItem(kind: EditKind, id: string): Promise<Partial<Reco
   switch (kind) {
     case "track": {
       const t = repo.getTrack(a);
-      return t ? { title: t.title, description: t.description, audience: t.audience, image: t.image, public: t.public === true, order: t.modules.map((m) => m.slug) } : null;
+      return t ? { title: t.title, description: t.description, audience: t.audience, image: t.image, public: t.public === true, order: t.modules.map((m) => m.slug), tags: [PRICE_TAG], ...(hasOwnTier(t) && { tier: t.tier }) } : null;
     }
     case "module": {
       const m = repo.getModule(a, b)?.module;
@@ -34,16 +34,18 @@ export async function baseItem(kind: EditKind, id: string): Promise<Partial<Reco
     }
     case "article": {
       const meta = (await listBaseArticles()).find((x) => x.slug === a);
-      return meta ? { title: meta.title, summary: meta.summary, author: meta.author, image: meta.image ?? null, public: meta.public === true, body: repo.getArticle(a)?.body ?? "" } : null;
+      return meta ? { title: meta.title, summary: meta.summary, author: meta.author, image: meta.image ?? null, public: meta.public === true, tags: [], body: repo.getArticle(a)?.body ?? "" } : null;
     }
     case "course": {
       const course = COURSES.find((x) => x.slug === a);
-      return course ? { title: course.title, description: course.description, public: course.public } : null;
+      return course ? { title: course.title, description: course.description, image: course.image, public: course.public, tags: [PRICE_TAG] } : null;
     }
     case "sim": {
       const row = (await getDb().select().from(simulators)).find((s) => s.slug === a);
-      return row ? { title: row.name, description: row.description, public: row.public } : null;
+      return row ? { title: row.name, description: row.description, public: row.public, tier: row.tier, tags: [PRICE_TAG] } : null;
     }
+    case "banner":
+      return Object.hasOwn(SITE_IMAGES, id) ? { image: SITE_IMAGES[id as SiteImageKey].src } : null;
     case "site":
       return Object.hasOwn(SITE_TEXTS, id) ? { text: SITE_TEXTS[id as SiteTextKey].text } : null;
   }
@@ -62,12 +64,14 @@ export function repositoryTexts(): { kind: EditKind; id: string; body: string }[
 export function itemHref(kind: EditKind, id: string): string {
   if (kind === "module") return `/tracks/${id.split("/")[0]}#module-${id.split("/")[1]}`;
   if (kind === "site") return id.startsWith("owner.") ? "/admin/site" : id.startsWith("home.") ? "/" : `/${id.split(".")[0]}`;
+  if (kind === "banner") return SITE_IMAGES[id as SiteImageKey]?.href ?? "/";
   return `/${{ track: "tracks", lesson: "tracks", article: "articles", course: "courses", sim: "simulators" }[kind]}/${id}`;
 }
 
 /** The name of an item as the site shows it now. */
 export async function itemTitle(kind: EditKind, id: string): Promise<string> {
   if (kind === "site") return SITE_TEXTS[id as SiteTextKey]?.label ?? id;
+  if (kind === "banner") return SITE_IMAGES[id as SiteImageKey]?.label ?? id;
   const base = await baseItem(kind, id);
   const edit = (await readEdits()).edits.get(editKey(kind, id, "title"));
   return resolveField(edit, (base?.title as string | undefined) ?? id).value;
@@ -111,7 +115,7 @@ export async function itemInfo(kind: EditKind, id: string): Promise<ItemInfo | n
   const edit = (field: EditField) => edits.get(editKey(kind, id, field));
   const text = (v: unknown) => (typeof v === "string" ? v : "");
   const fields = (FIELDS[kind] as readonly EditField[])
-    .filter((f) => !["public", "order", "body", "created"].includes(f))
+    .filter((f) => !["public", "order", "body", "created", "tier", "tags"].includes(f))
     .map((field): FieldInfo => {
       const e = edit(field);
       const { value, state } = resolveField(e, base[field]);

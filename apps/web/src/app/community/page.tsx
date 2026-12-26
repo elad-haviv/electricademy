@@ -6,10 +6,12 @@ import { buttonClass, cn } from "@electricademy/ui";
 import { sheet, field, quietButton, withAside } from "@/components/community/styles";
 import { ThreadRow } from "@/components/community/ThreadRow";
 import { TopicSelect } from "@/components/community/TopicSelect";
+import { ImageTools } from "@/components/manage/ImageTools";
 import { AsideLinks, asideLinkClass } from "@/components/reading/ReadingPage";
 import { FILTERS, type Filter } from "@/lib/community/labels";
 import { countTags, getReader, listThreads } from "@/lib/community/store";
 import { lessonTitle } from "@/lib/community/lesson";
+import { siteImage } from "@/lib/edits/catalog";
 import { COMMUNITY_TAGS } from "@/lib/labels";
 
 // Reads the database / session on every request.
@@ -41,10 +43,11 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
     return s.size ? `/community?${s}` : "/community";
   };
 
-  const [{ rows, more }, counts, open] = await Promise.all([
+  const [{ rows, more }, counts, open, image] = await Promise.all([
     listThreads({ tag, filter, query, lesson: lesson?.path, page }),
     countTags(),
     filter === "waiting" ? { rows: [] } : listThreads({ filter: "waiting", limit: 3 }),
+    siteImage("community"),
   ]);
   const total = Object.values(counts).reduce((s, n) => s + n, 0);
   const topics = Object.entries(COMMUNITY_TAGS);
@@ -53,10 +56,13 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <header className="on-dark relative isolate flex items-center justify-between gap-4 overflow-hidden rounded-2xl bg-[#0d1a4a] p-5 text-white lg:rounded-3xl lg:px-10 lg:py-9">
-        <div className="absolute inset-y-0 end-0 -z-10 hidden w-1/2 md:block">
-          <Image src="/images/community.webp" alt="" fill sizes="(min-width: 768px) 40rem, 1px" className="object-cover opacity-70" priority />
-          <div aria-hidden className="absolute inset-0 bg-linear-to-l from-[#0d1a4a] to-transparent" />
-        </div>
+        {image && (
+          <div className="absolute inset-y-0 end-0 -z-10 hidden w-1/2 md:block">
+            <Image src={image} alt="" fill sizes="(min-width: 768px) 40rem, 1px" className="object-cover opacity-70" priority />
+            <div aria-hidden className="absolute inset-0 bg-linear-to-l from-[#0d1a4a] to-transparent" />
+          </div>
+        )}
+        <ImageTools kind="banner" id="community" shown={Boolean(image)} className="absolute end-3 top-3 max-md:hidden" />
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight lg:text-4xl">קהילה</h1>
           <p className="mt-1 text-sm text-brand-100 lg:text-base">שואלים, עונים ולומדים חשמל יחד</p>

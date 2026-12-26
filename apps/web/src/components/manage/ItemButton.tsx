@@ -6,7 +6,7 @@ import { Settings2 } from "lucide-react";
 import { cn } from "@electricademy/ui";
 import type { EditKind } from "@/lib/edits/keys";
 import { ItemDialog } from "./ItemDialog";
-import { manageButtonClass } from "./ui";
+import { cornerToolClass, manageButtonClass } from "./styles";
 
 /** Opens the dialog with everything that can be changed in one item. */
 export function ItemButton({ kind, id, title, label, className }: { kind: EditKind; id: string; title: string; label?: string; className?: string }) {
@@ -17,7 +17,8 @@ export function ItemButton({ kind, id, title, label, className }: { kind: EditKi
         type="button"
         aria-label={label ? undefined : `הגדרות: ${title}`}
         onClick={() => setOpen(true)}
-        className={cn(manageButtonClass("outline"), !label && "w-11 px-0! shadow-sm", className)}
+        title={label ? undefined : "הגדרות"}
+        className={cn(label ? manageButtonClass("outline", "min-h-9! px-3!") : cornerToolClass, className)}
       >
         <Settings2 className="size-4 shrink-0" aria-hidden />
         {label}

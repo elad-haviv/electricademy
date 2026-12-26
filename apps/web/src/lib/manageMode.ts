@@ -1,5 +1,4 @@
-/** The two cookies of the management mode. They only choose what an admin is shown; for anyone else they do nothing. */
-export const EDIT_COOKIE = "manage-edit";
+/** Only chooses what an admin is shown; for anyone else it does nothing. */
 export const VIEW_COOKIE = "manage-view";
 
 /** Whom "visitor view" shows the site as. */

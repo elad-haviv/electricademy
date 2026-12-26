@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
+import { Tags } from "@/components/manage/Tags";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { EditText, SiteText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
+import { siteImage } from "@/lib/edits/catalog";
 import { PageBanner } from "@/components/PageBanner";
 import { LEVEL_LABELS } from "@/lib/labels";
 import { getCurrentAccess } from "@/lib/session";
@@ -31,7 +33,7 @@ export default async function SimulatorsPage() {
       <Card key={s.slug} className="flex flex-col">
         <div className="flex flex-wrap items-center gap-2">
           <Heading className="text-lg font-bold"><EditText kind="sim" id={s.slug} field="title">{s.name}</EditText></Heading>
-          {s.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
+          <Tags kind="sim" id={s.slug} title={s.name} tier={s.tier === "pro" ? "pro" : "free"} ownTier />
           <Badge>{LEVEL_LABELS[s.level] ?? s.level}</Badge>
           <HiddenBadge item={s} />
           <ItemTools kind="sim" id={s.slug} title={s.name} />
@@ -58,7 +60,7 @@ export default async function SimulatorsPage() {
   };
   return (
     <>
-      <PageBanner title={<SiteText k="simulators.title" />} subtitle={<SiteText k="simulators.intro" />} image="/images/simulators.webp" />
+      <PageBanner title={<SiteText k="simulators.title" />} subtitle={<SiteText k="simulators.intro" />} image={await siteImage("simulators")} imageOf={{ kind: "banner", id: "simulators" }} />
       <div className="grid gap-4 md:grid-cols-2">
         {rest.map((s) => card(s, "h2"))}
       </div>

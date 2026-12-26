@@ -3,6 +3,8 @@ import type { Element, Nodes, Root } from "hast";
 export interface Heading {
   id: string;
   text: string;
+  /** Words only, with no formula, link or emphasis, so it can be typed over as it stands. */
+  plain: boolean;
 }
 
 /** A text with fewer headings than this needs no contents list. */
@@ -27,7 +29,7 @@ export function rehypeHeadings(found: Heading[]) {
       used.set(slug, n);
       const id = n === 1 ? slug : `${slug}-${n}`;
       node.properties = { ...node.properties, id };
-      found.push({ id, text });
+      found.push({ id, text, plain: (node as Element).children.every((c) => c.type === "text") });
     }
   };
 }

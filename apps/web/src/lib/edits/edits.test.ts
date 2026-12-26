@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRange, sniff } from "../mediaTypes";
 import { SITE_TEXTS } from "../siteTexts";
-import { editKey, isImageSrc, parseKey, VALUE_SCHEMAS } from "./keys";
+import { categoryKey, editKey, headingKey, isImageSrc, isNamed, parseCategoryKey, parseHeadingKey, parseKey, PRICE_TAG, VALUE_SCHEMAS } from "./keys";
 import { applyOrder, resolveField } from "./resolve";
 
 describe("an owner's change over the repository", () => {
@@ -67,5 +67,30 @@ describe("uploaded files", () => {
     expect(parseRange("bytes=10-19", 100)).toEqual({ start: 10, end: 19 });
     expect(parseRange("bytes=-10", 100)).toEqual({ start: 90, end: 99 });
     expect(parseRange("bytes=100-", 100)).toBe("bad");
+  });
+});
+
+describe("tags, pictures and names", () => {
+  it("keeps a typed tag from saying who may enter", () => {
+    const { tags } = VALUE_SCHEMAS;
+    expect(tags.safeParse([PRICE_TAG, " מבוקש "]).data).toEqual([PRICE_TAG, "מבוקש"]);
+    for (const bad of [["Pro"], [" חינם "], ["א", "א"], [""], ["א".repeat(31)]]) expect(tags.safeParse(bad).success, String(bad)).toBe(false);
+    expect(VALUE_SCHEMAS.tier.safeParse("gold").success).toBe(false);
+  });
+  it("takes a picture of the site or none", () => {
+    expect(VALUE_SCHEMAS.image.safeParse("").success).toBe(true);
+    expect(VALUE_SCHEMAS.image.safeParse("https://example.com/a.png").success).toBe(false);
+    expect(parseKey("banner:license-exam#image")).toEqual({ kind: "banner", id: "license-exam", field: "image" });
+    expect(parseKey("banner:nowhere#image")).toBeNull();
+  });
+  it("tells names that are part of something larger from stored edits", () => {
+    const heading = headingKey("lesson", "basics/circuits/ohms-law", 12);
+    expect(parseHeadingKey(heading)).toEqual({ kind: "lesson", id: "basics/circuits/ohms-law", index: 12 });
+    expect(parseCategoryKey(categoryKey("tracks", "studies"))).toEqual({ kind: "tracks", id: "studies" });
+    for (const key of [heading, categoryKey("tracks", "studies")]) {
+      expect(isNamed(key)).toBe(true);
+      expect(parseKey(key)).toBeNull();
+    }
+    expect(isNamed(editKey("track", "basics", "title"))).toBe(false);
   });
 });
