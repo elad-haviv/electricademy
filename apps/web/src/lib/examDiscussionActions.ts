@@ -6,7 +6,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { can } from "@electricademy/auth";
 import { loadExamBank } from "@electricademy/content";
-import { examComments, getDb } from "@electricademy/db";
+import { examComments, getDb, users } from "@electricademy/db";
 import type { FormState } from "./actions";
 import { guardExamContent } from "./contentGuard";
 import { getCurrentAccess, getWriter } from "./session";
@@ -23,6 +23,8 @@ export async function addExamComment(_: FormState, formData: FormData): Promise<
   const user = await getWriter();
   if (!user) redirect(`/login?callbackUrl=${encodeURIComponent(`/license-exam/q/${/^\d+$/.test(String(n)) ? n : ""}`)}`);
   if (!can(await getCurrentAccess(), "community.post")) return { error: "אין הרשאה לפרסם" };
+  const [writer] = await getDb().select({ until: users.suspendedUntil }).from(users).where(eq(users.id, user.id)).limit(1);
+  if (writer?.until && writer.until > new Date()) return { error: "הכתיבה בקהילה הושעתה. הפרטים נמצאים בהתראות." };
   // shares the per-minute request limit with the rest of the bank
   const guard = await guardExamContent(user.id, {});
   if (!guard.ok) return { error: guard.message };

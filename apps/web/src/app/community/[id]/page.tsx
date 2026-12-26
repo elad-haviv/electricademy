@@ -1,103 +1,285 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { and, asc, eq, isNull } from "drizzle-orm";
-import { Badge, buttonClass, Card } from "@electricademy/ui";
-import { getDb, posts, threads, users } from "@electricademy/db";
-import { HideButton } from "@/components/manage/HideButton";
-import { ReplyForm } from "@/components/forms";
-import { COMMUNITY_TAGS, formatDate } from "@/lib/labels";
+import { eq } from "drizzle-orm";
+import { ArrowDown, BookOpen, CheckCircle2, EyeOff, Lock, Pin } from "lucide-react";
+import { Badge, buttonClass, cn } from "@electricademy/ui";
+import { getDb, threads } from "@electricademy/db";
+import { DecisionNote, Message } from "@/components/community/Message";
+import { quietButton, sheet, withAside } from "@/components/community/styles";
+import { SuspendedNote } from "@/components/community/SuspendedNote";
+import { FollowButton, MarkRead, TitleTools, WriteButton } from "@/components/community/ThreadTools";
+import { When } from "@/components/community/When";
+import { ReplyForm } from "@/components/community/WriteForm";
+import { AsideLinks, asideLinkClass } from "@/components/reading/ReadingPage";
+import { lessonTitle } from "@/lib/community/lesson";
+import { because, messageHref, repliesText, shortDate } from "@/lib/community/labels";
+import { findSimilar, getReader, getThread } from "@/lib/community/store";
+import { COMMUNITY_TAGS } from "@/lib/labels";
 import { getSessionUser } from "@/lib/session";
-import { canViewLesson, seesHidden } from "@/lib/visibility";
+import { seesHidden } from "@/lib/visibility";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
 
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string; m?: string; new?: string }> };
+const positive = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) < 2 ** 31 ? Number(v) : undefined);
+
 /** Each thread gets its own page title (WCAG 2.4.2). */
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const id = Number((await params).id);
-  if (!Number.isInteger(id) || id <= 0) return {};
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const id = positive((await params).id);
+  if (!id) return {};
   const [row] = await getDb()
-    .select({ title: threads.title, hiddenAt: threads.hiddenAt })
+    .select({ title: threads.title, body: threads.body, hiddenAt: threads.hiddenAt })
     .from(threads)
     .where(eq(threads.id, id))
     .limit(1)
     .catch(() => []);
-  return row && (!row.hiddenAt || (await seesHidden())) ? { title: `${row.title} · קהילה` } : {};
+  if (row?.hiddenAt && !(await seesHidden())) return { title: "דיון מוסתר · קהילה", robots: { index: false } };
+  return row ? { title: `${row.title} · קהילה`, description: row.body.replace(/\s+/g, " ").slice(0, 160) } : {};
 }
 
-export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
-  const id = Number((await params).id);
-  if (!Number.isInteger(id) || id <= 0) notFound();
-  const db = getDb();
-  const [thread] = await db
-    .select({ thread: threads, author: users.name })
-    .from(threads)
-    .innerJoin(users, eq(users.id, threads.authorId))
-    .where(eq(threads.id, id))
-    .limit(1);
-  const all = await seesHidden();
-  if (!thread || (thread.thread.hiddenAt && !all)) notFound();
-
-  const [replies, user] = await Promise.all([
-    db
-      .select({ post: posts, author: users.name })
-      .from(posts)
-      .innerJoin(users, eq(users.id, posts.authorId))
-      .where(and(eq(posts.threadId, id), all ? undefined : isNull(posts.hiddenAt)))
-      .orderBy(asc(posts.createdAt)),
-    getSessionUser(),
-  ]);
-
-  const editing = await seesHidden();
-  const t = thread.thread;
-  const lessonPath = t.lessonPath && (await canViewLesson(t.lessonPath)) ? t.lessonPath : null;
-  return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <Link href="/community" className="text-sm text-brand-700 dark:text-brand-300">
-        → חזרה לקהילה
-      </Link>
-      <Card>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          {t.hiddenAt && <Badge>מוסתר</Badge>}
-          <Badge>{COMMUNITY_TAGS[t.tag] ?? t.tag}</Badge>
-          {thread.author ?? "משתמש"} · {formatDate(t.createdAt)}
-          {lessonPath && (
-            <Link href={`/tracks/${lessonPath}`} className="text-brand-700 dark:text-brand-300">
-              📚 לשיעור
+export default async function ThreadPage({ params, searchParams }: Props) {
+  const id = positive((await params).id);
+  if (!id) notFound();
+  const at = await searchParams;
+  const [first, reader] = await Promise.all([getThread(id, { page: positive(at.page), message: positive(at.m) }), getReader()]);
+  if (!first) notFound();
+  const back = (
+    <Link href="/community" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 dark:text-brand-300">
+      → חזרה לקהילה
+    </Link>
+  );
+  if (first === "hidden")
+    return (
+      <>
+        {back}
+        <div className={cn(sheet, "mt-1 space-y-2 p-8 text-center")}>
+          <EyeOff className="mx-auto size-8 text-slate-600 dark:text-slate-400" aria-hidden />
+          <h1 className="text-xl font-bold">הדיון הוסתר על ידי מנהל האתר</h1>
+          <p>
+            למה מסתירים, ואיך מערערים:{" "}
+            <Link href="/community/rules" className="font-semibold underline underline-offset-4">
+              כללי הקהילה
             </Link>
-          )}
+          </p>
         </div>
-        <h1 className="mt-2 text-2xl font-extrabold">{t.title}</h1>
-        <p className="mt-4 leading-8 whitespace-pre-wrap">{t.body}</p>
-        {editing && <HideButton type="thread" id={t.id} hidden={t.hiddenAt !== null} />}
-      </Card>
+      </>
+    );
+  // the first message that is new may be on a later page
+  const t = at.new && first.firstNew && !first.replies.some((r) => r.id === first.firstNew) ? await getThread(id, { message: first.firstNew }) : first;
+  if (!t || t === "hidden") notFound();
 
-      <h2 className="text-lg font-bold">{replies.filter((r) => !r.post.hiddenAt).length} תגובות</h2>
-      <ul className="space-y-3">
-        {replies.map(({ post, author }) => (
-          <li key={post.id}>
-            <Card>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {author ?? "משתמש"} · {formatDate(post.createdAt)}
-                {post.hiddenAt && " · מוסתר"}
+  const [lesson, similar, signedIn] = await Promise.all([t.lessonPath ? lessonTitle(t.lessonPath) : null, findSimilar(t.title, t.id), getSessionUser()]);
+  const manages = reader?.manages ?? false;
+  const context = { threadId: t.id, quotes: t.quotes, me: reader?.id };
+  const canReply = reader && !reader.suspended && (!t.locked || manages);
+  const pageHref = (p: number) => (p > 1 ? `/community/${id}?page=${p}` : `/community/${id}`);
+  const pager = t.pages > 1 && (
+    <nav aria-label="עמודי הדיון" className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm lg:px-8 dark:border-slate-800">
+      {t.page > 1 ? (
+        <Link href={pageHref(t.page - 1)} className={buttonClass("secondary", "min-h-11")}>
+          → תגובות קודמות
+        </Link>
+      ) : (
+        <span />
+      )}
+      <span>
+        עמוד {t.page} מתוך {t.pages}
+      </span>
+      {t.page < t.pages ? (
+        <Link href={pageHref(t.page + 1)} className={buttonClass("secondary", "min-h-11")}>
+          תגובות נוספות ←
+        </Link>
+      ) : (
+        <span />
+      )}
+    </nav>
+  );
+
+  return (
+    <>
+      {back}
+      <div className={cn("mt-1", withAside)}>
+        <div className={cn(sheet, "min-w-0 max-lg:-mx-4 max-lg:rounded-none max-lg:ring-0")}>
+          <header className="px-4 pt-5 lg:px-8 lg:pt-8">
+            <div className="flex flex-wrap items-center gap-2 text-[13px]">
+              <Link href={`/community?tag=${t.tag}`} className="hover:underline">
+                <Badge tone="brand">{COMMUNITY_TAGS[t.tag] ?? t.tag}</Badge>
+              </Link>
+              {t.pinned && (
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <Pin className="size-3.5" aria-hidden />
+                  נעוץ
+                </span>
+              )}
+              {t.locked && (
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <Lock className="size-3.5" aria-hidden />
+                  נעול
+                </span>
+              )}
+              {t.accepted && !t.accepted.risk && (
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="size-3.5" aria-hidden />
+                  נפתר
+                </span>
+              )}
+            </div>
+            <h1 className="mt-2 text-2xl leading-tight font-extrabold text-balance lg:text-3xl" dir="auto">
+              {t.title}
+            </h1>
+            {t.changes.map((c) => (
+              <p key={c.kind} className="mt-1 text-[13px] text-slate-600 dark:text-slate-400">
+                {c.kind === "retitle" ? `הכותרת שונתה על ידי מנהל האתר${c.reason ? `, ${because(c.reason)}` : ""}` : `הועבר על ידי מנהל האתר${c.from ? ` מהנושא "${COMMUNITY_TAGS[c.from] ?? c.from}"` : " מנושא אחר"}`} · <span className="[unicode-bidi:isolate]">{shortDate(c.at)}</span>
+                {c.kind === "retitle" && c.from && (
+                  <span className="block">
+                    הכותרת הקודמת (רק {t.opening.mine ? "אתם" : "הכותב"} ומנהלי האתר רואים): <bdi>{c.from}</bdi>
+                  </span>
+                )}
               </p>
-              <p className="mt-2 leading-7 whitespace-pre-wrap">{post.body}</p>
-              {editing && <HideButton type="post" id={post.id} hidden={post.hiddenAt !== null} />}
-            </Card>
-          </li>
-        ))}
-      </ul>
+            ))}
+            {lesson && (
+              <p className="mt-2 flex items-center gap-2 text-sm">
+                <BookOpen className="size-4 shrink-0" aria-hidden />
+                <span>
+                  מתוך השיעור{" "}
+                  <Link href={`/tracks/${lesson.path}`} className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300">
+                    {lesson.title}
+                  </Link>
+                </span>
+              </p>
+            )}
+            {manages && <TitleTools threadId={t.id} title={t.title} tag={t.tag} mine={t.opening.mine} />}
+          </header>
 
-      <Card>
-        {user ? (
-          <ReplyForm threadId={id} />
-        ) : (
-          <Link href={`/login?callbackUrl=/community/${id}`} className={buttonClass("secondary")}>
-            התחברו כדי להגיב
-          </Link>
-        )}
-      </Card>
-    </div>
+          <Message m={t.opening} thread={t} reader={reader} />
+          {t.accepted?.risk && (
+            <p className="mx-4 mb-5 flex flex-wrap items-center gap-x-2 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-950 ring-1 ring-amber-300 lg:ms-22 lg:me-8 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800">
+              {t.accepted.risk === "warned" ? "לתשובה שסומנה נוספה אזהרת בטיחות. קראו אותה לפני שפועלים." : "דווח שהתשובה שסומנה אולי מסוכנת. אל תפעלו לפיה עד שנבדוק."}
+              <Link href={messageHref(t.id, t.accepted.id)} className="inline-flex min-h-11 items-center underline underline-offset-4 md:min-h-8">
+                לתשובה
+              </Link>
+            </p>
+          )}
+          {t.accepted && !t.accepted.risk && (
+            <div className="mx-4 mb-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950 ring-1 ring-emerald-200 lg:ms-22 lg:me-8 dark:bg-emerald-950/40 dark:text-emerald-100 dark:ring-emerald-900">
+              <p className="flex flex-wrap items-center gap-x-2 font-bold">
+                <CheckCircle2 className="size-4" aria-hidden />
+                <span>
+                  התשובה שעזרה, מאת <bdi>{t.accepted.author}</bdi>
+                </span>
+              </p>
+              <p className="mt-1 line-clamp-3" dir="auto">
+                {t.accepted.excerpt}
+              </p>
+              <Link href={messageHref(t.id, t.accepted.id)} className="mt-1 inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-4 md:min-h-8">
+                לתשובה המלאה
+                <ArrowDown className="size-4" aria-hidden />
+              </Link>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2 lg:px-8 dark:border-slate-800">
+            <h2 className="text-lg font-bold">{repliesText(t.replyCount)}</h2>
+            <div className="-me-2.5 flex flex-wrap">
+              {t.replies.length > 5 && (
+                <Link href={messageHref(t.id, t.lastId)} className={quietButton}>
+                  <ArrowDown className="size-4" aria-hidden />
+                  לתגובה האחרונה
+                </Link>
+              )}
+              {canReply && t.replies.length > 1 && <WriteButton small />}
+              {reader && <FollowButton threadId={t.id} on={t.following} />}
+            </div>
+          </div>
+          {t.page > 1 && pager}
+          {t.replies.length > 0 ? (
+            <ol className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              {t.replies.map((m) => (
+                <li key={m.id}>
+                  {m.id === t.firstNew && (
+                    <p id="new" className="scroll-mt-24 bg-brand-50 px-4 py-1.5 text-sm font-bold text-brand-800 lg:px-8 dark:bg-brand-950 dark:text-brand-200">
+                      חדש מכאן
+                    </p>
+                  )}
+                  <Message m={m} thread={t} reader={reader} />
+                </li>
+              ))}
+            </ol>
+          ) : (
+            !t.locked && <p className="px-4 pb-4 text-slate-700 lg:px-8 dark:text-slate-300">עוד אין תשובה. יודעים? גם כיוון חלקי עוזר.</p>
+          )}
+          {pager}
+
+          <section id="reply" aria-label="כתיבת תגובה" className="scroll-mt-24 space-y-4 border-t border-slate-200 px-4 py-6 lg:px-8 lg:py-8 dark:border-slate-800">
+            {t.locked && (
+              <div className="rounded-xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-900">
+                <p className="flex items-center gap-2 font-bold">
+                  <Lock className="size-4 shrink-0" aria-hidden />
+                  הדיון ננעל על ידי מנהל האתר, ואי אפשר להוסיף תגובות.
+                </p>
+                {t.locked.reason && <p className="mt-1 text-sm">{because(t.locked.reason)}.</p>}
+                {manages && <p className="mt-1 text-sm">מנהלים עדיין יכולים להגיב.</p>}
+                {t.locked.decision && <DecisionNote d={t.locked.decision} mine={t.opening.mine} manages={manages} context={context} />}
+              </div>
+            )}
+            {canReply ? (
+              <>
+                <h2 className="text-lg font-bold">התגובה שלך</h2>
+                <ReplyForm threadId={t.id} me={{ id: reader.id, name: reader.name, named: reader.chosen !== null }} following={t.following} />
+              </>
+            ) : reader?.suspended ? (
+              <SuspendedNote reader={reader} />
+            ) : (
+              !reader &&
+              !t.locked && (
+                <div className="space-y-3 rounded-2xl p-5 text-center ring-1 ring-control dark:ring-control-dark">
+                  <p className="text-lg font-bold">יש לכם תשובה או שאלת המשך?</p>
+                  {signedIn ? (
+                    <p>כאן מופיע לחבר קהילה טופס התגובה.</p>
+                  ) : (
+                    <Link href={`/login?callbackUrl=${encodeURIComponent(`/community/${id}#reply`)}`} className={buttonClass("primary", "min-h-11")}>
+                      התחברות כדי להגיב
+                    </Link>
+                  )}
+                </div>
+              )
+            )}
+            <p className="text-sm text-slate-700 lg:hidden dark:text-slate-300">התשובות כאן הן ללימוד. הן לא מחליפות חשמלאי בעל רישיון מתאים.</p>
+          </section>
+        </div>
+
+        <aside aria-label="על הדיון" className="hidden space-y-8 text-sm lg:sticky lg:top-24 lg:block lg:self-start">
+          {canReply && <WriteButton />}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+            <dt className="text-slate-600 dark:text-slate-400">נפתח</dt>
+            <dd>
+              <When date={t.createdAt} />
+            </dd>
+            <dt className="text-slate-600 dark:text-slate-400">תגובות</dt>
+            <dd>{t.replyCount}</dd>
+          </dl>
+          {similar.length > 0 && (
+            <AsideLinks title="דיונים דומים">
+              {similar.map((s) => (
+                <li key={s.id}>
+                  <Link href={`/community/${s.id}`} className={asideLinkClass}>
+                    {s.title}
+                  </Link>
+                </li>
+              ))}
+            </AsideLinks>
+          )}
+          <p className="leading-6 text-slate-700 dark:text-slate-300">
+            התשובות כאן הן ללימוד. הן לא מחליפות חשמלאי בעל רישיון מתאים.{" "}
+            <Link href="/community/rules" className="font-semibold underline underline-offset-4">
+              כללי הקהילה
+            </Link>
+          </p>
+        </aside>
+      </div>
+      {reader && <MarkRead threadId={t.id} lastId={t.page === t.pages ? t.lastId : (t.replies.at(-1)?.id ?? 0)} />}
+    </>
   );
 }

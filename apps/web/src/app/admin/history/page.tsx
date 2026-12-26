@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SectionHeading } from "@electricademy/ui";
 import { UndoButton } from "@/components/manage/UndoButton";
 import { manageButtonClass } from "@/components/manage/styles";
+import { writerLabel } from "@/lib/writers";
 import { adminMetadata, managersOnly } from "@/lib/adminPage";
 import { splitBlocks } from "@/lib/edits/mdx";
 import { baseItem, itemHref, itemTitle } from "@/lib/edits/info";
@@ -48,6 +49,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
         const names = (order: unknown) => Promise.all(((order ?? base ?? []) as string[]).map((slug) => itemTitle(kind, `${key.id}/${slug}`)));
         texts = [(await names(r.before)).join(", "), (await names(r.after)).join(", ")];
       }
+      if (key?.field === "writer") texts = await Promise.all([r.before ?? base, r.after ?? base].map((id) => writerLabel(String(id ?? "")))) as [string, string];
       return { ...r, k: key, title, texts };
     }),
   );

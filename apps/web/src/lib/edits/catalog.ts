@@ -114,7 +114,7 @@ export const listArticles = cache(async (): Promise<ArticleDoc[]> => {
   const { edits, known } = await readEdits();
   return (await listBaseArticles()).map((a) => {
     const get = overlay(edits, known, "article", a.slug);
-    return { ...withTexts(a, ["title", "summary", "author", "image"], get), public: get("public", a.public === true) };
+    return { ...withTexts(a, ["title", "summary", "author", "image"], get), writer: get("writer", a.writer ?? ""), public: get("public", a.public === true) };
   });
 });
 

@@ -2,12 +2,14 @@ import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { loadExamBank } from "@electricademy/content";
 import { examComments, getDb, users } from "@electricademy/db";
+import { authorColumns, publicName } from "./community/store";
 
 export interface ExamCommentView {
   id: number;
   parentId: number | null;
   authorId: string;
   author: string;
+  profile: boolean;
   body: string;
   suggestedAnswer: number | null;
   createdAt: Date;
@@ -23,7 +25,8 @@ export async function getExamDiscussion(n: number): Promise<{ comments: ExamComm
       id: examComments.id,
       parentId: examComments.parentId,
       authorId: examComments.authorId,
-      author: users.name,
+      author: publicName,
+      profile: authorColumns.profile,
       body: examComments.body,
       suggestedAnswer: examComments.suggestedAnswer,
       createdAt: examComments.createdAt,
@@ -48,7 +51,8 @@ export async function getExamDiscussion(n: number): Promise<{ comments: ExamComm
       id: r.id,
       parentId: r.parentId,
       authorId: r.authorId,
-      author: r.author ?? "משתמש",
+      author: r.author,
+      profile: r.profile,
       body: r.deletedAt ? "" : r.body,
       suggestedAnswer: r.deletedAt ? null : r.suggestedAnswer,
       createdAt: r.createdAt,

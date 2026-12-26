@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { getExamDiscussion, type ExamCommentView } from "@/lib/examDiscussion";
 import { deleteExamComment } from "@/lib/examDiscussionActions";
+import { PersonName } from "@/components/profile/PersonName";
 import { formatDate } from "@/lib/labels";
 import { CommentForm, ReplyToggle } from "./DiscussionForms";
 
@@ -88,7 +89,7 @@ function Comment({ c, userId, n }: { c: ExamCommentView; userId: string | null; 
   return (
     <article className="space-y-1">
       <header className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <span className="font-semibold text-slate-800 dark:text-slate-200">{c.author}</span>
+        <PersonName person={{ id: c.authorId, name: c.author, profile: c.profile }} className="font-semibold text-slate-800 dark:text-slate-200" />
         <time dateTime={c.createdAt.toISOString()}>{formatDate(c.createdAt)}</time>
         {c.suggestedAnswer && <Badge tone="brand">לדעתי: תשובה {c.suggestedAnswer}</Badge>}
       </header>

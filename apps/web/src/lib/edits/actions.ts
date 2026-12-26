@@ -4,13 +4,14 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { contentRequests, getDb, givePro, posts, revokePro, threads } from "@electricademy/db";
+import { contentRequests, getDb, givePro, revokePro } from "@electricademy/db";
 import { VIEW_COOKIE, viewMode } from "../manageMode";
 import { layoutSchema, type CategoryKind, type CategoryLayout, type LayoutKind } from "../categories";
 import { readLayout, writeLayout } from "../categoryStore";
 import { applyLevelChange, levelChangeSchema, type LevelChange } from "../levels";
-import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem } from "../media";
+import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem, type SitePicture } from "../media";
 import { canManage, getSignedInUser } from "../session";
+import { isWriter } from "../writers";
 import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
 import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
 import { resolveField } from "./resolve";
@@ -64,6 +65,7 @@ export async function saveField(input: { key: string; value: unknown; revision: 
     const base = await baseItem(key.kind, key.id);
     if (!base || base[key.field] === undefined) return { ok: false, error: "הפריט לא נמצא" };
     const value = VALUE_SCHEMAS[key.field].parse(p.value);
+    if (key.field === "writer" && value && !(await isWriter(String(value)))) return { ok: false, error: "אין משתמש כזה שיכול להיות כותב" };
     return write(p.key, { action: p.mode, value, base: base[key.field] ?? null, draftDone: true }, p.revision, userId);
   });
 }
@@ -339,7 +341,7 @@ export async function createArticle(input: { title: string; summary: string; slu
       if (row.value !== null) await writeEdit(old, { action: "reset" }, row.revision + (row.draft === null ? 0 : 1), userId);
     }
     const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
-    const value = articleMetaSchema.parse({ ...meta, date, author: "צוות Electricademy" });
+    const value = articleMetaSchema.parse({ ...meta, date, author: "צוות Electricademy", writer: userId });
     const saved = await write(key, { action: "publish", value, base: null }, (await readEdits()).edits.get(key)?.revision ?? 0, userId);
     if (!saved.ok) return saved;
     return { ok: true, href: `/articles/${slug}?edit=1` };
@@ -413,21 +415,11 @@ export async function setPro(email: string, on: boolean): Promise<Result> {
   });
 }
 
-/** Hides a discussion or a reply from everyone but the admins, or shows it again. */
-export async function hideFromCommunity(type: "thread" | "post", id: number, hidden: boolean): Promise<Result> {
-  return manager<object>(async () => {
-    const table = z.enum(["thread", "post"]).parse(type) === "thread" ? threads : posts;
-    await getDb().update(table).set({ hiddenAt: hidden ? new Date() : null }).where(eq(table.id, z.number().int().parse(id)));
-    revalidatePath("/community", "layout");
-    return { ok: true };
-  });
-}
-
 /* ───────────── Media library ───────────── */
 
 const mediaId = z.uuid();
 
-export async function getLibrary(): Promise<Result<{ items: MediaItem[]; site: { src: string; name: string }[] }>> {
+export async function getLibrary(): Promise<Result<{ items: MediaItem[]; site: SitePicture[] }>> {
   return manager(async () => ({ ok: true, items: await listMedia(), site: await listSitePictures() }));
 }
 

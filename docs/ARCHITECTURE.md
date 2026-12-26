@@ -78,19 +78,36 @@ Each track has one level of difficulty from an ordered list, the easiest first. 
 - `changeLevels` applies one change to the list as it is now. Tracks of a deleted level stay, with no level.
 - `audience`, whom a track is for, is a separate free text. The home page shows only the level.
 
+### Profiles and writers
+
+One public profile per user, at `/u/<user id>`, edited at `/dashboard/profile`: the name they chose (`user.display_name`, the same one as in the community), a few words, a picture, their articles and their latest public messages. An account that has not chosen a name has no profile, and the Google name and picture are never shown on one. Pictures are cut to a small square in the browser and kept in `profile_picture`, served at `/avatars/<id>`. A manager can take the picture and the words off (`clearProfile`), with a reason and a notification.
+
+An article's `writer` is a user id: set by itself when an article is created on the site, `writer:` in the frontmatter of one in the repository, and changed by a manager in the article's settings. Until the writer has chosen a name, the article is signed with its `author` text. Show it with `Byline`, never `author` directly.
+
 ## Data (Postgres + Drizzle)
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).
 
 - **Auth.js tables:** `user` (with `role`, `level`, `xp`), `account`, `session`, `verificationToken`.
 - **Editing from the site:** `content_edit`, `content_revision`, `content_request`, `media_file`.
 - **Learning:** `lesson_progress` (keyed by lesson path), `course_progress` (one row per user and course app, see "Courses"), `question` (tagged by topic, level, source and difficulty), `quiz_attempt`.
-- **Community:** `thread` (optionally linked to a lesson), `post`, `vote`, `report`.
+- **Community:** `thread` (optionally linked to a lesson), `post`, `vote` (thanks), `report`, `thread_member` (following and last read), `community_log` (every decision of a manager, and the texts before edits), `notification`. See "Community".
 - **Commerce:** `subscription`, `entitlement`, `product`, `waitlist`.
 - **Simulators:** `simulator` (the registry), `sim_session` (progress events from sim-sdk).
 - **Categories and levels:** `category_layout` (see "Categories" and "Levels").
 - **License-exam content protection:** `exam_content_access`, `rate_limit_counter`, `content_abuse_event` (see "Content protection" below).
 
 `getDb()` creates the connection lazily, so `next build` doesn't need a database. Pages that query the DB are marked `dynamic = "force-dynamic"`.
+
+## Community
+
+`/community`, `/community/<id>`, `/community/new`, `/community/rules`, `/notifications`, and for managers `/admin/community`. Code: `lib/community/` and `components/community/`.
+
+- **Messages** are a small JSON document (`doc.ts`), written with Tiptap and shown as React elements, never as HTML. `cleanDoc` rebuilds it on the server on every save. `body` holds the same message as plain text, for search and excerpts; a message from before the editor has only that.
+- **Quotes** cannot be changed by the person who quotes. The server checks the words against the quoted message, and a quote is shown only while the message still says them, so what was removed or hidden does not live on in quotes.
+- **Names:** always through `publicName` (`store.ts`): the chosen `user.display_name`, otherwise the first word of the account's name. Full names from Google are never shown.
+- **What managers do is open.** Edit, hide, new title, move and lock are shown to everyone with a reason from a fixed list; the manager's explanation, the original text and the earlier title are shown only to the author and the managers. The author is notified and can appeal once within 30 days. Only spam disappears without a mark. Everything is a row in `community_log`, written in the same transaction as the change.
+- **Reading** goes through `store.ts`, which leaves out what the reader may not see. **Writing** goes through server actions in `actions.ts` (members) and `manage.ts` (managers). Inside an action use `db()` from `tx.ts`, not `getDb()`: a second connection from inside a transaction can block the pool.
+- An answer with a safety warning, or with an open report of dangerous advice, is not promoted as "the answer that helped".
 
 ## Auth and authorization
 - **Auth.js v5** (`apps/web/src/auth.ts`) with JWT sessions and the Drizzle adapter for users and accounts. Providers are enabled by environment variables:

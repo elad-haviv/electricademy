@@ -74,7 +74,11 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           { key: "pro", name: "Pro", href: href({ tier: "pro" }), active: tier === "pro" },
         ]}
       />
-      {admin && <ManageLink href="/admin/categories">ניהול קטגוריות ודף הבית</ManageLink>}
+      {admin && (
+        <div className="ms-auto mb-4">
+          <ManageLink href="/admin/categories">ניהול קטגוריות ודף הבית</ManageLink>
+        </div>
+      )}
       </div>
       {(admin || levels.length > 0) && (
         <div className="flex items-start gap-1">

@@ -64,6 +64,20 @@
       "when": 1798232050517,
       "tag": "0008_in_site_editing",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798268108620,
+      "tag": "0009_community",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798270466406,
+      "tag": "0010_profiles",
+      "breakpoints": true
     }
   ]
 }

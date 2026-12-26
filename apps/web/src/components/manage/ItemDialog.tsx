@@ -205,6 +205,14 @@ function Fields({ info, onDirty, onSaved }: { info: ItemInfo; onDirty: (dirty: b
                   {valueOf(f) ? "החלפת התמונה" : "בחירת תמונה"}
                 </button>
               </div>
+            ) : f.options ? (
+              <select {...props}>
+                {f.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
             ) : LONG.includes(f.field) ? (
               <textarea rows={3} {...props} />
             ) : (
