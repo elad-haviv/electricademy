@@ -1,15 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Shield } from "lucide-react";
 import { buttonClass, cn } from "@electricademy/ui";
-import { sheet, field, quietButton, withAside } from "@/components/community/styles";
+import { field, manageAction, quietButton, sheet, withAside } from "@/components/community/styles";
 import { ThreadRow } from "@/components/community/ThreadRow";
 import { TopicSelect } from "@/components/community/TopicSelect";
 import { ImageTools } from "@/components/manage/ImageTools";
 import { AsideLinks, asideLinkClass } from "@/components/reading/ReadingPage";
 import { FILTERS, type Filter } from "@/lib/community/labels";
-import { countTags, getReader, listThreads } from "@/lib/community/store";
+import { communityWork, countTags, getReader, listThreads } from "@/lib/community/store";
 import { lessonTitle } from "@/lib/community/lesson";
 import { siteImage } from "@/lib/edits/catalog";
 import { COMMUNITY_TAGS } from "@/lib/labels";
@@ -43,11 +43,12 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
     return s.size ? `/community?${s}` : "/community";
   };
 
-  const [{ rows, more }, counts, open, image] = await Promise.all([
+  const [{ rows, more }, counts, open, image, work] = await Promise.all([
     listThreads({ tag, filter, query, lesson: lesson?.path, page }),
     countTags(),
-    filter === "waiting" ? { rows: [] } : listThreads({ filter: "waiting", limit: 3 }),
+    filter === "waiting" ? { rows: [] } : listThreads({ filter: "waiting", limit: 3, others: true }),
     siteImage("community"),
+    reader?.manages ? communityWork() : null,
   ]);
   const total = Object.values(counts).reduce((s, n) => s + n, 0);
   const topics = Object.entries(COMMUNITY_TAGS);
@@ -104,6 +105,14 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
             </nav>
           </div>
 
+          {work && work.reports + work.appeals > 0 && (
+            <p className="mb-3">
+              <Link href="/admin/community" className={cn(manageAction, "-ms-2 underline underline-offset-4")}>
+                <Shield className="size-4" aria-hidden />
+                {[work.reports && (work.reports === 1 ? "דיווח אחד" : `${work.reports} דיווחים`), work.appeals && (work.appeals === 1 ? "ערעור אחד" : `${work.appeals} ערעורים`)].filter(Boolean).join(" ו")} {work.reports + work.appeals === 1 ? "מחכה" : "מחכים"} לך
+              </Link>
+            </p>
+          )}
           {(query || lesson) && (
             <p className="mb-3 flex flex-wrap items-center gap-x-3 text-sm">
               {lesson && (
@@ -125,7 +134,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
           {rows.length > 0 ? (
             <ul className={cn(sheet, "divide-y divide-slate-200 overflow-hidden dark:divide-slate-800")}>
               {rows.map((t) => (
-                <ThreadRow key={t.id} t={t} />
+                <ThreadRow key={t.id} t={t} query={query} />
               ))}
             </ul>
           ) : (

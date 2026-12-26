@@ -59,6 +59,7 @@ const PAGES = [
   ["article", "/articles/why-power-factor-matters"],
   ["community", "/community"],
   ["community-thread", "/community/1"],
+  ["community-rules", "/community/rules"],
   ["login", "/login"],
   ["pricing", "/pricing"],
   ["products", "/products"],
@@ -71,6 +72,27 @@ const PAGES = [
 
 /** Signed-in pages and interactive states. Each step returns the states to audit. */
 const FLOWS = [
+  // The community, as a member: the editor with its panels, the menu of a message and the report.
+  ["community-member", async (page, audit) => {
+    await open(page, "/community/new");
+    await page.locator(".ProseMirror").waitFor();
+    await page.getByRole("button", { name: "קישור", exact: true }).click();
+    await audit("community-new");
+    await open(page, "/community/1");
+    const editor = page.locator("[data-composer] .ProseMirror");
+    await editor.waitFor();
+    const first = page.locator("article.message-target").first();
+    await first.getByRole("button", { name: "ציטוט" }).click();
+    await page.getByRole("button", { name: /^סימנים/ }).click();
+    await editor.pressSequentially("@");
+    await page.getByRole("option").first().waitFor();
+    await audit("community-reply");
+    await first.getByRole("button", { name: /^עוד פעולות/ }).click();
+    await first.getByRole("button", { name: "דיווח למנהל" }).click();
+    await audit("community-report");
+    await open(page, "/notifications");
+    await audit("notifications");
+  }],
   // The final-project course, as a free user: units 0–1 are open, the rest shows the course's paywall.
   ["course", async (page, audit, mobile) => {
     await open(page, "/tracks/final-project");

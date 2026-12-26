@@ -5,6 +5,7 @@ import { communityLog, getDb, notifications, posts, reports, threadMembers, thre
 import { getSignedInUser, getViewMode, getWriter } from "../session";
 import { canViewLesson, seesHidden } from "../visibility";
 import { quotesOf, readDoc, saysThat, snippet, type MessageDoc } from "./doc";
+import { db } from "./tx";
 import { APPEAL_DAYS, APPEALABLE, messageHref, type Filter, type LogKind, type NoticeKind, type Reason, type ReportReason } from "./labels";
 
 /** Reading the community. What the visitor may not see is left out here, never in the page. */
@@ -55,6 +56,8 @@ export interface ThreadRow {
   solved: boolean;
   /** Nobody but the asker has answered. */
   waiting: boolean;
+  /** The reply in which the words of a search were found. */
+  match: { id: number; author: string } | null;
   /** New messages since the reader's last visit. -1 = a new discussion that they have not opened. */
   fresh: number;
 }
@@ -66,17 +69,23 @@ const threadId = sql`"thread"."id"`;
 const userId = sql`"user"."id"`;
 const live = sql`p.hidden_at is null and p.deleted_at is null`;
 const answered = sql`exists (select 1 from post p where p.thread_id = ${threadId} and ${live} and p.author_id <> ${threads.authorId})`;
-const solved = sql`exists (select 1 from post p where p.id = ${threads.acceptedPostId} and ${live})`;
+/** An answer that was warned about, or that waits for a check as dangerous, solves nothing. */
+const solved = sql`exists (select 1 from post p where p.id = ${threads.acceptedPostId} and ${live}
+  and not exists (select 1 from community_log l where l.post_id = p.id and l.kind = 'warn' and l.undone_at is null)
+  and not exists (select 1 from report r where r.target_type = 'post' and r.target_id = p.id and r.reason = 'danger' and not r.resolved))`;
 /** A discussion that its author deleted before anyone replied is gone. */
 const exists = sql`not (${threads.deletedAt} is not null and not exists (select 1 from post p where p.thread_id = ${threadId} and ${live}))`;
-const waiting = sql`(${threads.pinnedAt} is null and ${threads.lockedAt} is null and ${threads.deletedAt} is null and not ${answered} and not ${solved})`;
+/** What the team opens under "general" is an announcement, and does not ask for an answer. */
+const announcement = sql`(${threads.tag} = 'general' and exists (select 1 from "user" u where u.id = ${threads.authorId} and u.role = 'admin'))`;
+const waiting = sql`(not ${announcement} and ${threads.pinnedAt} is null and ${threads.lockedAt} is null and ${threads.deletedAt} is null and not ${answered} and not ${solved})`;
 
-export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; page?: number; limit?: number }): Promise<{ rows: ThreadRow[]; more: boolean }> {
+export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; page?: number; limit?: number; /** Leaves out what the reader opened. */ others?: boolean }): Promise<{ rows: ThreadRow[]; more: boolean }> {
   const [all, reader] = await Promise.all([seesHidden(), getReader()]);
   const limit = o.limit ?? PAGE;
   const me = reader?.id ?? "";
   const where: (SQL | undefined)[] = [all ? undefined : isNull(threads.hiddenAt), exists];
   if (o.tag) where.push(eq(threads.tag, o.tag));
+  if (o.others) where.push(ne(threads.authorId, me));
   if (o.lesson) where.push(eq(threads.lessonPath, o.lesson));
   if (o.filter === "waiting") where.push(waiting);
   if (o.filter === "solved") where.push(solved);
@@ -94,6 +103,7 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
       tag: threads.tag,
       body: sql<string>`left(${threads.body}, 400)`,
       match: q ? sql<string | null>`case when ${threads.body} ilike ${q} then ${threads.body} else (select p.body from post p where p.thread_id = ${threadId} and ${live} and p.body ilike ${q} order by p.id limit 1) end` : sql<null>`null`,
+      matchId: q ? sql<number | null>`case when ${threads.title} ilike ${q} or ${threads.body} ilike ${q} then null else (select p.id from post p where p.thread_id = ${threadId} and ${live} and p.body ilike ${q} order by p.id limit 1) end` : sql<null>`null`,
       author: authorColumns,
       createdAt: threads.createdAt,
       activityAt: threads.lastActivityAt,
@@ -114,11 +124,14 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
     .limit(limit + 1)
     .offset(((o.page ?? 1) - 1) * limit);
 
+  const found = rows.flatMap((r) => r.matchId ?? []);
+  const writers = new Map(found.length ? (await getDb().select({ id: posts.id, name: publicName }).from(posts).innerJoin(users, eq(users.id, posts.authorId)).where(inArray(posts.id, found))).map((p) => [p.id, p.name]) : []);
   const weekAgo = Date.now() - 7 * 86_400_000;
   return {
     more: rows.length > limit,
-    rows: rows.slice(0, limit).map(({ body, match, seen, news, ...r }) => ({
+    rows: rows.slice(0, limit).map(({ body, match, matchId, seen, news, ...r }) => ({
       ...r,
+      match: matchId ? { id: matchId, author: writers.get(matchId) ?? "" } : null,
       excerpt: o.query && match ? snippet(match, o.query) : body.replace(/\s+/g, " "),
       fresh: !reader || r.author.id === reader.id && seen === null ? 0 : seen === null ? (r.createdAt.getTime() > weekAgo ? -1 : 0) : news,
     })),
@@ -195,8 +208,8 @@ export interface ThreadView {
   hidden: boolean;
   locked: { reason: Reason | null; decision: DecisionView | null } | null;
   pinned: boolean;
-  accepted: { id: number; byManager: boolean; author: string; excerpt: string; editedSince: boolean } | null;
-  /** "The title was changed by a manager", "moved from another topic". */
+  accepted: { id: number; byManager: boolean; author: string; excerpt: string; editedSince: boolean; risk: "warned" | "reported" | null } | null;
+  /** "The title was changed by a manager", "moved from another topic". The earlier title is only for the author and the managers. */
   changes: { kind: "retitle" | "retag"; at: Date; from: string | null; reason: Reason | null }[];
   opening: MessageView;
   replies: MessageView[];
@@ -227,6 +240,9 @@ export function decisionView(row: LogRow | undefined): DecisionView | null {
     canAppeal: !row.appeal && !row.undoneAt && APPEALABLE.includes(kind) && Date.now() - row.createdAt.getTime() < APPEAL_DAYS * 86_400_000,
   };
 }
+
+/** What was removed by the edits that still hold: the text from before the first of them. */
+const withFirst = (edit: LogRow | undefined, first: LogRow | undefined) => edit && { ...edit, before: first?.before ?? null };
 
 /** The discussion, or "hidden" for someone who may only know that it was hidden. */
 export async function getThread(id: number, at: { page?: number; message?: number }): Promise<ThreadView | "hidden" | null> {
@@ -320,7 +336,7 @@ export async function getThread(id: number, at: { page?: number; message?: numbe
       hidden: m.hiddenAt ? { at: m.hiddenAt, reason: (hide?.reason ?? null) as Reason | null } : null,
       warning: readable ? (((latest("warn", postId)?.after as { text?: string } | null)?.text ?? null)) : null,
       caution: state === "shown" && mineReports.some((r) => r.reason === "danger"),
-      decision: insider ? decisionView(state === "hidden" ? hide : edit) : null,
+      decision: insider ? decisionView(state === "hidden" ? hide : withFirst(edit, log.find((l) => l.kind === "edit" && l.postId === postId))) : null,
       reports: all ? [...grouped.values()] : [],
     };
   }
@@ -337,6 +353,11 @@ export async function getThread(id: number, at: { page?: number; message?: numbe
   if (others.length)
     for (const q of await db.select({ id: posts.id, body: posts.body, author: publicName }).from(posts).innerJoin(users, eq(users.id, posts.authorId)).where(and(inArray(posts.id, others), eq(posts.threadId, id), visiblePost())))
       quotes[q.id] = { author: q.author, text: q.body };
+
+  // what a message no longer says does not reach anyone inside a quote of it, also not the person who quoted
+  for (const m of [opening, ...shown])
+    if (m.doc)
+      m.doc = { ...m.doc, content: m.doc.content.map((b) => (b.type === "quote" && !saysThat(quotes[b.attrs.post]?.text ?? "", b.attrs.text) ? { ...b, attrs: { ...b.attrs, name: "", text: "" } } : b)) };
 
   const lock = latest("lock", null);
   return {
@@ -356,12 +377,13 @@ export async function getThread(id: number, at: { page?: number; message?: numbe
           author: accepted.author,
           excerpt: accepted.body.replace(/\s+/g, " ").slice(0, 240),
           editedSince: await editedSinceAccepted(id, accepted),
+          risk: latest("warn", accepted.id) ? "warned" : (await db.$count(reports, and(eq(reports.resolved, false), eq(reports.reason, "danger"), eq(reports.targetType, "post"), eq(reports.targetId, accepted.id)))) ? "reported" : null,
         }
       : null,
     changes: (["retitle", "retag"] as const).flatMap((kind) => {
       const row = latest(kind, null);
-      // the earlier title is told only to those who may see what was removed
-      return row ? [{ kind, at: row.createdAt, from: kind === "retag" ? ((row.before as { tag?: string } | null)?.tag ?? null) : null, reason: row.reason as Reason | null }] : [];
+      const before = row?.before as { tag?: string; title?: string } | null | undefined;
+      return row ? [{ kind, at: row.createdAt, from: (kind === "retag" ? before?.tag : all || me === t.authorId ? before?.title : null) ?? null, reason: row.reason as Reason | null }] : [];
     }),
     opening,
     replies: shown,
@@ -385,11 +407,10 @@ async function editedSinceAccepted(threadId: number, post: { id: number; editedA
 
 /** Can these words be quoted from that message, and whose are they? */
 export async function quoteSource(threadId: number, post: number, text: string): Promise<{ authorId: string; name: string } | null> {
-  const db = getDb();
   const [row] =
     post === 0
-      ? await db.select({ body: threads.body, authorId: threads.authorId, name: publicName }).from(threads).innerJoin(users, eq(users.id, threads.authorId)).where(and(eq(threads.id, threadId), isNull(threads.deletedAt)))
-      : await db.select({ body: posts.body, authorId: posts.authorId, name: publicName }).from(posts).innerJoin(users, eq(users.id, posts.authorId)).where(and(eq(posts.id, post), eq(posts.threadId, threadId), visiblePost()));
+      ? await db().select({ body: threads.body, authorId: threads.authorId, name: publicName }).from(threads).innerJoin(users, eq(users.id, threads.authorId)).where(and(eq(threads.id, threadId), isNull(threads.deletedAt)))
+      : await db().select({ body: posts.body, authorId: posts.authorId, name: publicName }).from(posts).innerJoin(users, eq(users.id, posts.authorId)).where(and(eq(posts.id, post), eq(posts.threadId, threadId), visiblePost()));
   return row && saysThat(row.body, text) ? { authorId: row.authorId, name: row.name } : null;
 }
 
@@ -398,7 +419,7 @@ export async function findPeople(query: string, thread: number | null, except: s
   const here = thread
     ? sql<boolean>`(exists (select 1 from post p where p.thread_id = ${thread} and p.author_id = ${userId} and ${live}) or exists (select 1 from thread t where t.id = ${thread} and t.author_id = ${userId}))`
     : sql<boolean>`false`;
-  return getDb()
+  return db()
     .select({ ...authorColumns, here })
     .from(users)
     .where(
@@ -414,7 +435,7 @@ export async function findPeople(query: string, thread: number | null, except: s
 
 /** The people behind these ids, as they may be mentioned. */
 export async function peopleByIds(ids: string[]): Promise<Author[]> {
-  return ids.length ? getDb().select(authorColumns).from(users).where(and(inArray(users.id, ids), sql`(exists (select 1 from post p where p.author_id = ${userId}) or exists (select 1 from thread t where t.author_id = ${userId}))`)) : [];
+  return ids.length ? db().select(authorColumns).from(users).where(and(inArray(users.id, ids), sql`(exists (select 1 from post p where p.author_id = ${userId}) or exists (select 1 from thread t where t.author_id = ${userId}))`)) : [];
 }
 
 /* ───────────── Notifications ───────────── */
@@ -423,7 +444,10 @@ export interface Notice {
   id: number;
   kind: NoticeKind;
   href: string;
+  /** null also when the discussion was hidden: its title may be the reason. */
   title: string | null;
+  /** The start of the message that it is about. */
+  excerpt: string | null;
   actor: string | null;
   count: number;
   at: Date;
@@ -431,8 +455,8 @@ export interface Notice {
   decision: { kind: LogKind; reason: Reason | null; note: string | null; accepted: boolean | null; answer: string | null } | null;
 }
 
-/** A notification of a discussion that was hidden since then is not shown, except the one that says so to its author. */
-const reachable = sql`(${notifications.threadId} is null or ${notifications.logId} is not null or exists (select 1 from thread t where t.id = ${notifications.threadId} and t.hidden_at is null))`;
+/** A notification of a discussion that was hidden since then is not shown, except what was decided about the person or their report. */
+const reachable = sql`(${notifications.threadId} is null or ${notifications.logId} is not null or ${notifications.kind} in ('report-handled', 'report-kept') or exists (select 1 from thread t where t.id = ${notifications.threadId} and t.hidden_at is null))`;
 
 export async function countUnread(): Promise<number> {
   if (await getViewMode()) return 0;
@@ -442,19 +466,30 @@ export async function countUnread(): Promise<number> {
 
 export async function listNotices(userId: string): Promise<Notice[]> {
   const rows = await getDb()
-    .select({ n: notifications, title: threads.title, actor: sql<string | null>`case when ${users.id} is null then null else ${publicName} end`, log: communityLog })
+    .select({
+      n: notifications,
+      title: sql<string | null>`case when ${threads.hiddenAt} is null or ${threads.authorId} = ${userId} then ${threads.title} end`,
+      body: sql<string | null>`case when ${threads.hiddenAt} is null and ${posts.hiddenAt} is null then left(coalesce(${posts.body}, ${threads.body}), 200) end`,
+      actor: sql<string | null>`case when ${users.id} is null then null else ${publicName} end`,
+      log: communityLog,
+    })
     .from(notifications)
     .leftJoin(threads, eq(threads.id, notifications.threadId))
+    .leftJoin(posts, eq(posts.id, notifications.postId))
     .leftJoin(users, eq(users.id, notifications.actorId))
     .leftJoin(communityLog, eq(communityLog.id, notifications.logId))
     .where(and(eq(notifications.userId, userId), reachable))
     .orderBy(sql`${notifications.readAt} is not null`, desc(notifications.createdAt), desc(notifications.id))
     .limit(100);
-  return rows.map(({ n, title, actor, log }) => ({
+  const told = new Set<number>();
+  // of the news of one discussion that were already read, the last is enough
+  const kept = rows.filter(({ n }) => n.kind !== "thread" || !n.readAt || !n.threadId || (!told.has(n.threadId) && told.add(n.threadId)));
+  return kept.map(({ n, title, body, actor, log }) => ({
     id: n.id,
     kind: n.kind as NoticeKind,
     href: n.threadId ? messageHref(n.threadId, n.postId) : "/community",
     title,
+    excerpt: log?.kind === "warn" ? ((log.after as { text?: string } | null)?.text ?? null) : ["mention", "reply", "thread", "new-thread"].includes(n.kind) ? body?.replace(/\s+/g, " ").trim() || null : null,
     actor,
     count: n.count,
     at: n.createdAt,
@@ -525,6 +560,10 @@ export interface LogEntry {
   postId: number | null;
   title: string | null;
   decision: DecisionView;
+  /** The title or the topic before and after a change. */
+  change: { from: string; to: string } | null;
+  /** For an appeal: what the message says now. */
+  text: string | null;
   undone: boolean;
 }
 
@@ -534,6 +573,7 @@ export async function listLog(o: { appeals?: boolean; limit?: number } = {}): Pr
     .select({
       log: communityLog,
       title: threads.title,
+      text: sql<string | null>`case when ${communityLog.postId} is null then ${threads.body} else (select p.body from post p where p.id = ${communityLog.postId}) end`,
       subject: { ...authorColumns, exists: users.id },
       actor: sql<string | null>`(select coalesce(u.display_name, u.name) from "user" u where u.id = ${communityLog.actorId})`,
     })
@@ -543,7 +583,8 @@ export async function listLog(o: { appeals?: boolean; limit?: number } = {}): Pr
     .where(o.appeals ? and(isNotNull(communityLog.appeal), isNull(communityLog.appealAccepted)) : and(ne(communityLog.kind, "self-edit"), ne(communityLog.kind, "self-delete"), sql`not (${communityLog.kind} in ('accept', 'unaccept') and ${communityLog.actorId} = (select t.author_id from thread t where t.id = ${communityLog.threadId}))`))
     .orderBy(o.appeals ? asc(communityLog.appealedAt) : desc(communityLog.id))
     .limit(o.limit ?? 100);
-  return rows.map(({ log, title, subject, actor }) => ({
+  const changed = (v: unknown) => (v as { title?: string; tag?: string } | null)?.title ?? (v as { tag?: string } | null)?.tag;
+  return rows.map(({ log, title, text, subject, actor }) => ({
     id: log.id,
     kind: log.kind as LogKind,
     at: log.createdAt,
@@ -553,6 +594,8 @@ export async function listLog(o: { appeals?: boolean; limit?: number } = {}): Pr
     postId: log.postId,
     title,
     decision: decisionView(log)!,
+    change: ["retitle", "retag"].includes(log.kind) && changed(log.before) ? { from: changed(log.before)!, to: changed(log.after) ?? "" } : null,
+    text: o.appeals ? text : null,
     undone: log.undoneAt !== null,
   }));
 }
@@ -562,11 +605,15 @@ export async function listSuspended(): Promise<(Author & { until: Date })[]> {
 }
 
 /** Messages and appeals that wait for a manager. */
-export const countCommunityWork = cache(async (): Promise<number> => {
+export const communityWork = cache(async (): Promise<{ reports: number; appeals: number }> => {
   const db = getDb();
   const [[reported], appeals] = await Promise.all([
     db.select({ n: sql<number>`count(distinct (${reports.targetType}, ${reports.targetId}))::int` }).from(reports).where(eq(reports.resolved, false)),
     db.$count(communityLog, and(isNotNull(communityLog.appeal), isNull(communityLog.appealAccepted))),
   ]);
-  return (reported?.n ?? 0) + appeals;
+  return { reports: reported?.n ?? 0, appeals };
 });
+export const countCommunityWork = async () => {
+  const w = await communityWork();
+  return w.reports + w.appeals;
+};

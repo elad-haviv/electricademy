@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, EyeOff, Lock, Pin } from "lucide-react";
 import { Badge, cn } from "@electricademy/ui";
-import { repliesText } from "@/lib/community/labels";
+import { messageHref, repliesText } from "@/lib/community/labels";
 import type { ThreadRow as Row } from "@/lib/community/store";
 import { COMMUNITY_TAGS } from "@/lib/labels";
 import { Avatar } from "./Avatar";
@@ -9,8 +9,21 @@ import { When } from "./When";
 
 const state = "inline-flex items-center gap-1 text-[13px] font-semibold";
 
+/** The words of a search stand out. */
+function Found({ text, query }: { text: string; query: string }) {
+  const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <b className="text-slate-900 dark:text-white">{text.slice(at, at + query.length)}</b>
+      {text.slice(at + query.length)}
+    </>
+  );
+}
+
 /** A discussion in the list. The whole row opens it; `jump` leads to the first message that the reader has not seen. */
-export function ThreadRow({ t }: { t: Row }) {
+export function ThreadRow({ t, query = "" }: { t: Row; query?: string }) {
   const fresh = t.fresh === -1 ? "חדש" : t.fresh === 1 ? "תגובה חדשה" : t.fresh > 0 ? `${t.fresh} חדשות` : null;
   return (
     <li className="relative flex gap-3 px-4 py-4 hover:bg-slate-50 lg:gap-4 lg:px-6 lg:py-5 dark:hover:bg-slate-800/50">
@@ -21,8 +34,15 @@ export function ThreadRow({ t }: { t: Row }) {
             <span dir="auto">{t.title}</span>
           </Link>
         </h2>
+        {t.match && (
+          <p className="relative mt-0.5 text-sm">
+            <Link href={messageHref(t.id, t.match.id)} className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300">
+              נמצא בתגובה של <bdi>{t.match.author}</bdi>
+            </Link>
+          </p>
+        )}
         <p className="mt-0.5 line-clamp-1 text-sm text-slate-600 dark:text-slate-400" dir="auto">
-          {t.excerpt || "הטקסט שפתח את הדיון נמחק."}
+          {t.excerpt ? <Found text={t.excerpt} query={query} /> : "הטקסט שפתח את הדיון נמחק."}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600 dark:text-slate-400">
           {fresh && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">{fresh}</span>}

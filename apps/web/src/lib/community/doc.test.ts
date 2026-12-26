@@ -47,6 +47,12 @@ it("reads messages from before the editor", () => {
   expect(docText(textToDoc("שורה\nעוד\n\nפסקה"))).toBe("שורה\nעוד\nפסקה");
 });
 
+it("starts a search excerpt at a word", () => {
+  const text = `${"מילה ארוכה ".repeat(20)}מחפשים מפסק כאן`;
+  expect(snippet(text, "מפסק")).toMatch(/^…(מילה|ארוכה) /);
+  expect(snippet("מפסק קצר", "מפסק")).toBe("מפסק קצר");
+});
+
 it("finds a quote whatever the line breaks", () => {
   expect(saysThat("אחת שתיים\nשלוש", "שתיים  שלוש")).toBe(true);
   expect(saysThat("אחת שתיים", "שלוש")).toBe(false);

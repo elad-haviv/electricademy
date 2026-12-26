@@ -49,10 +49,16 @@ function QuotedView({ editor, node, getPos, deleteNode }: NodeViewProps) {
   return (
     <NodeViewWrapper className="quoted relative pe-12" contentEditable={false} onMouseDown={after}>
       <p className="font-bold">
-        <bdi>{String(node.attrs.name)}</bdi> כתב/ה:
+        {node.attrs.name ? (
+          <>
+            <bdi>{String(node.attrs.name)}</bdi> כתב/ה:
+          </>
+        ) : (
+          "ציטוט"
+        )}
       </p>
       <p className="line-clamp-4" dir="auto">
-        {String(node.attrs.text)}
+        {String(node.attrs.text) || "הציטוט לא מוצג, כי ההודעה המקורית השתנתה או הוסרה."}
       </p>
       <button type="button" aria-label="הסרת הציטוט" title="הסרת הציטוט" onClick={deleteNode} className="absolute end-0 top-0 grid size-11 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700">
         <X className="size-4" aria-hidden />
@@ -113,14 +119,18 @@ export interface MessageEditorProps {
   /** Ctrl+Enter, or ⌘+Enter. */
   onSubmit?: () => void;
   describedBy?: string;
+  /** While the message is being sent: what is typed then would be lost. */
+  readOnly?: boolean;
 }
 
-export function MessageEditor({ label, placeholder, initial, threadId, autoFocus, onReady, onChange, onSubmit, describedBy }: MessageEditorProps) {
+export function MessageEditor({ label, placeholder, initial, threadId, autoFocus, onReady, onChange, onSubmit, describedBy, readOnly = false }: MessageEditorProps) {
   const listId = useId();
   const box = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState("");
   const [picker, setPicker] = useState<{ from: number; to: number; query: string; top: number; right: number } | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
+  /** What was searched and not found. */
+  const [nobody, setNobody] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   /** Escape closes the list until the next @. */
   const closedAt = useRef<number | null>(null);
@@ -217,6 +227,10 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor]);
 
+  useEffect(() => {
+    if (!editor.isDestroyed) editor.setEditable(!readOnly, false);
+  }, [editor, readOnly]);
+
   /* ───────────── Mentions ───────────── */
 
   const query = picker?.query;
@@ -227,6 +241,7 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
       const r = await searchPeople(query, threadId).catch(() => null);
       if (stale) return;
       setPeople(r?.ok ? r.people : []);
+      setNobody(r?.ok && !r.people.length ? query : null);
       setActive(0);
     }, query ? 150 : 0);
     return () => {
@@ -296,14 +311,21 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
               className={cn("flex min-h-11 cursor-pointer items-center gap-2 px-3", i === active && "bg-brand-100 dark:bg-brand-950")}
             >
               <Avatar person={p} className="size-7! text-xs!" />
-              <bdi className="min-w-0 truncate font-semibold">{p.name}</bdi>
-              <span className="ms-auto text-xs whitespace-nowrap text-slate-600 dark:text-slate-400">{p.manager ? "מנהל האתר" : p.here ? "בדיון הזה" : ""}</span>
+              <span className="min-w-0 py-1 leading-5">
+                <bdi className="block font-semibold break-words">{p.name}</bdi>
+                {(p.manager || p.here) && <span className="block text-xs text-slate-600 dark:text-slate-400">{p.manager ? "מנהל האתר" : "בדיון הזה"}</span>}
+              </span>
             </li>
           ))}
         </ul>
       )}
+      {picker && query && nobody === query && (
+        <p style={{ top: picker.top, right: picker.right }} className="absolute z-20 w-64 rounded-xl bg-white p-3 text-sm shadow-lg ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-600">
+          לא מצאנו כאן את השם הזה. בלי בחירה מהרשימה לא תישלח התראה.
+        </p>
+      )}
       <p role="status" className="sr-only">
-        {open ? `${people.length} אנשים לבחירה, בחצים וב-Enter` : ""}
+        {picker && query && nobody === query ? "לא מצאנו כאן את השם הזה" : open ? `${people.length} אנשים לבחירה, בחצים וב-Enter` : ""}
       </p>
     </div>
   );

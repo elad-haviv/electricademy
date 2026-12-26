@@ -1,19 +1,12 @@
 import "server-only";
-import { AsyncLocalStorage } from "node:async_hooks";
 import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
-import { communityLog, type Database, getDb, notifications, posts, reports, threadMembers, threads, users } from "@electricademy/db";
-import { cleanDoc, CommunityError, docText, linksOf, MAX_MENTIONS, mentionsOf, quotesOf, type MessageDoc } from "./doc";
+import { communityLog, notifications, posts, reports, threadMembers, threads, users } from "@electricademy/db";
+import { cleanDoc, CommunityError, docText, linksOf, MAX_MENTIONS, MAX_QUOTES, mentionsOf, quotesOf, type MessageDoc } from "./doc";
 import type { LogKind, NoticeKind, Reason } from "./labels";
 import { peopleByIds, quoteSource } from "./store";
+import { db } from "./tx";
 
 /** The pieces that the members' and the managers' actions share. */
-
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-const current = new AsyncLocalStorage<Tx>();
-/** The transaction of the action that is running. */
-export const db = (): Database | Tx => current.getStore() ?? getDb();
-/** All of an action or none of it: a message is never changed without the line in the log that says so. */
-export const atomic = <T>(run: () => Promise<T>): Promise<T> => getDb().transaction((tx) => current.run(tx, run));
 
 export interface Checked {
   doc: MessageDoc;
@@ -31,9 +24,15 @@ export async function checkMessage(raw: unknown, threadId: number | null, kept: 
   const doc = cleanDoc(raw);
   const text = docText(doc);
   const quoted: string[] = [];
-  for (const q of quotesOf(doc)) {
-    const old = kept && quotesOf(kept).find((k) => k.attrs.post === q.attrs.post && k.attrs.text === q.attrs.text);
-    const source = threadId === null ? null : await quoteSource(threadId, q.attrs.post, q.attrs.text);
+  const quotes = quotesOf(doc);
+  if (quotes.length > MAX_QUOTES) throw new CommunityError(`אפשר לצטט עד ${MAX_QUOTES} קטעים בהודעה.`);
+  const before = kept ? quotesOf(kept) : [];
+  for (const q of quotes) {
+    // the editor gets no words for a quote that is not shown any more; what was there stays
+    const old = before.find((k) => k.attrs.post === q.attrs.post && (q.attrs.text ? k.attrs.text === q.attrs.text : !quotes.some((x) => x.attrs.text === k.attrs.text)));
+    if (old && !q.attrs.text) before.splice(before.indexOf(old), 1);
+    if (old) q.attrs.text = old.attrs.text;
+    const source = threadId === null || !q.attrs.text ? null : await quoteSource(threadId, q.attrs.post, q.attrs.text);
     if (source) {
       q.attrs.name = source.name;
       quoted.push(source.authorId);
@@ -44,21 +43,47 @@ export async function checkMessage(raw: unknown, threadId: number | null, kept: 
 
   const ids = mentionsOf(doc);
   if (ids.length > MAX_MENTIONS) throw new CommunityError(`אפשר לתייג עד ${MAX_MENTIONS} אנשים בהודעה.`);
+  const known = new Set(kept ? mentionsOf(kept) : []);
   const people = new Map((await peopleByIds(ids)).map((p) => [p.id, p.name]));
-  const fix = (n: { type?: string; attrs?: { id?: string; label?: string }; content?: unknown[] }) => {
-    if (n.type === "mention" && n.attrs) n.attrs.label = people.get(n.attrs.id ?? "") ?? n.attrs.label;
+  const fix = (n: { type?: string; text?: string; attrs?: { id?: string; label?: string }; content?: unknown[] }) => {
+    if (n.type === "mention" && n.attrs) {
+      const name = people.get(n.attrs.id ?? "");
+      if (name) n.attrs.label = name;
+      else if (!known.has(n.attrs.id ?? "")) {
+        // nobody who can be mentioned: only words
+        Object.assign(n, { type: "text", text: `@${n.attrs.label}` });
+        delete n.attrs;
+      }
+    }
     n.content?.forEach((c) => fix(c as typeof n));
   };
   fix(doc as Parameters<typeof fix>[0]);
   return { doc, text: docText(doc), mentioned: [...people.keys()], quoted };
 }
 
-/** How much one person may write. A real conversation does not reach these. */
-export async function checkPace(userId: string, checked: Checked, kind: "thread" | "reply") {
-  const since = (ms: number) => new Date(Date.now() - ms);
-  const hour = 3_600_000;
+const since = (ms: number) => new Date(Date.now() - ms);
+const hour = 3_600_000;
+/** One at a time for each person, so that many requests at once do not all find room. */
+const takeTurn = (userId: string) => db().execute(sql`select pg_advisory_xact_lock(hashtext(${`community:${userId}`}))`);
+
+async function checkLinks(userId: string, doc: MessageDoc): Promise<boolean> {
   const [person] = await db().select({ createdAt: users.createdAt }).from(users).where(eq(users.id, userId));
   const isNew = !person || person.createdAt > since(24 * hour);
+  if (isNew && linksOf(doc).length > 2) throw new CommunityError("ביום הראשון אפשר להוסיף עד שני קישורים להודעה.");
+  return isNew;
+}
+
+export async function checkEditPace(userId: string, doc: MessageDoc) {
+  await takeTurn(userId);
+  await checkLinks(userId, doc);
+  if ((await db().$count(communityLog, and(eq(communityLog.actorId, userId), eq(communityLog.kind, "self-edit"), gt(communityLog.createdAt, since(10 * 60_000))))) >= 20)
+    throw new CommunityError("ערכתם הרבה בזמן קצר. אפשר להמשיך בעוד כמה דקות.");
+}
+
+/** How much one person may write. A real conversation does not reach these. */
+export async function checkPace(userId: string, checked: Checked, kind: "thread" | "reply") {
+  await takeTurn(userId);
+  const isNew = await checkLinks(userId, checked.doc);
   const [[burst], [day], [opened], [same]] = await Promise.all([
     db().select({ n: count() }).from(posts).where(and(eq(posts.authorId, userId), gt(posts.createdAt, since(10 * 60_000)))),
     db().select({ n: count() }).from(posts).where(and(eq(posts.authorId, userId), gt(posts.createdAt, since(24 * hour)))),
@@ -69,7 +94,6 @@ export async function checkPace(userId: string, checked: Checked, kind: "thread"
   if (kind === "reply" && day!.n >= (isNew ? 20 : 100)) throw new CommunityError("הגעתם למספר התגובות המרבי ליום. אפשר להמשיך מחר.");
   if (kind === "thread" && opened!.n >= (isNew ? 3 : 10)) throw new CommunityError("הגעתם למספר הדיונים החדשים המרבי ליום. אפשר להמשיך מחר.");
   if (kind === "reply" && same && checked.text.length > 20) throw new CommunityError("כבר פרסמתם את ההודעה הזאת.");
-  if (isNew && linksOf(checked.doc).length > 2) throw new CommunityError("ביום הראשון אפשר להוסיף עד שני קישורים להודעה.");
 }
 
 export async function follow(userId: string, threadId: number, following = true, read?: number) {
@@ -122,13 +146,13 @@ export interface Target {
 }
 export const targetIds = (t: Target, threadId: number) => ({ threadId, postId: t.type === "post" ? t.id : null });
 
-/** The message behind a target, whatever its state. The caller checks who is asking. */
+/** The message behind a target, whatever its state, kept for this action until it ends. The caller checks who is asking. */
 export async function readTarget(t: Target) {
   if (t.type === "thread") {
-    const [row] = await db().select().from(threads).where(eq(threads.id, t.id)).limit(1);
+    const [row] = await db().select().from(threads).where(eq(threads.id, t.id)).limit(1).for("no key update");
     return row ? { ...row, threadId: row.id, thread: row } : null;
   }
-  const [row] = await db().select({ p: posts, t: threads }).from(posts).innerJoin(threads, eq(threads.id, posts.threadId)).where(eq(posts.id, t.id)).limit(1);
+  const [row] = await db().select({ p: posts, t: threads }).from(posts).innerJoin(threads, eq(threads.id, posts.threadId)).where(eq(posts.id, t.id)).limit(1).for("no key update", { of: posts });
   return row ? { ...row.p, thread: row.t } : null;
 }
 

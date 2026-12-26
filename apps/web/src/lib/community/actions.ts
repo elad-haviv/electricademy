@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, count, eq, gt, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { can } from "@electricademy/auth";
-import { communityLog, getDb, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
+import { communityLog, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
 import { COMMUNITY_TAGS } from "../labels";
 import { canManage, getCurrentAccess, getSignedInUser, getViewMode } from "../session";
 import { canViewLesson } from "../visibility";
@@ -12,7 +12,8 @@ import { CommunityError, readDoc } from "./doc";
 import { APPEAL_DAYS, APPEALABLE, REPORT_REASONS, type LogKind } from "./labels";
 import { checkName } from "./names";
 import { decisionView, findPeople, findSimilar } from "./store";
-import { atomic, checkMessage, checkPace, db, follow, log, notifyOfMessage, readTarget, targetIds, undo } from "./write";
+import { atomic, attempt, db } from "./tx";
+import { checkEditPace, checkMessage, checkPace, follow, log, notifyOfMessage, readTarget, targetIds, undo } from "./write";
 
 /**
  * What members do in the community. Each function is reachable by a direct POST, so each one checks by itself who is
@@ -27,19 +28,20 @@ interface Me {
   displayName: string | null;
 }
 
-async function member<T extends object = object>(needs: "read" | "write", run: (me: Me) => Promise<Answer<T>>): Promise<Answer<T>> {
+async function member<T extends object = object>(needs: "read" | "write" | "look", run: (me: Me) => Promise<Answer<T>>): Promise<Answer<T>> {
   try {
     const user = await getSignedInUser();
     if (!user) return { ok: false, reason: "signed-out", error: "צריך להתחבר שוב. הטקסט שכתבתם נשמר כאן." };
     if (await getViewMode()) return { ok: false, error: "בתצוגת מבקר שום דבר לא נשמר." };
     const [row] = await db().select({ displayName: users.displayName, suspendedUntil: users.suspendedUntil }).from(users).where(eq(users.id, user.id)).limit(1);
     if (!row) return { ok: false, reason: "signed-out", error: "צריך להתחבר שוב. הטקסט שכתבתם נשמר כאן." };
-    if (needs === "write") {
+    if (needs !== "read") {
       if (!can(await getCurrentAccess(), "community.post")) return { ok: false, error: "אין הרשאה לכתוב בקהילה." };
       if (row.suspendedUntil && row.suspendedUntil > new Date()) return { ok: false, error: "הכתיבה בקהילה הושעתה. הפרטים נמצאים בהתראות." };
     }
     const me = { id: user.id, manages: await canManage(), displayName: row.displayName };
-    return await atomic(() => run(me));
+    // a search changes nothing, and does not need a transaction on every letter
+    return await (needs === "look" ? run(me) : atomic(() => run(me)));
   } catch (error) {
     if (error instanceof CommunityError) return { ok: false, error: error.message };
     if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? "קלט לא תקין" };
@@ -57,13 +59,12 @@ const refresh = (threadId: number) => {
 
 /* ───────────── Name ───────────── */
 
-/** Outside the action's transaction: a name that is taken would end it. */
 async function saveName(me: Me, typed: string): Promise<string | null> {
   const checked = checkName(typed, me.manages);
   if ("error" in checked) return checked.error;
   if (checked.name === me.displayName) return null;
   try {
-    await getDb().update(users).set({ displayName: checked.name }).where(eq(users.id, me.id));
+    await attempt(() => db().update(users).set({ displayName: checked.name }).where(eq(users.id, me.id)));
     return null;
   } catch (error) {
     const code = (error as { code?: string }).code ?? (error as { cause?: { code?: string } }).cause?.code;
@@ -95,13 +96,14 @@ const title = z.string().trim().min(5, "הכותרת קצרה מדי. כתבו �
 const newThread = z.object({ title, tag: z.enum(Object.keys(COMMUNITY_TAGS) as [string, ...string[]], "בחרו נושא"), doc: z.unknown(), lessonPath: z.string().max(300).optional(), name });
 
 export async function createThread(input: z.input<typeof newThread>): Promise<Answer<{ id: number }>> {
+  const asked = newThread.shape.lessonPath.safeParse(input?.lessonPath).data;
+  const lessonPath = asked && (await canViewLesson(asked).catch(() => false)) ? asked : null;
   return member("write", async (me) => {
     const p = newThread.parse(input);
     const message = await checkMessage(p.doc, null, null, 10);
     if (!me.manages) await checkPace(me.id, message, "thread");
     const unnamed = await needName(me, p.name);
     if (unnamed && !unnamed.ok) return unnamed;
-    const lessonPath = p.lessonPath && (await canViewLesson(p.lessonPath)) ? p.lessonPath : null;
     const [thread] = await db().insert(threads).values({ title: p.title, tag: p.tag, body: message.text, doc: message.doc, lessonPath, authorId: me.id }).returning({ id: threads.id });
     await follow(me.id, thread!.id);
     await notifyOfMessage({ threadId: thread!.id, postId: null, actorId: me.id, ...message, isNewThread: true });
@@ -142,7 +144,7 @@ export async function editOwn(input: z.input<typeof ownEdit>): Promise<Answer> {
     const m = await readTarget(p.target);
     if (!m || m.authorId !== me.id || m.deletedAt) return { ok: false, error: "ההודעה לא נמצאה." };
     if (m.hiddenAt || (m.thread.hiddenAt && !me.manages)) return { ok: false, error: "ההודעה הוסתרה, ולכן אי אפשר לערוך אותה. אפשר לערער על ההחלטה." };
-    if (m.body !== p.was) return { ok: false, error: "ההודעה השתנתה בינתיים. רעננו את העמוד ונסו שוב." };
+    if (m.body !== p.was) return { ok: false, error: "ההודעה השתנתה בינתיים במקום אחר. העתיקו את מה שכתבתם, רעננו את העמוד ונסו שוב." };
     const about = targetIds(p.target, m.threadId);
     const [byManager] = await db()
       .select({ reason: communityLog.reason })
@@ -151,6 +153,7 @@ export async function editOwn(input: z.input<typeof ownEdit>): Promise<Answer> {
       .limit(1);
     if (byManager && byManager.reason !== "technical" && !me.manages) return { ok: false, error: "מנהל האתר ערך את ההודעה הזאת. כדי לשנות אותה אפשר לערער, או לכתוב תגובה חדשה." };
     const message = await checkMessage(p.doc, m.threadId, readDoc(m), p.target.type === "thread" ? 10 : 2);
+    if (!me.manages) await checkEditPace(me.id, message.doc);
     const answered = await db().$count(posts, and(eq(posts.threadId, m.threadId), gt(posts.id, about.postId ?? 0), isNull(posts.deletedAt)));
     const reported = await db().$count(reports, and(eq(reports.targetType, p.target.type), eq(reports.targetId, p.target.id)));
     const quiet = !m.editedAt && !answered && !reported && Date.now() - m.createdAt.getTime() < QUIET_MS;
@@ -219,6 +222,8 @@ export async function acceptAnswer(threadId: number, postId: number, on: boolean
   return member<object>("write", async (me) => {
     const { m } = await shown(me, { type: "post", id: postId });
     if (m.threadId !== threadId || (m.thread.authorId !== me.id && !me.manages)) return { ok: false, error: "רק מי שפתח את הדיון יכול לסמן את התשובה שעזרה." };
+    // already so, or another reply was marked since the page was opened
+    if ((m.thread.acceptedPostId === postId) === z.boolean().parse(on)) return { ok: true };
     const byManager = m.thread.authorId !== me.id;
     await db().update(threads).set({ acceptedPostId: on ? postId : null, acceptedByManager: on && byManager }).where(eq(threads.id, threadId));
     const about = { threadId, postId };
@@ -272,16 +277,17 @@ export async function markAllRead(): Promise<Answer> {
 
 export async function setFollowing(threadId: number, on: boolean): Promise<Answer> {
   return member<object>("read", async (me) => {
-    const { m } = await shown(me, { type: "thread", id: threadId }).catch(() => ({ m: null }));
-    if (!m) return { ok: false, error: "הדיון לא נמצא." };
-    await follow(me.id, m.threadId, z.boolean().parse(on));
-    revalidatePath(`/community/${m.threadId}`);
+    const [found] = await db().select({ id: threads.id, hiddenAt: threads.hiddenAt }).from(threads).where(eq(threads.id, id.parse(threadId))).limit(1);
+    // a discussion can always be left
+    if (!found || (found.hiddenAt && on && !me.manages)) return { ok: false, error: "הדיון לא נמצא." };
+    await follow(me.id, found.id, z.boolean().parse(on));
+    revalidatePath(`/community/${found.id}`);
     return { ok: true };
   });
 }
 
 export async function searchPeople(query: string, threadId: number | null): Promise<Answer<{ people: { id: string; name: string; here: boolean; manager: boolean }[] }>> {
-  return member("write", async (me) => ({ ok: true, people: await findPeople(z.string().max(40).parse(query).trim(), id.nullable().parse(threadId), me.id) }));
+  return member("look", async (me) => ({ ok: true, people: await findPeople(z.string().max(40).parse(query).trim(), id.nullable().parse(threadId), me.id) }));
 }
 
 export async function similarThreads(typed: string): Promise<{ id: number; title: string; replies: number }[]> {

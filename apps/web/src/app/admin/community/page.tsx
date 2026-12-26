@@ -6,6 +6,7 @@ import { When } from "@/components/community/When";
 import { adminMetadata, managersOnly } from "@/lib/adminPage";
 import { docText } from "@/lib/community/doc";
 import { isOpenEnded, LOG_KINDS, messageHref, REASONS, REPORT_REASONS, shortDate } from "@/lib/community/labels";
+import { COMMUNITY_TAGS } from "@/lib/labels";
 import { listLog, listReports, listSuspended, type LogEntry } from "@/lib/community/store";
 
 export const dynamic = "force-dynamic";
@@ -92,6 +93,19 @@ export default async function CommunityAdminPage() {
               <blockquote className="border-s-4 border-slate-300 ps-3 whitespace-pre-wrap dark:border-slate-600" dir="auto">
                 {e.decision.appeal!.text}
               </blockquote>
+              {e.decision.note && (
+                <p className="text-sm">
+                  <b>ההסבר שנשלח לכותב:</b> {e.decision.note}
+                </p>
+              )}
+              {e.kind !== "suspend" && e.text !== null && (
+                <div className="text-sm">
+                  <p className="font-bold">{e.kind === "hide" ? "ההודעה שהוסתרה:" : e.kind === "edit" ? "הנוסח אחרי העריכה:" : "ההודעה שפתחה את הדיון:"}</p>
+                  <p className="line-clamp-6 whitespace-pre-wrap" dir="auto">
+                    {e.text || "ההודעה נמחקה על ידי הכותב."}
+                  </p>
+                </div>
+              )}
               {e.decision.original && (
                 <details className="text-sm">
                   <summary className="min-h-8 cursor-pointer font-bold">הנוסח המקורי</summary>
@@ -146,6 +160,11 @@ export default async function CommunityAdminPage() {
                   <bdi>{e.actor}</bdi>, <When date={e.at} />
                 </span>
               </p>
+              {e.change && (
+                <p>
+                  <bdi>{COMMUNITY_TAGS[e.change.from] ?? e.change.from}</bdi> ← <bdi>{COMMUNITY_TAGS[e.change.to] ?? e.change.to}</bdi>
+                </p>
+              )}
               {(e.decision.reason || e.decision.note) && (
                 <p>
                   {e.decision.reason && `הסיבה: ${REASONS[e.decision.reason]}. `}

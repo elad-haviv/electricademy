@@ -6,14 +6,14 @@ import { ArrowDown, BookOpen, CheckCircle2, EyeOff, Lock, Pin } from "lucide-rea
 import { Badge, buttonClass, cn } from "@electricademy/ui";
 import { getDb, threads } from "@electricademy/db";
 import { DecisionNote, Message } from "@/components/community/Message";
-import { sheet, withAside } from "@/components/community/styles";
+import { quietButton, sheet, withAside } from "@/components/community/styles";
 import { SuspendedNote } from "@/components/community/SuspendedNote";
 import { FollowButton, MarkRead, TitleTools, WriteButton } from "@/components/community/ThreadTools";
 import { When } from "@/components/community/When";
 import { ReplyForm } from "@/components/community/WriteForm";
 import { AsideLinks, asideLinkClass } from "@/components/reading/ReadingPage";
 import { lessonTitle } from "@/lib/community/lesson";
-import { messageHref, REASONS, repliesText, shortDate } from "@/lib/community/labels";
+import { because, messageHref, repliesText, shortDate } from "@/lib/community/labels";
 import { findSimilar, getReader, getThread } from "@/lib/community/store";
 import { COMMUNITY_TAGS } from "@/lib/labels";
 import { getSessionUser } from "@/lib/session";
@@ -119,7 +119,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
                   נעול
                 </span>
               )}
-              {t.accepted && (
+              {t.accepted && !t.accepted.risk && (
                 <span className="inline-flex items-center gap-1 font-semibold text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="size-3.5" aria-hidden />
                   נפתר
@@ -131,7 +131,12 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             </h1>
             {t.changes.map((c) => (
               <p key={c.kind} className="mt-1 text-[13px] text-slate-600 dark:text-slate-400">
-                {c.kind === "retitle" ? "הכותרת שונתה על ידי מנהל האתר" : `הועבר על ידי מנהל האתר${c.from ? ` מהנושא "${COMMUNITY_TAGS[c.from] ?? c.from}"` : " מנושא אחר"}`} · <span className="[unicode-bidi:isolate]">{shortDate(c.at)}</span>
+                {c.kind === "retitle" ? `הכותרת שונתה על ידי מנהל האתר${c.reason ? `, ${because(c.reason)}` : ""}` : `הועבר על ידי מנהל האתר${c.from ? ` מהנושא "${COMMUNITY_TAGS[c.from] ?? c.from}"` : " מנושא אחר"}`} · <span className="[unicode-bidi:isolate]">{shortDate(c.at)}</span>
+                {c.kind === "retitle" && c.from && (
+                  <span className="block">
+                    הכותרת הקודמת (רק {t.opening.mine ? "אתם" : "הכותב"} ומנהלי האתר רואים): <bdi>{c.from}</bdi>
+                  </span>
+                )}
               </p>
             ))}
             {lesson && (
@@ -149,7 +154,15 @@ export default async function ThreadPage({ params, searchParams }: Props) {
           </header>
 
           <Message m={t.opening} thread={t} reader={reader} />
-          {t.accepted && (
+          {t.accepted?.risk && (
+            <p className="mx-4 mb-5 flex flex-wrap items-center gap-x-2 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-950 ring-1 ring-amber-300 lg:ms-22 lg:me-8 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800">
+              {t.accepted.risk === "warned" ? "לתשובה שסומנה נוספה אזהרת בטיחות. קראו אותה לפני שפועלים." : "דווח שהתשובה שסומנה אולי מסוכנת. אל תפעלו לפיה עד שנבדוק."}
+              <Link href={messageHref(t.id, t.accepted.id)} className="inline-flex min-h-11 items-center underline underline-offset-4 md:min-h-8">
+                לתשובה
+              </Link>
+            </p>
+          )}
+          {t.accepted && !t.accepted.risk && (
             <div className="mx-4 mb-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950 ring-1 ring-emerald-200 lg:ms-22 lg:me-8 dark:bg-emerald-950/40 dark:text-emerald-100 dark:ring-emerald-900">
               <p className="flex flex-wrap items-center gap-x-2 font-bold">
                 <CheckCircle2 className="size-4" aria-hidden />
@@ -169,7 +182,16 @@ export default async function ThreadPage({ params, searchParams }: Props) {
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2 lg:px-8 dark:border-slate-800">
             <h2 className="text-lg font-bold">{repliesText(t.replyCount)}</h2>
-            {reader && <FollowButton threadId={t.id} on={t.following} />}
+            <div className="-me-2.5 flex flex-wrap">
+              {t.replies.length > 5 && (
+                <Link href={messageHref(t.id, t.lastId)} className={quietButton}>
+                  <ArrowDown className="size-4" aria-hidden />
+                  לתגובה האחרונה
+                </Link>
+              )}
+              {canReply && t.replies.length > 1 && <WriteButton small />}
+              {reader && <FollowButton threadId={t.id} on={t.following} />}
+            </div>
           </div>
           {t.page > 1 && pager}
           {t.replies.length > 0 ? (
@@ -197,7 +219,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
                   <Lock className="size-4 shrink-0" aria-hidden />
                   הדיון ננעל על ידי מנהל האתר, ואי אפשר להוסיף תגובות.
                 </p>
-                {t.locked.reason && <p className="mt-1 text-sm">הסיבה: {REASONS[t.locked.reason]}.</p>}
+                {t.locked.reason && <p className="mt-1 text-sm">{because(t.locked.reason)}.</p>}
                 {manages && <p className="mt-1 text-sm">מנהלים עדיין יכולים להגיב.</p>}
                 {t.locked.decision && <DecisionNote d={t.locked.decision} mine={t.opening.mine} manages={manages} context={context} />}
               </div>

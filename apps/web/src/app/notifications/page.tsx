@@ -8,7 +8,7 @@ import { ReadAll } from "@/components/community/ReadAll";
 import { sheet } from "@/components/community/styles";
 import { SuspendedNote } from "@/components/community/SuspendedNote";
 import { When } from "@/components/community/When";
-import { LOG_KINDS, REASONS, type LogKind } from "@/lib/community/labels";
+import { because, LOG_KINDS, type LogKind } from "@/lib/community/labels";
 import { getReader, listNotices, type Notice } from "@/lib/community/store";
 import { getSessionUser } from "@/lib/session";
 
@@ -50,7 +50,7 @@ function words(n: Notice): ReactNode {
     case "decision":
       return <b>{(n.decision && DECISIONS[n.decision.kind]) ?? "עדכון ממנהל האתר"}</b>;
     case "appeal":
-      return <b>{n.decision?.accepted ? "הערעור שלך התקבל, וההחלטה בוטלה" : "הערעור שלך נדחה"}</b>;
+      return <b>{n.decision?.accepted ? "הערעור שלך התקבל" : "הערעור שלך נדחה"}</b>;
     case "report-handled":
       return <>בדקנו את הדיווח שלך וטיפלנו בהודעה. תודה.</>;
     case "report-kept":
@@ -89,12 +89,17 @@ export default async function NotificationsPage() {
                       {n.title && (
                         <>
                           {" "}
-                          בדיון <bdi>{n.title}</bdi>
+                          בדיון <bdi className="font-bold">{n.title}</bdi>
                         </>
                       )}
                     </Link>
                   </p>
-                  {n.kind === "decision" && n.decision?.reason && <p className="text-sm">הסיבה: {REASONS[n.decision.reason]}</p>}
+                  {n.excerpt && (
+                    <p className="line-clamp-2 text-sm text-slate-700 dark:text-slate-300" dir="auto">
+                      {n.excerpt}
+                    </p>
+                  )}
+                  {n.kind === "decision" && n.decision?.reason && <p className="text-sm">{because(n.decision.reason)}</p>}
                   {n.kind === "decision" && n.decision?.note && <p className="text-sm whitespace-pre-wrap">{n.decision.note}</p>}
                   {n.kind === "appeal" && n.decision && (
                     <p className="text-sm">

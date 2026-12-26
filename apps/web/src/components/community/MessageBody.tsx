@@ -62,7 +62,18 @@ function inline(c: Inline, { me }: Context): ReactNode {
 function QuotedWords({ quote, threadId, quotes }: { quote: Quote } & Context) {
   const { post, text } = quote.attrs;
   const source = quotes[post];
-  if (!source || !saysThat(source.text, text)) return <p className="quoted text-slate-600 dark:text-slate-400">הציטוט לא מוצג, כי ההודעה המקורית השתנתה או הוסרה.</p>;
+  if (!source || !text || !saysThat(source.text, text))
+    return (
+      <p className="quoted text-slate-700! dark:text-slate-300!">
+        {source ? (
+          <>
+            הציטוט לא מוצג, כי ההודעה של <bdi>{source.author}</bdi> השתנתה מאז. <Link href={messageHref(threadId, post)}>לנוסח העדכני</Link>
+          </>
+        ) : (
+          "הציטוט לא מוצג, כי ההודעה המקורית הוסרה."
+        )}
+      </p>
+    );
   const long = text.length > LONG_QUOTE;
   return (
     <figure className="quoted">

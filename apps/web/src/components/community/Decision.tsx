@@ -77,7 +77,7 @@ export function AnswerAppeal({ logId }: { logId: number }) {
       </label>
       <ErrorLine error={error} />
       <div className="flex flex-wrap gap-2">
-        <ManageButton look="solid" disabled={busy} onClick={() => act(() => answerAppeal(logId, true, text))}>
+        <ManageButton disabled={busy} onClick={() => act(() => answerAppeal(logId, true, text))}>
           קבלת הערעור וביטול ההחלטה
         </ManageButton>
         <ManageButton disabled={busy || !text.trim()} onClick={() => act(() => answerAppeal(logId, false, text))}>

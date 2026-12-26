@@ -139,6 +139,9 @@ function WritingAs({ me }: { me: Writer }) {
   const [name, setName] = useState(me.name);
   const { busy, error, act } = useAct();
   if (!me.named) return null;
+  const save = async () => {
+    if (!busy && (await act(() => setDisplayName(name)))) setOpen(false);
+  };
   if (!open)
     return (
       <span>
@@ -150,8 +153,8 @@ function WritingAs({ me }: { me: Writer }) {
     );
   return (
     <div className="basis-full space-y-2">
-      <NameField value={name} onChange={setName} error={error?.error} />
-      <button type="button" disabled={busy} className={quietButton} onClick={async () => (await act(() => setDisplayName(name))) && setOpen(false)}>
+      <NameField value={name} onChange={setName} error={error?.error} onEnter={save} />
+      <button type="button" disabled={busy} className={quietButton} onClick={save}>
         שמירת השם
       </button>
       <button type="button" className={quietButton} onClick={() => setOpen(false)}>
@@ -199,7 +202,7 @@ export function ReplyForm({ threadId, me, following }: { threadId: number; me: W
         void send();
       }}
     >
-      <Editor label="התגובה שלך" placeholder="כתבו תגובה. עם @ אפשר לתייג מישהו." threadId={threadId} {...w.editor} onSubmit={send} />
+      <Editor label="התגובה שלך" placeholder="כתבו תגובה. עם @ אפשר לתייג מישהו." threadId={threadId} readOnly={w.busy} {...w.editor} onSubmit={send} />
       {!me.named && <NameField value={w.name} onChange={w.setName} error={w.error?.reason === "name" ? w.error.error : undefined} />}
       <Notes w={w} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -316,6 +319,7 @@ export function NewThreadForm({ me, lesson, tag: firstTag, title: firstTitle }: 
           label="השאלה או הנושא לדיון"
           placeholder="מה ניסיתם? אילו נתונים יש לכם? איפה נתקעתם?"
           threadId={null}
+          readOnly={w.busy}
           {...editor}
           onReady={(e) => {
             editor.onReady(e);
