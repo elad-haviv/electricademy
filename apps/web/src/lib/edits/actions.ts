@@ -6,8 +6,9 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { contentRequests, getDb, givePro, posts, revokePro, threads } from "@electricademy/db";
 import { VIEW_COOKIE, viewMode } from "../manageMode";
-import { layoutSchema, type CategoryKind, type CategoryLayout } from "../categories";
+import { layoutSchema, type CategoryKind, type CategoryLayout, type LayoutKind } from "../categories";
 import { readLayout, writeLayout } from "../categoryStore";
+import { applyLevelChange, levelChangeSchema, type LevelChange } from "../levels";
 import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem } from "../media";
 import { canManage, getSignedInUser } from "../session";
 import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
@@ -224,7 +225,7 @@ export async function resolveConflicts(input: { kind: "lesson" | "article"; id: 
 
 /* ───────────── Categories ───────────── */
 
-async function divide(kind: CategoryKind, next: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
+async function divide(kind: LayoutKind, next: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
   const saved = await writeLayout(kind, layoutSchema.parse(next), at);
   if (saved === null) return STALE;
   refreshSite();
@@ -246,6 +247,25 @@ export async function removeCategory(kind: CategoryKind, id: string, name: strin
 
 export async function restoreCategories(kind: CategoryKind, before: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
   return manager(async () => divide(categoryKind.parse(kind), before, revision.parse(at)));
+}
+
+/* ───────────── Levels ───────────── */
+
+/** Changes the list of levels or the level of one track. The change is made to the list as it is now. `before` puts it back. */
+export async function changeLevels(input: LevelChange): Promise<Result<{ revision: number; before: CategoryLayout }>> {
+  return manager(async () => {
+    const change = levelChangeSchema.parse(input);
+    if ("slug" in change && change.slug !== undefined && !(await baseItem("track", change.slug))) return { ok: false, error: "המסלול לא נמצא" };
+    const { layout, revision: at } = await readLayout("levels");
+    const next = applyLevelChange(layout, change, `l-${crypto.randomUUID().slice(0, 8)}`);
+    if (typeof next === "string") return { ok: false, error: next };
+    const done = await divide("levels", next, at);
+    return done.ok ? { ...done, before: layout } : done;
+  });
+}
+
+export async function restoreLevels(before: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
+  return manager(async () => divide("levels", before, revision.parse(at)));
 }
 
 /* ───────────── History ───────────── */

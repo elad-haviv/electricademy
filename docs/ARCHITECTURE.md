@@ -71,6 +71,13 @@ Tracks and articles are divided into categories, each item in one. An admin edit
 - **A new track** must be added to the defaults in `lib/categories.ts`; a test checks it. In a division that was already saved, a new track or article goes to its default category, or to "נושאים נוספים" if that category was deleted.
 - A category whose items are all hidden from the visitor is not shown.
 
+### Levels
+Each track has one level of difficulty from an ordered list, the easiest first. `<TrackLevel>` shows it; for the managers it opens the list (`components/manage/LevelPicker.tsx`), where a level is chosen, added, renamed, moved or deleted. `/tracks` filters by level together with the category and the price, and can be sorted by it.
+
+- The list is stored like a division into categories, as the row of kind `levels` in `category_layout`. The defaults are in `lib/levels.ts`, and a new track must be added there too (a test checks it).
+- `changeLevels` applies one change to the list as it is now. Tracks of a deleted level stay, with no level.
+- `audience`, whom a track is for, is a separate free text. The home page shows only the level.
+
 ## Data (Postgres + Drizzle)
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).
 
@@ -80,7 +87,7 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 - **Community:** `thread` (optionally linked to a lesson), `post`, `vote`, `report`.
 - **Commerce:** `subscription`, `entitlement`, `product`, `waitlist`.
 - **Simulators:** `simulator` (the registry), `sim_session` (progress events from sim-sdk).
-- **Categories:** `category_layout` (see "Categories").
+- **Categories and levels:** `category_layout` (see "Categories" and "Levels").
 - **License-exam content protection:** `exam_content_access`, `rate_limit_counter`, `content_abuse_event` (see "Content protection" below).
 
 `getDb()` creates the connection lazily, so `next build` doesn't need a database. Pages that query the DB are marked `dynamic = "force-dynamic"`.

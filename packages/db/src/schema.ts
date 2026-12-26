@@ -375,7 +375,7 @@ export const projectFiles = pgTable(
  * (apps/web/src/lib/categories.ts) and validated there.
  */
 export const categoryLayouts = pgTable("category_layout", {
-  /** "tracks" | "articles" */
+  /** "tracks" | "articles" | "levels" (the levels of difficulty of the tracks) */
   kind: text("kind").primaryKey(),
   data: jsonb("data").$type<Record<string, unknown>>().notNull(),
   /** Bumped on every save; a save from an outdated copy (phone vs. computer) is refused. */
