@@ -424,6 +424,13 @@ body[data-exam-focus] [data-site-chrome] {
 .mention-me {
   @apply bg-amber-200 text-slate-900 dark:bg-amber-300 dark:text-slate-900;
 }
+/* The message that opened the discussion is read as an article; the replies stand on the page itself, not on a sheet. */
+.opening [data-message-text] {
+  @apply lg:text-lg lg:leading-8;
+}
+.replies [data-message-text] .quoted {
+  @apply bg-white dark:bg-slate-900;
+}
 .message-target {
   scroll-margin-top: 5.5rem;
 }

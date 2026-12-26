@@ -24,6 +24,6 @@ export function Avatar({ person, className }: { person: { id: string; name: stri
   );
 }
 
-export function ManagerBadge() {
-  return <span className="inline-flex items-center rounded-full bg-[#0d1a4a] px-2 py-0.5 text-xs font-semibold text-white dark:bg-brand-200 dark:text-slate-950">מנהל האתר</span>;
+export function ManagerBadge({ onDark = false }: { onDark?: boolean }) {
+  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", onDark ? "bg-brand-200 text-slate-950" : "bg-[#0d1a4a] text-white dark:bg-brand-200 dark:text-slate-950")}>מנהל האתר</span>;
 }
