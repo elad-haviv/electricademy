@@ -10,6 +10,7 @@ import { SITE_IMAGES, SITE_TEXTS, type SiteImageKey, type SiteTextKey } from "..
 import { getArticle, getCourse, getCourses, getModule, getTrack, getTracks, hasOwnTier, listArticles, listBaseArticles, withSimEdits } from "./catalog";
 import { editKey, FIELD_LABELS, FIELDS, KIND_LABELS, parseKey, PRICE_TAG, type EditField, type EditKind } from "./keys";
 import { mergeBody } from "./mdx";
+import { wasTold } from "../newsStore";
 import { writerOptions } from "../writers";
 import { resolveField, type EditState } from "./resolve";
 import { listBodyEdits, readEdit, readEdits } from "./store";
@@ -202,6 +203,10 @@ async function consequences(kind: EditKind, id: string, publish: boolean): Promi
     if (publish && !(await getArticle(id))?.body.trim()) warning = "המאמר עוד ריק.";
   } else out.push(publish ? "העמוד יופיע באתר לכל המבקרים." : "העמוד ייעלם מהאתר, והכתובת שלו תציג למבקרים שהוא לא נמצא.");
 
+  if (publish && ["track", "course", "article"].includes(kind)) {
+    const other = twinOf(kind, id);
+    if (!(await wasTold([`${kind}:${id}`, ...(other ? [`${other.kind}:${other.id}`] : [])]).catch(() => true))) out.push("כעשר דקות אחרי הפרסום המשתמשים יקבלו על זה התראה באתר. אם תסתירו לפני כן, לא תישלח התראה.");
+  }
   const partner = publicPartner(kind, id, publish);
   if (partner) {
     const twin = partner.kind === "course" ? await getCourse(partner.id) : await getTrack(partner.id);
