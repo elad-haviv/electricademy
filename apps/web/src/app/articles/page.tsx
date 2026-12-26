@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { Metadata } from "next";
+import { Rss } from "lucide-react";
 import { Badge, Card, cn, SectionHeading } from "@electricademy/ui";
 import { listArticles } from "@/lib/edits/catalog";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
@@ -42,8 +43,13 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         title={<SiteText k="articles.title" />}
         subtitle={<SiteText k="articles.intro" />}
         action={
-          <a href="/articles/rss.xml" className="text-sm text-brand-700 dark:text-brand-300">
-            RSS
+          <a
+            href="/articles/rss.xml"
+            title="עדכוני RSS על מאמרים חדשים"
+            aria-label="עדכוני RSS על מאמרים חדשים"
+            className="-mx-2.5 grid size-11 place-items-center rounded-xl text-orange-600 transition hover:bg-orange-100 dark:text-orange-400 dark:hover:bg-orange-950"
+          >
+            <Rss className="size-6" aria-hidden />
           </a>
         }
       />
