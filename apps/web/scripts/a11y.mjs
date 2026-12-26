@@ -92,6 +92,7 @@ const FLOWS = [
     await first.getByRole("button", { name: "דיווח למנהל" }).click();
     await audit("community-report");
     await open(page, "/notifications");
+    await page.getByText("אילו התראות לקבל").click();
     await audit("notifications");
     await page.getByRole("banner").getByRole("button", { name: /^התראות/ }).click();
     await page.getByRole("dialog", { name: "התראות" }).getByRole("listitem").or(page.getByText("אין התראות. כאן")).first().waitFor();

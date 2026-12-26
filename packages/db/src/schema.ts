@@ -40,6 +40,8 @@ export const users = pgTable("user", {
   displayName: text("display_name"),
   /** Until then the member may read and not write in the community; set by a manager. */
   suspendedUntil: timestamp("suspended_until", { mode: "date" }),
+  /** Kinds of news (lib/news.ts, NEWS_KINDS) that this person turned off. */
+  mutedNews: jsonb("muted_news").$type<string[]>().notNull().default([]),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("user_display_name_idx").on(sql`lower(${t.displayName})`)]);
 
@@ -256,6 +258,10 @@ export const notifications = pgTable(
     postId: integer("post_id").references(() => posts.id, { onDelete: "cascade" }),
     logId: integer("log_id").references(() => communityLog.id, { onDelete: "cascade" }),
     actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
+    /** For news of the content (lib/news.ts): the track or course that has new lessons, e.g. "track:basics". */
+    subject: text("subject"),
+    /** What is new, as keys of the content: "article:<slug>", "track:<slug>", "course:<slug>", "lesson:<path>". */
+    items: jsonb("items").$type<string[]>(),
     /** How many new messages one unread notification stands for. */
     count: integer("count").notNull().default(1),
     readAt: timestamp("read_at", { mode: "date" }),
@@ -263,6 +269,15 @@ export const notifications = pgTable(
   },
   (t) => [index("notification_user_idx").on(t.userId, t.readAt)],
 );
+
+/** The content that visitors can see, since when, and when its users were told. What was told once is not told again. */
+export const publishedContent = pgTable("published_content", {
+  /** As in notification.items. */
+  key: text("key").primaryKey(),
+  since: timestamp("since", { mode: "date" }).notNull().defaultNow(),
+  /** null = public only a short while, and may still be taken back. */
+  toldAt: timestamp("told_at", { mode: "date" }),
+});
 
 /** Discussion under a licensing-exam bank question (/license-exam/q/<n>). */
 export const examComments = pgTable(
