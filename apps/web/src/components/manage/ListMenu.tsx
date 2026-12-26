@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Pencil, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@electricademy/ui";
-import { filterPill } from "@/components/categories/chip";
+import { filterArrow, filterPill, menuCheck, menuOption, menuPanel, menuPlace } from "@/components/categories/chip";
 import { changeList, restoreList } from "@/lib/edits/actions";
 import type { ListChange } from "@/lib/levels";
 import { notify } from "./inlineStore";
@@ -40,7 +40,6 @@ const WORDS = {
 };
 
 const WIDTH = 376;
-const MARGIN = 8;
 
 /**
  * For the site's managers: the levels, or the categories of the tracks, as a menu to choose from, with the tools that
@@ -54,10 +53,7 @@ export function ListMenu(props: Props) {
 
   function toggle() {
     if (at) return setAt(null);
-    const r = button.current!.getBoundingClientRect();
-    const page = document.documentElement.clientWidth;
-    const width = Math.min(WIDTH, page - 2 * MARGIN);
-    setAt({ top: r.bottom + window.scrollY + 4, left: Math.min(Math.max(MARGIN, r.right - width), page - width - MARGIN), width });
+    setAt(menuPlace(button.current!, WIDTH));
   }
   function close(focus: boolean) {
     setAt(null);
@@ -80,7 +76,7 @@ export function ListMenu(props: Props) {
       ) : (
         <button {...common} aria-label={`${filter!.label}: ${current?.name ?? filter!.all.name}`} className={cn(filterPill(current !== undefined), "gap-2 ps-4 pe-3")}>
           <span className="truncate">{current ? `${current.name} (${current.count})` : filter!.all.name}</span>
-          <ChevronDown className={cn("size-4 shrink-0", current ? "text-violet-300 dark:text-violet-700" : "text-violet-600 dark:text-violet-300")} aria-hidden />
+          <ChevronDown className={filterArrow(current !== undefined)} aria-hidden />
         </button>
       )}
       {at && createPortal(<Panel {...props} style={at} opener={button} onClose={close} />, document.body)}
@@ -175,8 +171,7 @@ function Panel({ list, items, track, filter, style, opener, onClose }: Props & {
     stops[Math.min(stops.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
   }
 
-  const choice = "flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-start font-semibold hover:bg-violet-50 dark:hover:bg-violet-950";
-  const mark = (on: boolean) => <Check className={cn("size-4 shrink-0 text-violet-700 dark:text-violet-300", !on && "invisible")} aria-hidden />;
+  const mark = (on: boolean) => <Check className={menuCheck(on)} aria-hidden />;
   return (
     <div
       ref={panel}
@@ -185,7 +180,7 @@ function Panel({ list, items, track, filter, style, opener, onClose }: Props & {
       tabIndex={-1}
       onKeyDown={onKeyDown}
       style={style}
-      className="absolute z-40 scroll-mt-20 scroll-mb-24 rounded-2xl border border-slate-300 bg-white p-2 text-sm text-slate-900 shadow-xl outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      className={menuPanel}
     >
       <form
         onSubmit={(e) => {
@@ -199,7 +194,7 @@ function Panel({ list, items, track, filter, style, opener, onClose }: Props & {
       <ul className="mt-1 max-h-[min(30rem,60dvh)] overflow-y-auto" aria-describedby={hint}>
         {filter && name === "" && (
           <li className="flex">
-            <button type="button" data-stop aria-pressed={chosen === null} onClick={() => choose(null)} className={choice}>
+            <button type="button" data-stop aria-pressed={chosen === null} onClick={() => choose(null)} className={menuOption}>
               {mark(chosen === null)}
               {filter.all.name}
             </button>
@@ -256,7 +251,7 @@ function Panel({ list, items, track, filter, style, opener, onClose }: Props & {
           );
           return (
             <li key={l.id} className="flex items-center">
-              <button type="button" data-stop aria-pressed={l.id === chosen} disabled={busy} onClick={() => choose(l)} className={choice}>
+              <button type="button" data-stop aria-pressed={l.id === chosen} disabled={busy} onClick={() => choose(l)} className={menuOption}>
                 {mark(l.id === chosen)}
                 {label}
               </button>
@@ -285,7 +280,7 @@ function Panel({ list, items, track, filter, style, opener, onClose }: Props & {
         })}
         {isNew && (
           <li className="flex">
-            <button type="button" data-stop disabled={busy} onClick={() => add(name)} className={cn(choice, "text-violet-800 dark:text-violet-200")}>
+            <button type="button" data-stop disabled={busy} onClick={() => add(name)} className={cn(menuOption, "text-violet-800 dark:text-violet-200")}>
               <Plus className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 break-words">הוספת ה{words.one} &quot;{name}&quot;</span>
             </button>
@@ -293,7 +288,7 @@ function Panel({ list, items, track, filter, style, opener, onClose }: Props & {
         )}
         {track && name === "" && (
           <li className="flex">
-            <button type="button" data-stop aria-pressed={track.level === null} disabled={busy} onClick={() => choose(null)} className={cn(choice, "font-normal")}>
+            <button type="button" data-stop aria-pressed={track.level === null} disabled={busy} onClick={() => choose(null)} className={cn(menuOption, "font-normal")}>
               {mark(track.level === null)}
               בלי רמה
             </button>
@@ -302,7 +297,7 @@ function Panel({ list, items, track, filter, style, opener, onClose }: Props & {
         {name === "" && (
           <li className="flex">
             {adding === null ? (
-              <button type="button" data-stop disabled={busy} onClick={() => { setRenaming(null); setRemoving(null); setAdding(""); }} className={cn(choice, "text-violet-800 dark:text-violet-200")}>
+              <button type="button" data-stop disabled={busy} onClick={() => { setRenaming(null); setRemoving(null); setAdding(""); }} className={cn(menuOption, "text-violet-800 dark:text-violet-200")}>
                 <Plus className="size-4 shrink-0" aria-hidden />
                 {words.one} חדשה
               </button>
