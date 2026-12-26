@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { BookOpenCheck, CheckCircle2, ClipboardCheck, FlaskConical, Info, X } from "lucide-react";
 import { cn } from "@electricademy/ui";
-import { LESSON_XP, SIM_MODULE_XP, XP_KINDS, type XpKind } from "@/lib/xp";
+import { LESSON_XP, SIM_MODULE_XP, XP_DAILY, XP_KINDS, type XpKind } from "@/lib/xp";
 
 /** Time to move the mouse from the number to the explanation. */
 const LINGER = 250;
@@ -106,10 +106,10 @@ export function XpInfo({ xp, lessons, modules, given }: { xp: number; lessons: n
               פעם אחת לכל מודול, בסימולטורים שמדווחים לאתר על השלמה.
             </Rule>
             <Rule icon={ClipboardCheck} xp={XP_KINDS.exam} title="על בחינה שהשלמתם" mine={given.exam === 0 ? null : given.exam === 1 ? "קיבלתם על בחינה אחת" : `קיבלתם על ${given.exam} בחינות`}>
-              בחינת רישוי עם תשובה לכל השאלות, פעם אחת לכל סוג רישיון, או מבחן גמר של קורס. גם בלי ציון עובר.
+              בחינת רישוי עם תשובה לכל השאלות, או מבחן גמר של קורס. פעם אחת לכל סוג רישיון ולכל קורס, גם בלי ציון עובר.
             </Rule>
             <Rule icon={CheckCircle2} xp={XP_KINDS.help} title="על תשובה שעזרה למישהו" mine={given.help === 0 ? null : given.help === 1 ? "עזרתם פעם אחת" : `עזרתם ${given.help} פעמים`}>
-              כשמי ששאל או מנהל האתר מסמן אותה ״התשובה שעזרה״, בקהילה או בדיון על שאלת רישוי. אם הסימון יורד, גם הנקודות.
+              {`כשמי ששאל או מנהל האתר מסמן אותה ״התשובה שעזרה״, בקהילה או בדיון על שאלת רישוי. עד ${XP_DAILY.help} ביום. אם הסימון או התשובה יורדים, גם הנקודות.`}
             </Rule>
           </ul>
           <p className="mt-5 border-t border-slate-200 pt-4 text-sm leading-6 text-slate-600 dark:border-slate-700 dark:text-slate-300">

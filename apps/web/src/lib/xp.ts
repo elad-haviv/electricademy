@@ -11,3 +11,6 @@ export const XP_KINDS = {
   help: 15,
 } as const;
 export type XpKind = keyof typeof XP_KINDS;
+
+/** The most that count in 24 hours, so that two accounts cannot mark each other's replies all day. */
+export const XP_DAILY: Partial<Record<XpKind, number>> & { help: number } = { help: 10 };

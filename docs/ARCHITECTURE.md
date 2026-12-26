@@ -86,7 +86,7 @@ One public profile per user, at `/u/<user id>`, edited at `/dashboard/profile`: 
 
 **XP** for lessons and simulator modules is added where they are recorded. Everything else goes through `lib/xpStore.ts`: `giveXp(db, { userId, kind, ref })` gives the amount of the kind once for each `ref`, and `takeBackXp(db, { kind, ref })` takes it back. Both keep `user.xp` in step with the table `xp_award`, and take the transaction of the action they belong to. The kinds:
 - `exam`: a licensing exam with every question answered (`license-exam:<level>`, once per level, pass or fail) and a course's final exam (`course:<slug>`).
-- `help`: the reply marked as "the answer that helped", in the community (`thread:<id>`; `lib/community/helpXp.ts` works it out again after a mark, a warning, or a reply that was deleted, hidden or brought back) and under a licensing question (`exam:<comment id>`; `exam_comment.helped_at`). A message alone gives nothing, and neither does a mark on one's own reply.
+- `help`: the reply marked as "the answer that helped", in the community (`thread:<id>`; `lib/community/helpXp.ts` works it out again after a mark, a warning, or a reply that was deleted, hidden or brought back) and under a licensing question (`exam:<comment id>`; `exam_comment.helped_at`). A message alone gives nothing, and neither does a mark on one's own reply. Up to 10 in 24 hours count (`XP_DAILY`).
 
 An article's `writer` is a user id: set by itself when an article is created on the site, `writer:` in the frontmatter of one in the repository, and changed by a manager in the article's settings. Until the writer has chosen a name, the article is signed with its `author` text. Show it with `Byline`, never `author` directly.
 

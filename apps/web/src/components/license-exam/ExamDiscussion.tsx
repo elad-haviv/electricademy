@@ -7,6 +7,7 @@ import { seesHidden } from "@/lib/visibility";
 import { PersonName } from "@/components/profile/PersonName";
 import { formatDate } from "@/lib/labels";
 import { CommentForm, ReplyToggle } from "./DiscussionForms";
+import { HelpedButton } from "./HelpedButton";
 
 /** Discussion under a bank question: comments, one level of replies, and the community's answer tally. */
 /** The official key is not marked in the tally: it is revealed only through "show answer" (rate-limited). */
@@ -104,13 +105,13 @@ function Comment({ c, userId, n, canMark, manages }: { c: ExamCommentView; userI
         {c.suggestedAnswer && <Badge tone="brand">לדעתי: תשובה {c.suggestedAnswer}</Badge>}
       </header>
       <p className="text-sm leading-relaxed whitespace-pre-wrap">{c.body}</p>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {userId && c.parentId === null && <ReplyToggle n={n} parentId={c.id} />}
         {canMark && userId !== c.authorId && (
           <form action={markExamHelp}>
             <input type="hidden" name="id" value={c.id} />
             <input type="hidden" name="on" value={c.helped ? "0" : "1"} />
-            <button className="text-xs font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{c.helped ? "ביטול הסימון" : manages ? "סימון כתשובה שעזרה" : "זה עזר לי"}</button>
+            <HelpedButton helped={c.helped} manages={manages} author={c.author} />
           </form>
         )}
         {userId === c.authorId && (
