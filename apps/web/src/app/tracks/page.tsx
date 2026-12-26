@@ -33,9 +33,11 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const [admin, visible, courses, layout, search] = await Promise.all([seesHidden(), getTracks().then(visibleTo), getCourses().then(visibleTo), getLayout("tracks"), searchParams]);
   const tier = search.tier === "free" || search.tier === "pro" ? search.tier : undefined;
   const tracks = tier ? visible.filter((t) => t.tier === tier) : visible;
-  const all = groupByCategory("tracks", layout, tracks).filter((g) => g.items.length > 0);
+  const totals = new Map(groupByCategory("tracks", layout, visible).map((g) => [g.id, g.items.length]));
+  // the owner sees a category that is still empty; it is there to be filled
+  const all = groupByCategory("tracks", layout, tracks).filter((g) => g.items.length > 0 || (admin && !totals.get(g.id)));
   const category = all.find((g) => g.id === search.category)?.id;
-  const groups = category ? all.filter((g) => g.id === category) : all;
+  const groups = all.filter((g) => (category ? g.id === category : g.items.length > 0));
   const fields = admin ? await categoryFields("tracks") : null;
   return (
     <>
@@ -57,7 +59,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
       </div>
       <CategoryChips
         label="סינון לפי קטגוריה"
-        manage={fields && { kind: "tracks", fields, totals: Object.fromEntries(groupByCategory("tracks", layout, visible).map((g) => [g.id, g.items.length])) }}
+        manage={fields && { kind: "tracks", fields, totals: Object.fromEntries(totals) }}
         options={[
           { key: "all", name: "כל הקטגוריות", count: tracks.length, href: tracksHref({ tier }), active: !category },
           ...all.map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: tracksHref({ category: g.id, tier }), active: g.id === category })),
@@ -69,6 +71,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             <h2 id={`category-${g.id}`} className="mb-4 text-2xl font-black">
               {fields?.[g.id] ? <PencilText field={fields[g.id]!}>{g.name}</PencilText> : g.name}
             </h2>
+            {g.items.length === 0 && <p>עוד אין מסלולים בקטגוריה הזאת. משייכים אליה מסלול דרך &quot;ניהול קטגוריות&quot;.</p>}
             <ul className="grid gap-4 lg:grid-cols-2">
               {g.items.map((t) => (
                 <li key={t.slug} className="relative">

@@ -21,7 +21,8 @@ export const metadata: Metadata = { title: "מאמרים וחדשות" };
 
 export default async function ArticlesPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const [admin, all, layout, search] = await Promise.all([seesHidden(), listArticles().then(visibleTo), getLayout("articles"), searchParams]);
-  const groups = groupByCategory("articles", layout, all).filter((g) => g.items.length > 0);
+  // the owner sees a category that is still empty; it is there to be filled
+  const groups = groupByCategory("articles", layout, all).filter((g) => admin || g.items.length > 0);
   const selected = groups.find((g) => g.id === search.category);
   // the newest first, in a category too
   const articles = selected ? all.filter((a) => selected.items.includes(a)) : all;
@@ -63,6 +64,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           </div>
         )}
       </div>
+      {selected?.items.length === 0 && <p>עוד אין מאמרים בקטגוריה הזאת. משייכים אליה מאמר דרך &quot;ניהול קטגוריות&quot;.</p>}
       <div className="grid items-start gap-4 md:grid-cols-2">
         {articles.map((a) => (
           <div key={a.slug} className={cn("relative h-full", (a.image || alone.has(a)) && "lg:col-span-2")}>

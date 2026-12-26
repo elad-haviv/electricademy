@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { InlineField } from "@/components/manage/inlineStore";
 import { ManageChip } from "@/components/manage/ManageChip";
+import { NewCategory } from "@/components/manage/NewCategory";
 import type { CategoryKind } from "@/lib/categories";
 import { chip } from "./chip";
 
@@ -18,6 +19,7 @@ export function CategoryChips({ label, options, manage }: { label: string; optio
           </Link>
         );
       })}
+      {manage && <NewCategory kind={manage.kind} />}
     </nav>
   );
 }

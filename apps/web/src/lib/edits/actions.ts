@@ -233,6 +233,15 @@ async function divide(kind: CategoryKind, next: CategoryLayout, at: number): Pro
 
 const categoryKind = z.enum(["tracks", "articles"]);
 
+/** Opens an empty category at the end of the list. `before` takes it away again. */
+export async function addCategory(kind: CategoryKind, name: string): Promise<Result<{ revision: number; before: CategoryLayout }>> {
+  return manager(async () => {
+    const { layout, revision: at } = await readLayout(categoryKind.parse(kind));
+    const done = await divide(kind, { ...layout, categories: [...layout.categories, { id: `c-${Date.now().toString(36)}`, name: z.string().max(200).parse(name), items: [] }] }, at);
+    return done.ok ? { ...done, before: layout } : done;
+  });
+}
+
 /** Deletes a category. What was in it stays on the site, under "נושאים נוספים". `before` puts it back. */
 export async function removeCategory(kind: CategoryKind, id: string, name: string): Promise<Result<{ revision: number; before: CategoryLayout }>> {
   return manager(async () => {
