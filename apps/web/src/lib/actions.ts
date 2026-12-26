@@ -3,12 +3,14 @@
 import { AuthError } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { stubPaymentProvider } from "@electricademy/auth";
 import { getDb, lessonProgress, users, waitlist } from "@electricademy/db";
 import { signIn, signOut } from "@/auth";
+import { CODE_MINUTES, emailLoginEnabled, normalizeEmail, sendLoginCode } from "./loginCode";
+import { LOGIN_CODE_COOKIE, readLoginCookie, type LoginCodeState } from "./loginCookie";
 import { getSessionUser, getViewMode } from "./session";
 import { canViewLesson } from "./visibility";
 
@@ -93,11 +95,47 @@ export async function signInWith(formData: FormData) {
       if (e instanceof AuthError) redirect(`/login?error=1&callbackUrl=${encodeURIComponent(redirectTo)}`);
       throw e;
     }
-  } else if (provider === "nodemailer") {
-    await signIn("nodemailer", { email: formData.get("email"), redirectTo });
   } else {
     await signIn(provider, { redirectTo });
   }
+}
+
+/** Both steps of the sign-in by email: asks for a code (`email`), checks it (`code`), or goes back to the address (`restart`). */
+export async function emailCodeLogin(prev: LoginCodeState, formData: FormData): Promise<LoginCodeState> {
+  if (!emailLoginEnabled) return { email: null, error: "הכניסה עם אימייל לא פעילה כרגע." };
+  const jar = await cookies();
+  const intent = formData.get("intent");
+  if (intent === "restart") {
+    jar.delete({ name: LOGIN_CODE_COOKIE, path: "/login" });
+    return { email: null };
+  }
+
+  if (intent === "code") {
+    const asked = readLoginCookie(jar.get(LOGIN_CODE_COOKIE)?.value);
+    if (!asked) return { email: null, error: "תוקף הקוד פג. בקשו קוד חדש." };
+    try {
+      await signIn("email-code", { ...asked, code: formData.get("code"), redirect: false });
+    } catch (e) {
+      if (e instanceof AuthError) return { email: asked.email, sent: prev.sent, error: "הקוד לא נכון או שתוקפו פג. אחרי חמישה ניסיונות צריך לבקש קוד חדש." };
+      throw e;
+    }
+    jar.delete({ name: LOGIN_CODE_COOKIE, path: "/login" });
+    redirect(safeCallback(formData.get("callbackUrl")));
+  }
+
+  const email = normalizeEmail(formData.get("email"));
+  if (!email) return { email: null, error: "כתובת האימייל לא תקינה." };
+  const result = await sendLoginCode(email);
+  // a refused resend leaves the earlier code in place
+  if ("error" in result) return { email: prev.email, sent: prev.sent, error: result.error };
+  jar.set(LOGIN_CODE_COOKIE, `${result.id}.${email}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production" && !process.env.AUTH_URL?.startsWith("http://"),
+    path: "/login",
+    maxAge: CODE_MINUTES * 60,
+  });
+  return { email, sent: Date.now() };
 }
 
 export async function signOutAction() {

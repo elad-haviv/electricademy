@@ -113,7 +113,8 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 ## Auth and authorization
 - **Auth.js v5** (`apps/web/src/auth.ts`) with JWT sessions and the Drizzle adapter for users and accounts. Providers are enabled by environment variables:
   - Google: `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
-  - Email magic link: `EMAIL_SERVER` (SMTP URL) and `EMAIL_FROM`.
+  - Email code, for signing in and signing up: `EMAIL_SERVER` (SMTP URL) and `EMAIL_FROM`; without both it is not offered. `lib/loginCode.ts` sends six digits that are valid for 10 minutes, once, for 5 attempts, and only in the browser that asked for them (cookie `electricademy.login-code`). Hourly limits per address and per IP, and a daily one for the site (`EMAIL_CODES_PER_DAY`, default 100), are in `rate_limit_counter`. A code instead of a link: mail scanners open links, and a phone's mail app opens them in another browser.
+  - **One address, one account.** A code proves the address, so it opens the account that was made with Google. Google joins an account that was made with a code only when Google vouches for the address (Gmail, or an organization's domain); otherwise the person is asked to use a code. New accounts are always `member`. An account made by email has no `name`: never show part of the address in its place.
   - Dev login (passwordless): `AUTH_DEV_LOGIN=true`. It is **always disabled when NODE_ENV=production**.
   - Preview login (email + shared code): `PREVIEW_LOGIN_CODE`, 16 characters or more. For preview sites with their own database only: the email is not verified, and testers get the final-project course. Never set it in production.
 - **Authorization:** `can(access, feature)` in `packages/auth`. `getAccess(db, userId)` derives `plan` from active `subscription` rows and `entitlements` from unexpired `entitlement` rows. Server actions re-check `can()`; never rely on UI gating alone.
