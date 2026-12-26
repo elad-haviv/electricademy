@@ -1,12 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Users } from "lucide-react";
-import { countReadyLessons, type Track } from "@electricademy/content";
 import { homeItems } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
-import { getCourses, getTracks, listArticles, hasOwnTier, siteImage } from "@/lib/edits/catalog";
-import { seesHidden, visibleTo } from "@/lib/visibility";
+import { getCourses, getTracks, listArticles, siteImage } from "@/lib/edits/catalog";
+import { visibleTo } from "@/lib/visibility";
 import { Byline } from "@/components/profile/Byline";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
 import { ImageTools } from "@/components/manage/ImageTools";
@@ -14,32 +13,17 @@ import { ItemTools } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { FlowEngineWidget } from "@/components/home/FlowEngineWidget";
 import { LabShowcase } from "@/components/home/LabShowcase";
-import { TrackGrid, type TrackCardData } from "@/components/home/TrackGrid";
+import { TrackGrid } from "@/components/home/TrackGrid";
 import { showcaseSamples } from "@/lib/licenseExam";
 import { CourseCard } from "@/components/courses/CourseCard";
-import { lessonCountText } from "@/lib/lessonCount";
 import { listAllSimulators } from "@/lib/simulators";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
 
-const trackCard = (t: Track, admin: boolean): TrackCardData => ({
-  slug: t.slug,
-  public: t.public,
-  title: t.title,
-  description: t.description,
-  image: t.image,
-  tier: t.tier,
-  ownTier: hasOwnTier(t),
-  topics: t.modules.slice(0, 3).map((m) => m.title),
-  moduleCount: t.modules.length,
-  lessons: lessonCountText(t.modules.reduce((n, m) => n + m.lessons.length, 0), countReadyLessons(t, admin)),
-});
-
 export default async function HomePage() {
-  const [hero, admin, tracks, courses, allArticles, layout, sims] = await Promise.all([
+  const [hero, tracks, courses, allArticles, layout, sims] = await Promise.all([
     siteImage("home"),
-    seesHidden(),
     getTracks().then(visibleTo), getCourses().then(visibleTo), listArticles().then(visibleTo), getLayout("tracks"),
     // the page must not go down with the database
     listAllSimulators().catch(() => []),
@@ -99,7 +83,7 @@ export default async function HomePage() {
       </section>
 
       <section id="tracks" className="scroll-mt-20">
-        <TrackGrid tracks={homeItems(layout, tracks).map((t) => trackCard(t, admin))} title={<SiteText k="home.tracks-title" />} intro={<SiteText k="home.tracks-intro" />} />
+        <TrackGrid tracks={homeItems(layout, tracks)} title={<SiteText k="home.tracks-title" />} intro={<SiteText k="home.tracks-intro" />} />
       </section>
 
       {courses.length > 0 && (

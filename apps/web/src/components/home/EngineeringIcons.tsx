@@ -1,4 +1,4 @@
-import { BatteryCharging, BellRing, Building2, ChartGantt, CircuitBoard, ClipboardCheck, Cpu, Droplets, Fan, LampDesk, ListChecks, PlaneTakeoff, PlugZap, Ruler, Server, SlidersHorizontal, Snowflake, SunMedium, UtilityPole, Waves, Wrench, Network, Orbit, Target, Zap, type LucideIcon } from "lucide-react";
+import { Hammer, NotebookPen, RadioTower, BatteryCharging, BellRing, Building2, ChartGantt, CircuitBoard, ClipboardCheck, Cpu, Droplets, Fan, LampDesk, ListChecks, PlaneTakeoff, PlugZap, Ruler, Server, SlidersHorizontal, Snowflake, SunMedium, UtilityPole, Waves, Wrench, Network, Orbit, Target, Zap, type LucideIcon } from "lucide-react";
 /**
  * Line-art engineering icons (transformer coils, sine waves, busbars, earthing, pylons).
  * Drawn for a light chip background; they are always rendered on white.
@@ -127,6 +127,9 @@ const LINE_ICONS: Record<string, LucideIcon> = {
   "control-theory": Target,
   "control-theory-advanced": Orbit,
   "microgrid": Network,
+  "building-maintenance": Hammer,
+  "final-project": NotebookPen,
+  "high-voltage": RadioTower,
 };
 
 const TRACK_ICONS: Record<string, () => React.JSX.Element> = {
