@@ -10,12 +10,13 @@ import { layoutSchema, type CategoryKind, type CategoryLayout, type LayoutKind }
 import { readLayout, writeLayout } from "../categoryStore";
 import { applyListChange, listChangeSchema, type ListChange } from "../levels";
 import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem, type SitePicture } from "../media";
-import { canManage, getSignedInUser } from "../session";
+import { canManage } from "../session";
 import { isWriter } from "../writers";
 import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
 import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, valueSchema, type EditKind } from "./keys";
 import { resolveField } from "./resolve";
-import { changeSection, DocError, fromDoc, mergeBody, type DocNode, type SectionChange } from "./mdx";
+import { manager, STALE, type Result } from "./manager";
+import { changeSection, fromDoc, mergeBody, type DocNode, type SectionChange } from "./mdx";
 import { listHistory, readEdit, readEdits, readRevision, writeEdit, type EditChange } from "./store";
 
 /**
@@ -23,24 +24,7 @@ import { listHistory, readEdit, readEdits, readRevision, writeEdit, type EditCha
  * by itself who is asking (`manager`) and what was sent.
  */
 
-export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string; reason?: "signed-out" | "stale" };
-
-const SIGNED_OUT = { ok: false, reason: "signed-out", error: "צריך להתחבר שוב. הטקסט לא יאבד." } as const;
-const STALE = { ok: false, reason: "stale", error: "התוכן השתנה בינתיים במקום אחר. צריך לרענן ולנסות שוב." } as const;
-const FAILED = { ok: false, error: "השמירה נכשלה. אפשר לנסות שוב." } as const;
-
-async function manager<T extends object = object>(run: (userId: string) => Promise<Result<T>>): Promise<Result<T>> {
-  const user = await getSignedInUser();
-  if (!user || !(await canManage())) return SIGNED_OUT;
-  try {
-    return await run(user.id);
-  } catch (error) {
-    if (error instanceof DocError) return { ok: false, error: error.message };
-    if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? "קלט לא תקין" };
-    console.error("[edits] action failed", error);
-    return FAILED;
-  }
-}
+export type { Result } from "./manager";
 
 const refreshSite = () => revalidatePath("/", "layout");
 const itemId = z.object({ kind: z.enum(EDIT_KINDS), id: z.string().max(200) });

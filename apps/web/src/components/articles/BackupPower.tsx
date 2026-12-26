@@ -1,4 +1,4 @@
-import { bridgeEnergy, capacitorCellEnergy } from "@electricademy/calc";
+import { backupEnergy } from "@/lib/backupEnergy";
 import { Drawing, En, He } from "../final-project/Diagrams";
 import { Mixed } from "../final-project/Mixed";
 
@@ -124,57 +124,37 @@ export function UpsTopologies() {
   );
 }
 
-const EXAMPLE = { kw: 400, efficiency: 0.95 };
-/** Assumed cell: 3000 F, 2.7 V, used down to half its voltage. */
-const CELL = capacitorCellEnergy({ farads: 3000, ratedVoltage: 2.7, minVoltage: 1.35 });
-/** Assumed specific consumption of a medium diesel set near its working load (litres per kWh). */
-const LITRES_PER_KWH = 0.27;
-
-const fmt = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: v < 10 ? 1 : 0 });
-const approx = (v: number, step: number) => (Math.round(v / step) * step).toLocaleString("en-US");
-
 export function BackupEnergyExample() {
-  const rows = [
-    { text: "15 שניות, עד שהגנרטור מקבל עומס", seconds: 15 },
-    { text: "10 דקות, לכיבוי מסודר או לניסיון התנעה נוסף", seconds: 10 * MIN },
-    { text: "4 שעות", seconds: 4 * HOUR },
-    { text: "24 שעות", seconds: DAY },
-  ];
+  const { title, head, rows, note } = backupEnergy();
   return (
     <figure className="lesson-widget my-6">
       <figcaption className="mb-2 text-sm font-bold">
-        <Mixed text={`כמה אנרגיה צריך לעומס של ${EXAMPLE.kw} kW`} />
+        <Mixed text={title} />
       </figcaption>
       <div role="group" aria-label="טבלת אנרגיה לפי משך הגיבוי" tabIndex={0} className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
         <table className="w-full text-sm [&_:is(td,th)]:border-b [&_:is(td,th)]:border-slate-200 [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:text-start dark:[&_:is(td,th)]:border-slate-800">
           <thead>
             <tr>
-              <th scope="col">משך</th>
-              <th scope="col">אנרגיה מהאגירה</th>
-              <th scope="col">תאי קבל-על</th>
-              <th scope="col">או סולר</th>
+              {head.map((h) => (
+                <th key={h} scope="col">{h}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ text, seconds }) => {
-              const kwh = bridgeEnergy({ ...EXAMPLE, seconds });
-              const litres = ((EXAMPLE.kw * seconds) / HOUR) * LITRES_PER_KWH;
-              return (
-                <tr key={seconds}>
-                  <th scope="row" className="font-medium">{text}</th>
-                  <td className="whitespace-nowrap"><bdi dir="ltr">{fmt(kwh)} kWh</bdi></td>
-                  <td>{seconds <= 10 * MIN ? <Mixed text={`כ-${approx((kwh * 1000) / CELL, 10)}`} /> : "לא מעשי"}</td>
-                  <td>{seconds >= HOUR ? <Mixed text={`כ-${approx(litres, 10)} ליטר`} /> : "לא רלוונטי"}</td>
-                </tr>
-              );
-            })}
+            {rows.map(([text, energy, ...rest]) => (
+              <tr key={text}>
+                <th scope="row" className="font-medium">{text}</th>
+                <td className="whitespace-nowrap"><Mixed text={energy!} /></td>
+                {rest.map((cell, i) => (
+                  <td key={i}><Mixed text={cell} /></td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
       <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-        <Mixed
-          text={`הנחות לדוגמה: נצילות ממיר ${EXAMPLE.efficiency * 100}%; תא של 3000 F ו-2.7 V שנפרק עד חצי מהמתח, כלומר ${CELL.toFixed(1)} Wh שמישים בתא; צריכת סולר של ${LITRES_PER_KWH} ליטר לכל kWh. בלי רזרבה להזדקנות, לטמפרטורה ולעומק פריקה, ולכן מערכת אמיתית גדולה יותר.`}
-        />
+        <Mixed text={note} />
       </p>
     </figure>
   );

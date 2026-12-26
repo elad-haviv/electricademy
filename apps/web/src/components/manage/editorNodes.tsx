@@ -1,21 +1,14 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
-import { Extension, mergeAttributes, Node, type Editor } from "@tiptap/core";
+import { useContext, type ReactNode } from "react";
+import { Extension, mergeAttributes, Node, type Editor, type JSONContent } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
-import { ArrowDown, ArrowUp, Lock, MessageSquarePlus, Plus, Settings2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, LockOpen, MessageSquarePlus, Plus, Settings2, Trash2 } from "lucide-react";
 import { cn } from "@electricademy/ui";
 import { Media, type MediaProps } from "@/components/Media";
-import { iconButtonClass } from "./styles";
-
-/** What the locked pieces look like, rendered on the server, and what the page does when a block asks for a dialog. */
-export const EditorContext = createContext<{
-  rendered: Record<string, ReactNode>;
-  names: Record<string, string>;
-  onNote: (excerpt: string) => void;
-  onMedia: (pos: number, attrs: Record<string, unknown>) => void;
-}>({ rendered: {}, names: {}, onNote: () => {}, onMedia: () => {} });
+import { EditorContext } from "./editorContext";
+import { iconButtonClass, manageButtonClass } from "./styles";
 
 const NAMES: Record<string, string> = {
   Quiz: "שאלה לתרגול",
@@ -32,7 +25,6 @@ const NAMES: Record<string, string> = {
   AglPhoto: "תמונה מהקורס",
   N: "מספר עם יחידה",
   bdi: "טקסט משמאל לימין",
-  math: "נוסחה",
   text: "קטע מיוחד",
   ProjectSheet: "גיליון בתיק הפרויקט",
 };
@@ -71,7 +63,7 @@ export function addParagraph(editor: Editor, at: number) {
     .run();
 }
 
-function BlockBar({ editor, getPos, node, deleteNode, selected, label, children }: ReactNodeViewProps & { label: string; children?: ReactNode }) {
+export function BlockBar({ editor, getPos, node, deleteNode, selected, label, children }: ReactNodeViewProps & { label: string; children?: ReactNode }) {
   const pos = () => getPos() ?? null;
   return (
     <div
@@ -106,7 +98,7 @@ function BlockBar({ editor, getPos, node, deleteNode, selected, label, children 
 }
 
 /** Room to write before the first block and after every block that has no text of its own. */
-function AddHere({ editor, getPos, node }: ReactNodeViewProps) {
+export function AddHere({ editor, getPos, node }: ReactNodeViewProps) {
   const add = (after: boolean) => () => {
     const pos = getPos();
     if (pos !== undefined) addParagraph(editor, after ? pos + node.nodeSize : pos);
@@ -127,19 +119,35 @@ function AddHere({ editor, getPos, node }: ReactNodeViewProps) {
   );
 }
 
-const outline = (selected: boolean) =>
+export const outline = (selected: boolean) =>
   cn("group/block relative my-8 rounded-xl outline-offset-4 outline-violet-600 hover:outline-2 dark:outline-violet-300", selected && "outline-2");
 
 function LockedView(props: ReactNodeViewProps) {
-  const { rendered, names, onNote } = useContext(EditorContext);
+  const { rendered, names, open, onNote, onOpened } = useContext(EditorContext);
   const ref = String(props.node.attrs.ref);
+  const inside = open[ref];
   const name = blockName(names[ref]);
   return (
-    <NodeViewWrapper className={outline(props.selected)} data-locked={name} role="group" aria-label={`${name}, בלוק נעול`}>
+    <NodeViewWrapper className={outline(props.selected)} data-locked={name} role="group" aria-label={inside ? name : `${name}, בלוק נעול`}>
       <BlockBar
         {...props}
-        label={`נעול · ${name}`}
+        label={`${inside ? "" : "נעול · "}${name}`}
       >
+        {inside && (
+          <button
+            type="button"
+            className={manageButtonClass("quiet", "px-2")}
+            onClick={() => {
+              const pos = props.getPos();
+              if (pos === undefined) return;
+              props.editor.chain().insertContentAt({ from: pos, to: pos + 1 }, inside.blocks as JSONContent[]).focus(pos + 1).run();
+              onOpened(inside.computed);
+            }}
+          >
+            <LockOpen className="size-4" aria-hidden />
+            פתיחה לעריכה
+          </button>
+        )}
         <button
           type="button"
           className={iconButtonClass}
@@ -214,7 +222,7 @@ function MediaView(props: ReactNodeViewProps) {
   return (
     <NodeViewWrapper className={outline(props.selected)}>
       <BlockBar {...props} label="מדיה">
-        <button type="button" className={iconButtonClass} aria-label="תיאור, כיתוב ורוחב" onClick={() => onMedia(props.getPos() ?? 0, props.node.attrs)}>
+        <button type="button" className={iconButtonClass} aria-label="החלפה, תיאור, כיתוב ורוחב" onClick={() => onMedia(props.getPos() ?? 0, props.node.attrs)}>
           <Settings2 className="size-4" aria-hidden />
         </button>
       </BlockBar>
@@ -274,7 +282,7 @@ function CalloutView(props: ReactNodeViewProps) {
 export const CalloutNode = Node.create({
   name: "callout",
   group: "block",
-  content: "(paragraph|bulletList|orderedList|heading|blockquote|table)+",
+  content: "(paragraph|bulletList|orderedList|heading|blockquote|table|mathBlock)+",
   defining: true,
   addAttributes: () => ({ type: { default: "note", parseHTML: (el) => el.getAttribute("data-type") ?? "note", renderHTML: (a) => ({ "data-type": a.type as string }) } }),
   parseHTML: () => [{ tag: "div[data-electricademy-callout]" }],
@@ -283,9 +291,9 @@ export const CalloutNode = Node.create({
 });
 
 /** Alt+Shift+arrows move the block that the caret is in; Enter on a locked block opens a line after it. */
-export const BlockKeys = Extension.create<{ onSave: () => void }>({
+export const BlockKeys = Extension.create<{ onSave: () => void; onMath: (pos: number | null) => void }>({
   name: "blockKeys",
-  addOptions: () => ({ onSave: () => {} }),
+  addOptions: () => ({ onSave: () => {}, onMath: () => {} }),
   addKeyboardShortcuts() {
     return {
       "Alt-Shift-ArrowUp": ({ editor }) => moveBlock(editor, -1),
@@ -294,9 +302,20 @@ export const BlockKeys = Extension.create<{ onSave: () => void }>({
         this.options.onSave();
         return true;
       },
+      // as in Word
+      "Alt-=": () => {
+        this.options.onMath(null);
+        return true;
+      },
       Enter: ({ editor }) => {
         const { selection } = editor.state;
-        if (!(selection instanceof NodeSelection) || !["locked", "media"].includes(selection.node.type.name)) return false;
+        if (!(selection instanceof NodeSelection)) return false;
+        const name = selection.node.type.name;
+        if (name === "mathInline" || name === "mathBlock") {
+          this.options.onMath(selection.from);
+          return true;
+        }
+        if (!["locked", "media", "regQuote"].includes(name)) return false;
         addParagraph(editor, selection.to);
         return true;
       },

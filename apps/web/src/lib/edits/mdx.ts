@@ -8,7 +8,11 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
+import { getLegislationEntry, quoteParagraphs } from "@electricademy/content";
 import { isImageSrc } from "./keys";
+import { readRanges, writeRanges } from "./marks";
+import { columnWidths, PLAIN_TABLE, placeCells, tableOptions, toSpan } from "./table";
+import { goodTex } from "./tex";
 
 /**
  * Between the MDX of a lesson or an article and the document of the visual editor. Runs on the server only.
@@ -35,7 +39,7 @@ export interface DocNode {
 export interface LockedPiece {
   ref: string;
   source: string;
-  /** Component name, or "math" / "text". */
+  /** Component name, or "text". */
   name: string;
   inline: boolean;
 }
@@ -71,6 +75,9 @@ export function splitBlocks(source: string): string[] {
   return parse(source).children.map((n) => sliceOf(source, n));
 }
 
+/** The one block of a source, for whoever needs to look inside it. */
+export const parseBlock = (source: string): RootContent | undefined => parse(source).children[0];
+
 /* ───────────── MDX → editor ───────────── */
 
 export const MEDIA_WIDTHS = ["full", "medium", "small"] as const;
@@ -97,7 +104,7 @@ class Reader {
   private lock(node: { position?: Root["position"]; type: string }, inline: boolean): string {
     const source = sliceOf(this.source, node);
     const ref = refOf(source);
-    const name = "name" in node && typeof node.name === "string" ? node.name : /math/i.test(node.type) ? "math" : "text";
+    const name = "name" in node && typeof node.name === "string" ? node.name : "text";
     this.pieces.set(ref, { ref, source, name, inline });
     return ref;
   }
@@ -122,6 +129,7 @@ class Reader {
         case "break":
           return [{ type: "hardBreak" }];
         case "inlineMath":
+          return [{ type: "mathInline", attrs: { tex: n.value }, marks }];
         case "mdxJsxTextElement":
           return [{ type: "chip", attrs: { ref: this.lock(n, true) }, marks }];
         default:
@@ -139,6 +147,9 @@ class Reader {
         return { type: "heading", attrs: { level: n.depth }, content: this.inline(n.children) };
       case "thematicBreak":
         return { type: "horizontalRule" };
+      case "math":
+        if (n.meta) throw new Unsupported();
+        return { type: "mathBlock", attrs: { tex: n.value } };
       case "blockquote":
         return { type: "blockquote", content: n.children.map((c) => this.block(c, false)) };
       case "list":
@@ -165,6 +176,7 @@ class Reader {
           })),
         };
       case "mdxJsxFlowElement": {
+        if (n.name === "Table") return this.table(n);
         if (!top) throw new Unsupported();
         if (n.name === "Media") {
           const a = stringAttrs(n);
@@ -176,11 +188,46 @@ class Reader {
           if (!CALLOUT_TYPES.includes(type) || Object.keys(rest).length || !n.children.length) throw new Unsupported();
           return { type: "callout", attrs: { type }, content: n.children.map((c) => this.block(c as RootContent, false)) };
         }
+        if (n.name === "RegQuote") {
+          const a = Object.fromEntries(QUOTE_ATTRS.map((k) => [k, ""]));
+          for (const attr of n.attributes) {
+            const value = attr.type === "mdxJsxAttribute" ? textValue(attr.value) : null;
+            if (attr.type !== "mdxJsxAttribute" || value === null || !(attr.name in a)) throw new Unsupported();
+            a[attr.name] = value;
+          }
+          // a quote that is not in the library any more shows as the page shows it
+          if (n.children.length || !quoteParagraphs(a.doc!, a.quote!)) throw new Unsupported();
+          return { type: "regQuote", attrs: a };
+        }
         throw new Unsupported();
       }
       default:
         throw new Unsupported();
     }
+  }
+
+  private table(n: MdxJsxFlowElement): DocNode {
+    const { options = "", widths = "", ...rest } = stringAttrs(n);
+    if (Object.keys(rest).length) throw new Unsupported();
+    const parts = (of: MdxJsxFlowElement, name: string) =>
+      of.children.map((c) => {
+        if (c.type !== "mdxJsxFlowElement" || c.name !== name) throw new Unsupported();
+        return c;
+      });
+    return {
+      type: "table",
+      attrs: { options, widths },
+      content: parts(n, "Row").map((row) => ({
+        type: "tableRow",
+        content: parts(row, "Cell").map((cell) => {
+          const { colSpan, rowSpan, align = null, ...other } = stringAttrs(cell);
+          if (Object.keys(other).length) throw new Unsupported();
+          const content = cell.children.map((c) => this.block(c as RootContent, false));
+          if (content.some((c) => !CELL_BLOCKS.includes(c.type))) throw new Unsupported();
+          return { type: "tableCell", attrs: { align, ...toSpan(colSpan, rowSpan) }, content: content.length ? content : [{ type: "paragraph" }] };
+        }),
+      })),
+    };
   }
 
   top(n: RootContent): DocNode {
@@ -193,6 +240,21 @@ class Reader {
       for (const ref of this.pieces.keys()) if (!known.has(ref)) this.pieces.delete(ref);
       return { type: "locked", attrs: { ref: this.lock(n, false) } };
     }
+  }
+}
+
+const QUOTE_ATTRS = ["doc", "reg", "section", "verified", "quote", "highlight", "part"] as const;
+/** What a cell of a table can hold. */
+const CELL_BLOCKS = ["paragraph", "bulletList", "orderedList", "mathBlock"];
+
+/** The text of an attribute: `a="..."` or `a={"..."}`. */
+function textValue(value: MdxJsxAttribute["value"]): string | null {
+  if (typeof value === "string") return value;
+  try {
+    const v: unknown = JSON.parse(value?.value ?? "null");
+    return typeof v === "string" ? v : null;
+  } catch {
+    return null;
   }
 }
 
@@ -215,6 +277,8 @@ export function toDoc(source: string): { doc: DocNode; pieces: LockedPiece[] } {
 
 /* ───────────── One form for comparing ───────────── */
 
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
 const markKey = (marks: readonly Mark[] | undefined) => JSON.stringify((marks ?? []).map((m) => [m.type, m.attrs?.href ?? ""]).sort());
 const MARK_ORDER: Mark["type"][] = ["link", "bold", "italic", "strike", "code"];
 
@@ -231,7 +295,12 @@ function cleanInline(nodes: readonly DocNode[]): DocNode[] {
       if (last?.type === "text" && markKey(last.marks) === markKey(marks)) last.text += text;
       else out.push({ type: "text", text, ...(marks.length && { marks }) });
     } else if (n.type === "hardBreak") out.push({ type: "hardBreak" });
-    else out.push({ type: n.type, attrs: { ref: n.attrs?.ref }, ...(marks.length && { marks }) });
+    else if (n.type === "mathInline") {
+      const tex = oneLine(String(n.attrs?.tex ?? ""));
+      // the dollar signs of two formulas that touch would read as one
+      if (tex && last?.type === n.type) out.push({ type: "text", text: " " });
+      if (tex) out.push({ type: n.type, attrs: { tex }, ...(marks.length && { marks }) });
+    } else out.push({ type: n.type, attrs: { ref: n.attrs?.ref }, ...(marks.length && { marks }) });
   }
   // spaces at the ends of a line do not show, and Markdown does not keep them
   out.forEach((n, i) => {
@@ -248,23 +317,74 @@ function cleanInline(nodes: readonly DocNode[]): DocNode[] {
 const KEPT_ATTRS: Record<string, string[]> = {
   heading: ["level"],
   orderedList: ["start"],
-  tableHeader: ["align"],
-  tableCell: ["align"],
   callout: ["type"],
-  media: [...MEDIA_ATTRS],
   locked: ["ref"],
+  mathBlock: ["tex"],
+  regQuote: [...QUOTE_ATTRS],
 };
+
+const isList = (n: DocNode | undefined) => n?.type === "bulletList" || n?.type === "orderedList";
+const joined = (a: DocNode, b: DocNode): DocNode => ({ ...a, content: [...(a.content ?? []), ...(b.content ?? [])] });
+/** Two lists of one kind, one after the other, are one list in Markdown. */
+const joinLists = (nodes: readonly DocNode[]) =>
+  nodes.reduce<DocNode[]>((out, n) => {
+    const last = out.at(-1);
+    return last && isList(n) && last.type === n.type ? [...out.slice(0, -1), joined(last, n)] : [...out, n];
+  }, []);
 
 /** Without what carries no meaning, so that two documents that say the same are equal. */
 function clean(n: DocNode): DocNode {
+  if (n.type === "table") return cleanTable(n);
+  if (n.type === "mathBlock") return { type: n.type, attrs: { tex: String(n.attrs?.tex ?? "").trim() } };
+  if (n.type === "regQuote") {
+    const a = Object.fromEntries(QUOTE_ATTRS.map((k) => [k, String(n.attrs?.[k] ?? "")]));
+    return { type: n.type, attrs: { ...a, highlight: writeRanges(readRanges(a.highlight, a.quote!.length)), part: a.part ? "true" : "" } };
+  }
+  if (n.type === "media") return { type: n.type, attrs: Object.fromEntries(MEDIA_ATTRS.map((k) => [k, k === "src" ? String(n.attrs?.src ?? "") : oneLine(String(n.attrs?.[k] ?? "")).slice(0, 500).trim()])) };
   const attrs = Object.fromEntries((KEPT_ATTRS[n.type] ?? []).map((k) => [k, n.attrs?.[k] ?? (k === "start" ? 1 : k === "align" ? null : "")]));
   const isText = n.type === "paragraph" || n.type === "heading";
   let content = isText ? cleanInline(n.content ?? []) : (n.content ?? []).map(clean);
-  // an empty paragraph shows nothing; a cell and a list item always hold one
-  if (!isText && !["tableCell", "tableHeader", "listItem", "tableRow", "table"].includes(n.type)) {
-    content = content.filter((c) => !((c.type === "paragraph" || c.type === "heading") && !c.content?.length));
+  // an empty paragraph shows nothing; a list item always holds one
+  if (!isText && n.type !== "listItem") {
+    content = content.filter((c) => !((c.type === "paragraph" || c.type === "heading") && !c.content?.length) && !(c.type === "mathBlock" && !c.attrs?.tex));
   }
+  if (n.type !== "doc") content = joinLists(content);
   return { type: n.type, ...(Object.keys(attrs).length && { attrs }), ...(content.length && { content }) };
+}
+
+const alignOf = (cell: DocNode) => (["left", "right", "center"].includes(String(cell.attrs?.align)) ? String(cell.attrs!.align) : null);
+
+/**
+ * Markdown holds a table with a first row of headings and a line of text in each cell. One that says more, or looks
+ * otherwise, is "rich", and is written with <Table>.
+ */
+function cleanTable(n: DocNode): DocNode {
+  const whole = n.content ?? [];
+  // joining all the cells of whole rows leaves rows with nothing in them, and cells that are as tall as they were
+  const rows = whole.flatMap((row, r): (DocNode & { content: DocNode[] })[] =>
+    row.content?.length
+      ? [{ ...row, content: row.content.map((c) => ({ ...c, attrs: { ...c.attrs, rowspan: whole.slice(r, r + toSpan(1, c.attrs?.rowspan).rowspan).filter((x) => x.content?.length).length + Math.max(0, r + toSpan(1, c.attrs?.rowspan).rowspan - whole.length) } })) }]
+      : [],
+  );
+  const options = tableOptions(n.attrs?.options ?? PLAIN_TABLE).join(" ");
+  const { cols } = placeCells(rows.map((row) => row.content!.map((c) => toSpan(c.attrs?.colspan, c.attrs?.rowspan))));
+  const widths = columnWidths(n.attrs?.widths, cols)?.join(" ") ?? "";
+  let rich = options !== PLAIN_TABLE || widths !== "";
+  const heads = rows[0]?.content?.map(alignOf) ?? [];
+  const content = rows.map((row) => ({
+    type: "tableRow",
+    content: row.content!.map((cell, c): DocNode => {
+      const span = toSpan(cell.attrs?.colspan, cell.attrs?.rowspan);
+      const all = (cell.content ?? []).map(clean);
+      const said = all.filter((c) => c.type !== "paragraph" || c.content?.length);
+      const has = (c: DocNode): boolean => c.type === "hardBreak" || (c.type === "mathInline" && String(c.attrs?.tex).includes("|")) || Boolean(c.content?.some(has));
+      if (span.colspan > 1 || span.rowspan > 1 || said.length > 1 || said.some((c) => c.type !== "paragraph" || has(c))) rich = true;
+      // Markdown aligns whole columns
+      if (alignOf(cell) !== heads[c]) rich = true;
+      return { type: "tableCell", attrs: { align: alignOf(cell), ...span }, content: said.length ? joinLists(said) : [{ type: "paragraph" }] };
+    }),
+  }));
+  return { type: "table", attrs: { options, widths, rich }, content };
 }
 
 const same = (a: DocNode, b: DocNode) => JSON.stringify(a) === JSON.stringify(b);
@@ -284,6 +404,7 @@ function inlineToMdast(nodes: readonly DocNode[], source: (ref: unknown) => stri
     return nodes.map((n): PhrasingContent => {
       if (n.type === "hardBreak") return { type: "break" };
       if (n.type === "chip") return { type: "raw", value: source(n.attrs?.ref) } as unknown as PhrasingContent;
+      if (n.type === "mathInline") return { type: "inlineMath", value: checkTex(n.attrs?.tex) } as PhrasingContent;
       if (n.type !== "text") return refuse();
       return n.marks?.some((m) => m.type === "code") ? { type: "inlineCode", value: n.text! } : { type: "text", value: n.text! };
     });
@@ -306,6 +427,11 @@ function inlineToMdast(nodes: readonly DocNode[], source: (ref: unknown) => stri
   return out;
 }
 
+function checkTex(value: unknown): string {
+  const tex = String(value ?? "");
+  return goodTex(tex) ? tex : refuse(`אחת הנוסחאות לא תקינה: ${tex.slice(0, 60)}`);
+}
+
 const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
 function blockToMdast(n: DocNode, source: (ref: unknown) => string): RootContent {
@@ -321,6 +447,8 @@ function blockToMdast(n: DocNode, source: (ref: unknown) => string): RootContent
     }
     case "horizontalRule":
       return { type: "thematicBreak" };
+    case "mathBlock":
+      return { type: "math", value: checkTex(n.attrs?.tex) } as RootContent;
     case "blockquote":
       return { type: "blockquote", children: children() };
     case "bulletList":
@@ -339,21 +467,14 @@ function blockToMdast(n: DocNode, source: (ref: unknown) => string): RootContent
       };
     }
     case "table": {
+      if (n.attrs?.rich) refuse("טבלה מעוצבת יכולה לעמוד בפני עצמה או בתוך תיבה, ולא בתוך רשימה או ציטוט.");
       const rows = n.content ?? [];
-      const align = (rows[0]?.content ?? []).map((c) => (["left", "right", "center"].includes(String(c.attrs?.align)) ? c.attrs!.align : null)) as never[];
       return {
         type: "table",
-        align,
+        align: (rows[0]?.content ?? []).map((c) => c.attrs?.align ?? null) as never[],
         children: rows.map((row) => ({
           type: "tableRow",
-          children: (row.content ?? []).map((cell) => {
-            if ((cell.content ?? []).some((c) => c.type !== "paragraph")) refuse("בתא של טבלה אפשר לכתוב רק טקסט.");
-            const parts = (cell.content ?? []).filter((c) => c.content?.length);
-            // several paragraphs in one cell become one line
-            const joined = parts.flatMap((p, i) => (i ? [{ type: "text", text: " " }, ...p.content!] : p.content!));
-            if (joined.some((c) => c.type === "hardBreak")) refuse("בתא של טבלה אי אפשר לרדת שורה.");
-            return { type: "tableCell", children: inlineToMdast(joined, source) };
-          }),
+          children: (row.content ?? []).map((cell) => ({ type: "tableCell", children: inlineToMdast(cell.content?.[0]?.content ?? [], source) })),
         })),
       };
     }
@@ -370,6 +491,15 @@ function blockSource(n: DocNode, source: (ref: unknown) => string): string {
     const line = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
     return `<Media ${MEDIA_ATTRS.filter((k) => line(attrs[k])).map((k) => `${k}="${escapeAttr(line(attrs[k]))}"`).join(" ")} />`;
   }
+  if (n.type === "regQuote") {
+    const a = n.attrs as Record<(typeof QUOTE_ATTRS)[number], string>;
+    if (!quoteParagraphs(a.doc, a.quote)) refuse("אחד הציטוטים מהתקנות אינו זהה לנוסח שבמאגר, ולכן לא נשמר דבר.");
+    if (!getLegislationEntry(a.doc) || !/^[\dא-ת]{0,8}$/.test(a.section) || !/^[\d.]{0,10}$/.test(a.verified) || a.reg.length > 80) refuse();
+    // as text with escapes where a plain attribute would need entities, which the check of the quotes does not read
+    const value = (v: string) => (/["&\n\\]/.test(v) ? `{${JSON.stringify(v)}}` : `"${v}"`);
+    return `<RegQuote\n${QUOTE_ATTRS.filter((k) => a[k]).map((k) => `  ${k}=${value(a[k])}\n`).join("")}/>`;
+  }
+  if (n.type === "table" && n.attrs?.rich) return tableSource(n, source);
   if (n.type === "callout") {
     const type = String(n.attrs?.type);
     if (!CALLOUT_TYPES.includes(type)) refuse();
@@ -377,6 +507,43 @@ function blockSource(n: DocNode, source: (ref: unknown) => string): string {
   }
   // a paragraph that opens with these words would be read as code
   return stringify([blockToMdast(n, source)]).replace(/^(i(?=mport\b)|e(?=xport\b))/, (c) => `&#x${c.charCodeAt(0).toString(16)};`);
+}
+
+function tableSource(n: DocNode, source: (ref: unknown) => string): string {
+  const { options, widths } = n.attrs as { options: string; widths: string };
+  const rows = n.content ?? [];
+  const placed = placeCells(rows.map((row) => row.content!.map((c) => toSpan(c.attrs?.colspan, c.attrs?.rowspan))));
+  if (!placed.whole) refuse("באחת הטבלאות התאים לא מסתדרים בשורות ובעמודות. אפשר לפצל את התאים הממוזגים ולמזג שוב.");
+  const cell = (c: DocNode) => {
+    const { colspan, rowspan, align } = c.attrs as { colspan: number; rowspan: number; align: string | null };
+    if ((c.content ?? []).some((b) => !CELL_BLOCKS.includes(b.type))) refuse("בתא של טבלה אפשר לשים טקסט, רשימות ונוסחאות בלבד.");
+    const attrs = `${colspan > 1 ? ` colSpan="${colspan}"` : ""}${rowspan > 1 ? ` rowSpan="${rowspan}"` : ""}${align ? ` align="${align}"` : ""}`;
+    const text = (c.content ?? []).map((b) => (b.type === "paragraph" && !b.content?.length ? "" : blockSource(b, source))).filter(Boolean).join("\n\n");
+    return `<Cell${attrs}>\n${text && `\n${text}\n\n`}</Cell>`;
+  };
+  return `<Table options="${options}"${widths && ` widths="${widths}"`}>\n${rows.map((row) => `<Row>\n${row.content!.map(cell).join("\n")}\n</Row>`).join("\n")}\n</Table>`;
+}
+
+/**
+ * Formulas and quotes were locked pieces once, and a text that waits in the owner's browser from then still refers to
+ * them so. What each of those references is today.
+ */
+function formerPieces(texts: readonly string[]): Map<string, DocNode> {
+  const out = new Map<string, DocNode>();
+  const walk = (source: string, n: RootContent | Root) => {
+    if (n.type === "inlineMath") out.set(refOf(sliceOf(source, n)), { type: "mathInline", attrs: { tex: n.value } });
+    else if (n.type === "math" || (n.type === "mdxJsxFlowElement" && n.name === "RegQuote")) {
+      const block = toDoc(sliceOf(source, n)).doc.content?.[0];
+      if (block && block.type !== "locked") out.set(refOf(sliceOf(source, n)), block);
+    } else if ("children" in n) for (const c of n.children) walk(source, c as RootContent);
+  };
+  for (const text of texts) walk(text, parse(text));
+  return out;
+}
+function today(n: DocNode, former: ReadonlyMap<string, DocNode>): DocNode {
+  const now = n.type === "chip" || n.type === "locked" ? former.get(String(n.attrs?.ref)) : undefined;
+  if (now) return { ...now, ...(n.marks && { marks: n.marks }) };
+  return n.content ? { ...n, content: n.content.map((c) => today(c, former)) } : n;
 }
 
 const plain = (n: DocNode): string => (n.text ?? "") + (n.content ?? []).map(plain).join(" ");
@@ -394,7 +561,13 @@ export function fromDoc(doc: DocNode, current: string, known: readonly string[])
   }
   const source = (ref: unknown) => pieces.get(String(ref)) ?? refuse("אחד הרכיבים בעמוד השתנה בינתיים. צריך לרענן את העמוד ולנסות שוב.");
 
-  const blocks = clean(doc).content ?? [];
+  const blocks: DocNode[] = [];
+  const isKept = (n: DocNode) => untouched.has(JSON.stringify(n));
+  for (const n of clean(today(doc, formerPieces([...known, current]))).content ?? []) {
+    const last = blocks.at(-1);
+    if (last && isList(n) && last.type === n.type && !(isKept(last) && isKept(n))) blocks[blocks.length - 1] = joined(last, n);
+    else blocks.push(n);
+  }
   const out = blocks.map((written) => {
     const block = clean(forTable(written));
     const kept = untouched.get(JSON.stringify(block));
@@ -418,32 +591,14 @@ export function fromDoc(doc: DocNode, current: string, known: readonly string[])
   return `${result}\n`;
 }
 
-/**
- * As a table is written: a first row of headings, one paragraph in a cell, every row as wide as the widest, and
- * alignment by column. A table that was pasted, or a list inside a cell, becomes that.
- */
+/** A pasted table can have rows that are shorter than others; they are filled up. */
 function forTable(n: DocNode): DocNode {
   if (n.type !== "table") return n.content ? { ...n, content: n.content.map(forTable) } : n;
   const rows = (n.content ?? []).filter((row) => row.content?.length);
-  const head = rows[0]?.content ?? [];
+  const joined = rows.some((row) => row.content!.some((c) => Number(c.attrs?.colspan ?? 1) > 1 || Number(c.attrs?.rowspan ?? 1) > 1));
   const width = Math.max(0, ...rows.map((row) => row.content!.length));
-  const lines = (x: DocNode): DocNode[] => (x.type === "paragraph" || x.type === "heading" ? (x.content?.length ? [x] : []) : (x.content ?? []).flatMap(lines));
-  return {
-    ...n,
-    content: rows.map((row, r) => ({
-      ...row,
-      content: Array.from({ length: width }, (_, c) => ({
-        type: r === 0 ? "tableHeader" : "tableCell",
-        attrs: { align: head[c]?.attrs?.align ?? null },
-        content: [
-          {
-            type: "paragraph",
-            content: (row.content![c]?.content ?? []).flatMap(lines).flatMap((p, i) => (i ? [{ type: "text", text: " " }, ...p.content!] : p.content!)),
-          },
-        ],
-      })),
-    })),
-  };
+  const empty = (): DocNode => ({ type: "tableCell", content: [{ type: "paragraph" }] });
+  return { ...n, content: joined ? rows : rows.map((row) => ({ ...row, content: [...row.content!, ...Array.from({ length: width - row.content!.length }, empty)] })) };
 }
 
 /* ───────────── Sections ───────────── */
@@ -451,7 +606,6 @@ function forTable(n: DocNode): DocNode {
 export type SectionChange = { type: "rename"; text: string } | { type: "remove" } | { type: "move"; to: number };
 
 const plainText = (node: { value?: string; children?: unknown[] }): string => node.value ?? (node.children ?? []).map((c) => plainText(c as never)).join("");
-const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /** The sections of a text: a main heading (h2) and what follows it up to the next one. In the order of lib/headings.ts. */
 function sectionsOf(source: string) {

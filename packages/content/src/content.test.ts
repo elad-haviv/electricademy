@@ -10,6 +10,7 @@ import {
   getTrack,
   hasLesson,
   legislationHasQuote,
+  quoteParagraphs,
   lessonNeighbours,
   extractInterpretationQuotes,
   interpretationHasQuote,
@@ -221,7 +222,7 @@ describe("regulation quotes", () => {
       }
       for (const q of extractRegQuotes(body)) {
         expect(q.doc, `${p}: RegQuote without doc`).toBeTruthy();
-        expect(legislationHasQuote(q.doc, q.quote), `${p}: quote not found in ${q.doc}: ${q.quote.slice(0, 60)}`).toBe(true);
+        expect(quoteParagraphs(q.doc, q.quote), `${p}: quote not found in ${q.doc}: ${q.quote.slice(0, 60)}`).toBeTruthy();
       }
     }
   });
