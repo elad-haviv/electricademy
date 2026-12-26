@@ -72,7 +72,7 @@ Tracks and articles are divided into categories, each item in one. An admin edit
 - A category whose items are all hidden from the visitor is not shown.
 
 ### Levels
-Each track has one level of difficulty from an ordered list, the easiest first. `<TrackLevel>` shows it; for the managers it opens the list (`components/manage/ListMenu.tsx`), where a level is chosen, added, renamed, moved or deleted. `/tracks` filters by category, level and price and sorts, each from a menu: `ListMenu` with the same tools for the managers in the categories and the levels, `FilterSelect` for everything else.
+Each track has one level of difficulty from an ordered list, the easiest first. `<TrackLevel>` shows it; for the managers it opens the list (`components/manage/ListMenu.tsx`), where a level is chosen, added, renamed, moved or deleted. `/tracks` filters by category, level and price and sorts, each from a menu: `ListMenu` with the same tools for the managers in the categories and the levels, `FilterSelect` for everything else. Both take the look of their button and list from `components/categories/chip.ts`, so they stay alike.
 
 - The list is stored like a division into categories, as the row of kind `levels` in `category_layout`. The defaults are in `lib/levels.ts`, and a new track must be added there too (a test checks it).
 - `changeList` applies one change to the list as it is now. Tracks of a deleted level stay, with no level.

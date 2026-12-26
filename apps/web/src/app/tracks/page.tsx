@@ -33,7 +33,7 @@ const SORTS = [
 const asSelect = (filter: { label: string; value: string | null; all: { name: string; href: string } }, items: { id: string; name: string; count: number; href: string }[]) => ({
   label: filter.label,
   value: filter.value ?? "all",
-  options: [{ key: "all", ...filter.all }, ...items.filter((i) => i.count > 0 || i.id === filter.value).map((i) => ({ key: i.id, name: `${i.name} (${i.count})`, href: i.href }))],
+  options: [{ key: "all", ...filter.all }, ...items.filter((i) => i.count > 0 || i.id === filter.value).map((i) => ({ key: i.id, name: i.name, count: i.count, href: i.href }))],
 });
 
 export default async function TracksPage({ searchParams }: { searchParams: Promise<Search> }) {
