@@ -547,7 +547,7 @@ export async function countUnread(): Promise<number> {
   return user ? getDb().$count(notifications, and(eq(notifications.userId, user.id), isNull(notifications.readAt), reachable)) : 0;
 }
 
-export async function listNotices(userId: string): Promise<Notice[]> {
+export async function listNotices(userId: string, limit = 100): Promise<Notice[]> {
   const rows = await getDb()
     .select({
       n: notifications,
@@ -563,7 +563,7 @@ export async function listNotices(userId: string): Promise<Notice[]> {
     .leftJoin(communityLog, eq(communityLog.id, notifications.logId))
     .where(and(eq(notifications.userId, userId), reachable))
     .orderBy(sql`${notifications.readAt} is not null`, desc(notifications.createdAt), desc(notifications.id))
-    .limit(100);
+    .limit(limit);
   const told = new Set<number>();
   // of the news of one discussion that were already read, the last is enough
   const kept = rows.filter(({ n }) => n.kind !== "thread" || !n.readAt || !n.threadId || (!told.has(n.threadId) && told.add(n.threadId)));
