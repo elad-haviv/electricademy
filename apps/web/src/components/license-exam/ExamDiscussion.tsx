@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { Badge, buttonClass, Card } from "@electricademy/ui";
+import { CheckCircle2 } from "lucide-react";
+import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
 import { getExamDiscussion, type ExamCommentView } from "@/lib/examDiscussion";
-import { deleteExamComment } from "@/lib/examDiscussionActions";
+import { deleteExamComment, markExamHelp } from "@/lib/examDiscussionActions";
+import { seesHidden } from "@/lib/visibility";
 import { PersonName } from "@/components/profile/PersonName";
 import { formatDate } from "@/lib/labels";
 import { CommentForm, ReplyToggle } from "./DiscussionForms";
@@ -19,6 +21,7 @@ export async function ExamDiscussion({ n, userId }: { n: number; userId: string 
     );
   }
   const { comments, tally } = data;
+  const manages = await seesHidden();
   const top = comments.filter((c) => c.parentId === null);
   const replies = (id: number) => comments.filter((c) => c.parentId === id);
   const voters = Object.values(tally).reduce((s, v) => s + v, 0);
@@ -56,12 +59,12 @@ export async function ExamDiscussion({ n, userId }: { n: number; userId: string 
         <ul className="space-y-4">
           {top.map((c) => (
             <li key={c.id} className="space-y-3">
-              <Comment c={c} userId={userId} n={n} />
+              <Comment c={c} userId={userId} n={n} canMark={manages} manages={manages} />
               {replies(c.id).length > 0 && (
                 <ul className="ms-6 space-y-3 border-s-2 border-slate-200 ps-4 dark:border-slate-800">
                   {replies(c.id).map((r) => (
                     <li key={r.id}>
-                      <Comment c={r} userId={userId} n={n} />
+                      <Comment c={r} userId={userId} n={n} canMark={manages || (c.authorId === userId && !c.deleted)} manages={manages && c.authorId !== userId} />
                     </li>
                   ))}
                 </ul>
@@ -84,18 +87,32 @@ export async function ExamDiscussion({ n, userId }: { n: number; userId: string 
   );
 }
 
-function Comment({ c, userId, n }: { c: ExamCommentView; userId: string | null; n: number }) {
+function Comment({ c, userId, n, canMark, manages }: { c: ExamCommentView; userId: string | null; n: number; canMark: boolean; manages: boolean }) {
   if (c.deleted) return <p className="text-sm text-slate-500 italic dark:text-slate-400">התגובה נמחקה.</p>;
   return (
-    <article className="space-y-1">
+    <article className={cn("space-y-1", c.helped && "rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:ring-emerald-900")}>
+      {c.helped && (
+        <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-emerald-900 dark:text-emerald-200">
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+          <b>התשובה שעזרה</b>
+          <span>זו לא בדיקה מקצועית.</span>
+        </p>
+      )}
       <header className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
         <PersonName person={{ id: c.authorId, name: c.author, profile: c.profile }} className="font-semibold text-slate-800 dark:text-slate-200" />
         <time dateTime={c.createdAt.toISOString()}>{formatDate(c.createdAt)}</time>
         {c.suggestedAnswer && <Badge tone="brand">לדעתי: תשובה {c.suggestedAnswer}</Badge>}
       </header>
       <p className="text-sm leading-relaxed whitespace-pre-wrap">{c.body}</p>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         {userId && c.parentId === null && <ReplyToggle n={n} parentId={c.id} />}
+        {canMark && userId !== c.authorId && (
+          <form action={markExamHelp}>
+            <input type="hidden" name="id" value={c.id} />
+            <input type="hidden" name="on" value={c.helped ? "0" : "1"} />
+            <button className="text-xs font-semibold text-emerald-800 hover:underline dark:text-emerald-300">{c.helped ? "ביטול הסימון" : manages ? "סימון כתשובה שעזרה" : "זה עזר לי"}</button>
+          </form>
+        )}
         {userId === c.authorId && (
           <form action={deleteExamComment}>
             <input type="hidden" name="id" value={c.id} />

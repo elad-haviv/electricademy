@@ -733,6 +733,7 @@ function Results({
             {!passed && needed > 0 && <p className="font-semibold">חסרו {needed} תשובות נכונות למעבר</p>}
           </>
         )}
+        {grade.xp > 0 && <p className="font-bold text-emerald-800 dark:text-emerald-300">קיבלתם {grade.xp} XP על השלמת הבחינה</p>}
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {grade.saved ? "הבחינה נשמרה בחשבון שלכם." : "הבחינה נשמרה בדפדפן הזה."} התשובות במפתח נוסחו בעזרת בינה מלאכותית ועוד לא נבדקו כולן.
         </p>

@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { courseProgress, getDb } from "@electricademy/db";
+import { giveXp } from "../xpStore";
 import { sanitizeState, saveDecision, type CourseState, type SaveDecision } from "./progress";
 
 const row = (userId: string, course: string) => and(eq(courseProgress.userId, userId), eq(courseProgress.course, course));
@@ -35,6 +36,7 @@ export async function saveProgress(userId: string, course: string, incoming: Cou
       .update(courseProgress)
       .set({ state: decision.state as unknown as Record<string, unknown>, updatedAt: new Date() })
       .where(row(userId, course));
+    if (decision.state.final) await giveXp(tx, { userId, kind: "exam", ref: `course:${course}` });
     return decision;
   });
 }

@@ -8,6 +8,7 @@ import type { Result } from "../edits/actions";
 import { COMMUNITY_TAGS } from "../labels";
 import { canManage, getSignedInUser } from "../session";
 import { CommunityError, readDoc, type MessageDoc } from "./doc";
+import { syncHelpXp } from "./helpXp";
 import { EDIT_ONLY, isReason, SUSPENSIONS, type LogKind, type Reason } from "./labels";
 import { atomic, db } from "./tx";
 import { checkMessage, closeReports, log, notify, readTarget, targetIds, undo, type Target } from "./write";
@@ -66,6 +67,7 @@ export async function hideMessage(input: z.input<typeof target>, reason: Why): P
     if (m.hiddenAt) return { ok: false, error: "ההודעה כבר מוסתרת." };
     const table = t.type === "thread" ? threads : posts;
     await db().update(table).set({ hiddenAt: new Date() }).where(eq(table.id, t.id));
+    await syncHelpXp(m.threadId);
     await decide(me, "hide", { subjectId: m.authorId, ...about, why: w });
     await closeReports(t, about, true);
     return { ok: true };
@@ -83,6 +85,7 @@ export async function unhideMessage(input: z.input<typeof target>): Promise<Resu
 async function unhide(me: string, t: Target, authorId: string, about: { threadId: number; postId: number | null }) {
   const table = t.type === "thread" ? threads : posts;
   await db().update(table).set({ hiddenAt: null }).where(eq(table.id, t.id));
+  await syncHelpXp(about.threadId);
   await undo(["hide"], about);
   await decide(me, "unhide", { subjectId: authorId, ...about });
 }
@@ -155,6 +158,7 @@ export async function warnMessage(input: z.input<typeof target>, text: string): 
     await undo(["warn"], about);
     await decide(me, words ? "warn" : "unwarn", { subjectId: m.authorId, ...about, after: words ? { text: words } : undefined });
     if (words) await closeReports(t, about, true);
+    await syncHelpXp(m.threadId);
     return { ok: true };
   });
 }

@@ -84,6 +84,10 @@ One public profile per user, at `/u/<user id>`, edited at `/dashboard/profile`: 
 
 **The personal area** (`/dashboard`) shows only what the member started: `lib/studyStore.ts` gathers it and the pure `lib/studies.ts` picks the next lesson. At the top is their own block (`ProfileHero`) with the XP; then the one thing to go on with, the other studies, and the labs, licensing exams and discussions they have. A new member gets tracks to begin with instead: public ones that have written lessons, in the order of the home page and then by level. Progress is counted out of the lessons that are written, not of those "coming soon". A course and the track made of it share one progress and are shown once. What gives XP, and how much, is in `lib/xp.ts`; whoever adds an action that gives XP also updates the explanation in `components/dashboard/XpInfo.tsx`.
 
+**XP** for lessons and simulator modules is added where they are recorded. Everything else goes through `lib/xpStore.ts`: `giveXp(db, { userId, kind, ref })` gives the amount of the kind once for each `ref`, and `takeBackXp(db, { kind, ref })` takes it back. Both keep `user.xp` in step with the table `xp_award`, and take the transaction of the action they belong to. The kinds:
+- `exam`: a licensing exam with every question answered (`license-exam:<level>`, once per level, pass or fail) and a course's final exam (`course:<slug>`).
+- `help`: the reply marked as "the answer that helped", in the community (`thread:<id>`; `lib/community/helpXp.ts` works it out again after a mark, a warning, or a reply that was deleted, hidden or brought back) and under a licensing question (`exam:<comment id>`; `exam_comment.helped_at`). A message alone gives nothing, and neither does a mark on one's own reply.
+
 An article's `writer` is a user id: set by itself when an article is created on the site, `writer:` in the frontmatter of one in the repository, and changed by a manager in the article's settings. Until the writer has chosen a name, the article is signed with its `author` text. Show it with `Byline`, never `author` directly.
 
 ## Data (Postgres + Drizzle)
@@ -91,7 +95,7 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 
 - **Auth.js tables:** `user` (with `role`, `level`, `xp`), `account`, `session`, `verificationToken`.
 - **Editing from the site:** `content_edit`, `content_revision`, `content_request`, `media_file`.
-- **Learning:** `lesson_progress` (keyed by lesson path), `course_progress` (one row per user and course app, see "Courses"), `question` (tagged by topic, level, source and difficulty), `quiz_attempt`.
+- **Learning:** `lesson_progress` (keyed by lesson path), `course_progress` (one row per user and course app, see "Courses"), `question` (tagged by topic, level, source and difficulty), `quiz_attempt`, `xp_award` (see "XP").
 - **Community:** `thread` (optionally linked to a lesson), `post`, `vote` (thanks), `report`, `thread_member` (following and last read), `community_log` (every decision of a manager, and the texts before edits), `notification`. See "Community".
 - **Commerce:** `subscription`, `entitlement`, `product`, `waitlist`.
 - **Simulators:** `simulator` (the registry), `sim_session` (progress events from sim-sdk).
