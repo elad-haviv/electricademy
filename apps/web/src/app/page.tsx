@@ -7,6 +7,7 @@ import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
 import { getCourses, getTracks, listArticles, hasOwnTier, siteImage } from "@/lib/edits/catalog";
 import { seesHidden, visibleTo } from "@/lib/visibility";
+import { Byline } from "@/components/profile/Byline";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
 import { ImageTools } from "@/components/manage/ImageTools";
 import { ItemTools } from "@/components/manage/ItemTools";
@@ -146,7 +147,7 @@ export default async function HomePage() {
               <p className="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                 <time dateTime={a.date}>{formatDate(a.date)}</time>
                 <span aria-hidden>·</span>
-                <span><EditText kind="article" id={a.slug} field="author">{a.author}</EditText></span>
+                <span><Byline article={a} /></span>
                 <HiddenBadge item={a} />
               </p>
               <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300"><EditText kind="article" id={a.slug} field="title">{a.title}</EditText></h3>

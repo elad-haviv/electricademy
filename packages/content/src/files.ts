@@ -103,7 +103,10 @@ export interface ArticleFrontmatter extends Publishable {
   title: string;
   summary: string;
   date: string;
+  /** Shown when `writer` is not set, or has not chosen a public name yet. */
   author: string;
+  /** The site user who wrote it: an id in the user table. */
+  writer?: string;
   category: ArticleCategory;
   /** Picture for the article's card, from `public/`. */
   image?: string;

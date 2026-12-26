@@ -11,7 +11,7 @@ import { seesHidden } from "@/lib/visibility";
 import type { InlineField } from "./inlineStore";
 import { PencilText } from "./PencilText";
 
-type ShortField = Exclude<EditField, "public" | "order" | "body" | "created" | "image" | "tier" | "tags">;
+type ShortField = Exclude<EditField, "public" | "order" | "body" | "created" | "image" | "writer" | "tier" | "tags">;
 
 /**
  * A short text of the site: plain text for everyone, and for the site's managers with a pencil that lets them type over

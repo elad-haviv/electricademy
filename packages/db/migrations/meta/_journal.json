@@ -71,6 +71,13 @@
       "when": 1798268108620,
       "tag": "0009_community",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798270466406,
+      "tag": "0010_profiles",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,7 @@ const DECISIONS: Partial<Record<LogKind, string>> = {
   unwarn: "אזהרת הבטיחות מעל הודעה שלך הוסרה",
   suspend: "הכתיבה שלך בקהילה הושעתה",
   unsuspend: "אפשר שוב לכתוב בקהילה",
+  "clear-profile": "מנהל האתר מחק את התמונה ואת הטקסט מהפרופיל שלך",
 };
 
 function words(n: Notice): ReactNode {

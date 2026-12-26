@@ -71,6 +71,12 @@ Tracks and articles are divided into categories, each item in one. An admin edit
 - **A new track** must be added to the defaults in `lib/categories.ts`; a test checks it. In a division that was already saved, a new track or article goes to its default category, or to "נושאים נוספים" if that category was deleted.
 - A category whose items are all hidden from the visitor is not shown.
 
+### Profiles and writers
+
+One public profile per user, at `/u/<user id>`, edited at `/dashboard/profile`: the name they chose (`user.display_name`, the same one as in the community), a few words, a picture, their articles and their latest public messages. An account that has not chosen a name has no profile, and the Google name and picture are never shown on one. Pictures are cut to a small square in the browser and kept in `profile_picture`, served at `/avatars/<id>`. A manager can take the picture and the words off (`clearProfile`), with a reason and a notification.
+
+An article's `writer` is a user id: set by itself when an article is created on the site, `writer:` in the frontmatter of one in the repository, and changed by a manager in the article's settings. Until the writer has chosen a name, the article is signed with its `author` text. Show it with `Byline`, never `author` directly.
+
 ## Data (Postgres + Drizzle)
 Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm db:generate` creates them, `pnpm db:migrate` applies them).
 

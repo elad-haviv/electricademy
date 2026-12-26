@@ -34,12 +34,22 @@ export const users = pgTable("user", {
   level: text("level"),
   bio: text("bio"),
   xp: integer("xp").notNull().default(0),
-  /** The name shown in the community, chosen by the member. null = not chosen yet (lib/community/names.ts). */
+  /** The picture of the public profile: an id in profile_picture. The picture of the Google account (`image`) is never shown. */
+  picture: text("picture"),
+  /** The name shown in the community, on the public profile and on articles, chosen by the member. null = not chosen yet, and no profile (lib/community/names.ts). */
   displayName: text("display_name"),
   /** Until then the member may read and not write in the community; set by a manager. */
   suspendedUntil: timestamp("suspended_until", { mode: "date" }),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("user_display_name_idx").on(sql`lower(${t.displayName})`)]);
+
+/** Pictures that members put on their public profile, one for each. A new picture gets a new id, so its address changes. */
+export const profilePictures = pgTable("profile_picture", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull(),
+  bytes: bytea("bytes").notNull(),
+});
 
 export const accounts = pgTable(
   "account",

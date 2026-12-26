@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { communityLog, posts, threads, users } from "@electricademy/db";
+import { communityLog, posts, profilePictures, threads, users } from "@electricademy/db";
 import type { Result } from "../edits/actions";
 import { COMMUNITY_TAGS } from "../labels";
 import { canManage, getSignedInUser } from "../session";
@@ -255,6 +255,23 @@ async function unsuspend(me: string, userId: string) {
   await undoSuspensions(userId);
   await decide(me, "unsuspend", { subjectId: userId, threadId: null, postId: null });
 }
+/** Takes the picture and the text off a member's public profile. The name and the messages stay. */
+export async function clearProfile(userId: string, reason: Why): Promise<Result> {
+  return manager(async (me) => {
+    const w = why.parse(reason);
+    if (EDIT_ONLY.includes(w.reason)) return { ok: false, error: "הסיבה הזאת מתאימה לעריכה בלבד." };
+    const [person] = await db().select({ role: users.role, bio: users.bio, picture: users.picture }).from(users).where(eq(users.id, z.string().max(64).parse(userId))).limit(1);
+    if (!person) return { ok: false, error: "החשבון לא נמצא." };
+    if (person.role === "admin") return { ok: false, error: "את הפרופיל של מנהל רק הוא יכול לשנות." };
+    if (!person.bio && !person.picture) return { ok: false, error: "אין בפרופיל תמונה או טקסט." };
+    await db().update(users).set({ bio: null, picture: null }).where(eq(users.id, userId));
+    await db().delete(profilePictures).where(eq(profilePictures.userId, userId));
+    await decide(me, "clear-profile", { subjectId: userId, threadId: null, postId: null, why: w, before: { bio: person.bio } });
+    revalidatePath(`/u/${userId}`);
+    return { ok: true };
+  });
+}
+
 async function undoSuspensions(userId: string) {
   await db().update(communityLog).set({ undoneAt: new Date() }).where(and(eq(communityLog.subjectId, userId), eq(communityLog.kind, "suspend"), isNull(communityLog.undoneAt)));
 }

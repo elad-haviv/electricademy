@@ -44,6 +44,7 @@ export const LOG_KINDS = {
   unaccept: "ביטול סימון התשובה",
   suspend: "השעיית כתיבה",
   unsuspend: "ביטול השעיה",
+  "clear-profile": "מחיקת התמונה והטקסט מפרופיל",
   reports: "בדיקת דיווחים, בלי שינוי",
   appeal: "מענה לערעור",
   purge: "מחיקת המקור לצמיתות",

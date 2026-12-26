@@ -22,8 +22,18 @@ export interface Author {
   id: string;
   name: string;
   manager: boolean;
+  /** Address of the picture that the member chose. */
+  picture: string | null;
+  /** Has a public profile: whoever chose a name. */
+  profile: boolean;
 }
-const authorColumns = { id: users.id, name: publicName, manager: sql<boolean>`${users.role} = 'admin'` };
+export const authorColumns = {
+  id: users.id,
+  name: publicName,
+  manager: sql<boolean>`${users.role} = 'admin'`,
+  picture: sql<string | null>`'/avatars/' || ${users.picture}`,
+  profile: sql<boolean>`${users.displayName} is not null`,
+};
 
 const visiblePost = (p: typeof posts = posts) => and(isNull(p.hiddenAt), isNull(p.deletedAt));
 
@@ -71,13 +81,14 @@ const solved = sql`exists (select 1 from post p where p.id = ${threads.acceptedP
 const exists = sql`not (${threads.deletedAt} is not null and not exists (select 1 from post p where p.thread_id = ${threadId} and ${live}))`;
 const waiting = sql`(${threads.pinnedAt} is null and ${threads.lockedAt} is null and ${threads.deletedAt} is null and not ${answered} and not ${solved})`;
 
-export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; page?: number; limit?: number }): Promise<{ rows: ThreadRow[]; more: boolean }> {
+export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; author?: string; page?: number; limit?: number }): Promise<{ rows: ThreadRow[]; more: boolean }> {
   const [all, reader] = await Promise.all([seesHidden(), getReader()]);
   const limit = o.limit ?? PAGE;
   const me = reader?.id ?? "";
   const where: (SQL | undefined)[] = [all ? undefined : isNull(threads.hiddenAt), exists];
   if (o.tag) where.push(eq(threads.tag, o.tag));
   if (o.lesson) where.push(eq(threads.lessonPath, o.lesson));
+  if (o.author) where.push(eq(threads.authorId, o.author), isNull(threads.deletedAt));
   if (o.filter === "waiting") where.push(waiting);
   if (o.filter === "solved") where.push(solved);
   if (o.filter === "mine")
@@ -548,7 +559,7 @@ export async function listLog(o: { appeals?: boolean; limit?: number } = {}): Pr
     kind: log.kind as LogKind,
     at: log.createdAt,
     actor,
-    subject: subject?.exists ? { id: subject.id, name: subject.name, manager: subject.manager } : null,
+    subject: subject?.exists ? subject : null,
     threadId: log.threadId,
     postId: log.postId,
     title,

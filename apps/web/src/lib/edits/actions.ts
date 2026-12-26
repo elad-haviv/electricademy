@@ -10,6 +10,7 @@ import { layoutSchema, type CategoryKind, type CategoryLayout } from "../categor
 import { readLayout, writeLayout } from "../categoryStore";
 import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem } from "../media";
 import { canManage, getSignedInUser } from "../session";
+import { isWriter } from "../writers";
 import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
 import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
 import { resolveField } from "./resolve";
@@ -63,6 +64,7 @@ export async function saveField(input: { key: string; value: unknown; revision: 
     const base = await baseItem(key.kind, key.id);
     if (!base || base[key.field] === undefined) return { ok: false, error: "הפריט לא נמצא" };
     const value = VALUE_SCHEMAS[key.field].parse(p.value);
+    if (key.field === "writer" && value && !(await isWriter(String(value)))) return { ok: false, error: "אין משתמש כזה שיכול להיות כותב" };
     return write(p.key, { action: p.mode, value, base: base[key.field] ?? null, draftDone: true }, p.revision, userId);
   });
 }
@@ -319,7 +321,7 @@ export async function createArticle(input: { title: string; summary: string; slu
       if (row.value !== null) await writeEdit(old, { action: "reset" }, row.revision + (row.draft === null ? 0 : 1), userId);
     }
     const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
-    const value = articleMetaSchema.parse({ ...meta, date, author: "צוות Electricademy" });
+    const value = articleMetaSchema.parse({ ...meta, date, author: "צוות Electricademy", writer: userId });
     const saved = await write(key, { action: "publish", value, base: null }, (await readEdits()).edits.get(key)?.revision ?? 0, userId);
     if (!saved.ok) return saved;
     return { ok: true, href: `/articles/${slug}?edit=1` };
