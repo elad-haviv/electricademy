@@ -172,7 +172,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
         </Link>
         <span aria-hidden>‹</span>
         <Link href="/tracks" className="hover:text-brand-700 dark:hover:text-brand-300">
-          מסלולים
+          מסלולי לימוד
         </Link>
         <span aria-hidden>‹</span>
         <span aria-current="page" className="text-slate-700 dark:text-slate-300">

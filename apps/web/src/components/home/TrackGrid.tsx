@@ -101,7 +101,7 @@ function AllTracksLink({ className = "" }: { className?: string }) {
       href="/tracks"
       className={`inline-flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-extrabold text-white transition-colors hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 ${className}`}
     >
-      לכל המסלולים
+      לכל מסלולי הלימוד
       <ChevronLeft className="size-4" aria-hidden />
     </Link>
   );

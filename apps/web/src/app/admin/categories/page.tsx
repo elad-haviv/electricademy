@@ -36,14 +36,14 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
         subtitle="רק מנהלי האתר רואים את העמוד הזה. קטגוריה שאין בה תוכן ציבורי לא מוצגת למבקרים."
         action={
           <Link href={`/${kind}`} className="text-sm font-bold text-brand-700 dark:text-brand-300">
-            {kind === "tracks" ? "לעמוד המסלולים" : "לעמוד המאמרים"}
+            {kind === "tracks" ? "לעמוד מסלולי הלימוד" : "לעמוד המאמרים"}
           </Link>
         }
       />
       <CategoryChips
         label="מה עורכים"
         options={[
-          { key: "tracks", name: "מסלולים", href: "/admin/categories", active: kind === "tracks" },
+          { key: "tracks", name: "מסלולי לימוד", href: "/admin/categories", active: kind === "tracks" },
           { key: "articles", name: "מאמרים", href: "/admin/categories?kind=articles", active: kind === "articles" },
         ]}
       />

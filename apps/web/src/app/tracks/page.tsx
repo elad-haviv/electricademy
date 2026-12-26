@@ -100,7 +100,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         <p className="mt-8">עוד אין מסלולים בקטגוריה הזאת. משייכים אליה מסלול דרך &quot;ניהול קטגוריות ודף הבית&quot;.</p>
       ) : groups.length === 0 && (
         <p className="mt-8">
-          אין מסלולים שמתאימים לכל הסינונים יחד. <Link href="/tracks" className="font-bold text-brand-700 underline dark:text-brand-300">לכל המסלולים</Link>
+          אין מסלולים שמתאימים לכל הסינונים יחד. <Link href="/tracks" className="font-bold text-brand-700 underline dark:text-brand-300">לכל מסלולי הלימוד</Link>
         </p>
       )}
       <div className="mt-6 space-y-10">

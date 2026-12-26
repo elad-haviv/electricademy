@@ -5,8 +5,9 @@ function escapeXml(s: string): string {
   return s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]!);
 }
 
-export async function GET(request: Request) {
-  const origin = new URL(request.url).origin;
+export async function GET() {
+  // behind the proxy the address of the request is the container's own, which no reader can open
+  const { origin } = new URL(process.env.AUTH_URL || "https://electricademy.haviv.pro");
   // the feed is the same for everyone, so it never holds an article that is not public yet
   const items = (await listArticles())
     .filter(isPublic)
