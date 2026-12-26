@@ -30,15 +30,24 @@ const Quoted = Node.create({
   group: "block",
   atom: true,
   draggable: false,
+  // a click on it does not select it, or the next letter would take its place
+  selectable: false,
   addAttributes: () => ({ post: { default: 0 }, name: { default: "" }, text: { default: "" } }),
   parseHTML: () => [{ tag: "div[data-quote]", getAttrs: (el) => ({ post: Number(el.getAttribute("data-quote")), name: el.getAttribute("data-name") ?? "", text: el.textContent ?? "" }) }],
   renderHTML: ({ node, HTMLAttributes }) => ["div", mergeAttributes({ class: HTMLAttributes.class as string }, { "data-quote": String(node.attrs.post), "data-name": String(node.attrs.name) }), String(node.attrs.text)],
   addNodeView: () => ReactNodeViewRenderer(QuotedView),
 });
 
-function QuotedView({ node, deleteNode, selected }: NodeViewProps) {
+function QuotedView({ editor, node, getPos, deleteNode }: NodeViewProps) {
+  /** A press on the quote goes on to write after it; on the quote itself nothing can be typed. */
+  function after(e: React.MouseEvent) {
+    if ((e.target as Element).closest("button")) return;
+    e.preventDefault();
+    editor.commands.setTextSelection((getPos() ?? 0) + node.nodeSize + 1);
+    focus(editor);
+  }
   return (
-    <NodeViewWrapper className={cn("quoted relative pe-12", selected && "outline-2 outline-brand-600 dark:outline-brand-300")} contentEditable={false}>
+    <NodeViewWrapper className="quoted relative pe-12" contentEditable={false} onMouseDown={after}>
       <p className="font-bold">
         <bdi>{String(node.attrs.name)}</bdi> כתב/ה:
       </p>
@@ -50,6 +59,13 @@ function QuotedView({ node, deleteNode, selected }: NodeViewProps) {
       </button>
     </NodeViewWrapper>
   );
+}
+
+/** Not Tiptap's focus command: on phones it first puts the cursor at the very start, and when that is a quote nothing can be typed. */
+const focus = (e: Editor) => e.view.focus();
+function toEnd(e: Editor) {
+  e.commands.setTextSelection(e.state.doc.content.size);
+  focus(e);
 }
 
 const EXTENSIONS = [
@@ -132,7 +148,6 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
     extensions: EXTENSIONS,
     content: initial,
     immediatelyRender: true,
-    autofocus: autoFocus ? "end" : false,
     editorProps: {
       attributes: {
         class: "message-body min-h-32 p-4 outline-none lg:min-h-36",
@@ -177,21 +192,25 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
   });
 
   useEffect(() => {
+    if (editor.isDestroyed) return;
+    if (autoFocus) toEnd(editor);
     onReady?.({
       json: () => JSON.parse(JSON.stringify(editor.getJSON())) as JSONContent,
       isEmpty: () => blank(editor),
-      focus: () => void editor.commands.focus(),
+      focus: () => focus(editor),
       clear: () => void editor.commands.clearContent(true),
       quote: (post, name, text) => {
         const chain = editor.chain();
         // on an empty box the quote comes first; otherwise after what was written so far
         if (blank(editor) && !editor.getJSON().content?.some((c) => c.type === "quote")) chain.setContent({ type: "doc", content: [{ type: "quote", attrs: { post, name, text } }, { type: "paragraph" }] }, { emitUpdate: true });
         else chain.insertContentAt(editor.state.doc.content.size, [{ type: "quote", attrs: { post, name, text } }, { type: "paragraph" }]);
-        chain.focus("end").run();
+        chain.run();
+        toEnd(editor);
       },
       mention: (id, name) => {
-        if (JSON.stringify(editor.getJSON()).includes(JSON.stringify(id))) return void editor.commands.focus("end");
-        editor.chain().focus("end").insertContent([{ type: "mention", attrs: { id, label: name } }, { type: "text", text: " " }]).run();
+        if (JSON.stringify(editor.getJSON()).includes(JSON.stringify(id))) return toEnd(editor);
+        toEnd(editor);
+        editor.commands.insertContent([{ type: "mention", attrs: { id, label: name } }, { type: "text", text: " " }]);
       },
     });
     // once for each editor
@@ -218,7 +237,8 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
 
   function pick(person: Person) {
     if (!picker) return;
-    editor.chain().focus().insertContentAt({ from: picker.from, to: picker.to }, [{ type: "mention", attrs: { id: person.id, label: person.name } }, { type: "text", text: " " }]).run();
+    focus(editor);
+    editor.commands.insertContentAt({ from: picker.from, to: picker.to }, [{ type: "mention", attrs: { id: person.id, label: person.name } }, { type: "text", text: " " }]);
     setPicker(null);
   }
   const open = picker !== null && people.length > 0;
@@ -236,6 +256,8 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
     };
   });
   useEffect(() => {
+    // not in the page yet, or already replaced by a new one
+    if (editor.isDestroyed) return;
     const dom = editor.view.dom;
     if (open) {
       dom.setAttribute("aria-controls", listId);
@@ -322,12 +344,15 @@ function Toolbar({ editor }: { editor: Editor }) {
     editor,
     selector: ({ editor: e }) => ({ bold: e.isActive("bold"), bullets: e.isActive("bulletList"), numbers: e.isActive("orderedList"), quote: e.isActive("blockquote"), link: e.isActive("link") }),
   });
-  const chain = () => editor.chain().focus();
+  const chain = () => {
+    focus(editor);
+    return editor.chain();
+  };
   const icon = "size-5";
 
   // the whole bar is one stop of the Tab key, and the arrows walk in it
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") return void editor.commands.focus();
+    if (e.key === "Escape") return focus(editor);
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     const tools = [...bar.current!.querySelectorAll<HTMLElement>("[data-tool]")];
     const at = tools.indexOf(document.activeElement as HTMLElement);
@@ -399,7 +424,8 @@ function LinkRow({ editor, onClose }: { editor: Editor; onClose: () => void }) {
     const typed = href.trim();
     const full = safeHref(/^https?:\/\//i.test(typed) ? typed : `https://${typed}`);
     if (!full || !/\.[^\s.]+/.test(full)) return setError("הכתובת לא תקינה. דוגמה: https://example.com");
-    const chain = editor.chain().focus();
+    focus(editor);
+    const chain = editor.chain();
     if (empty && !current) chain.insertContent([{ type: "text", text: typed, marks: [{ type: "link", attrs: { href: full } }] }, { type: "text", text: " " }]).run();
     else chain.setTextSelection({ from, to }).extendMarkRange("link").setLink({ href: full }).run();
     onClose();
@@ -424,7 +450,7 @@ function LinkRow({ editor, onClose }: { editor: Editor; onClose: () => void }) {
             add();
           } else if (e.key === "Escape") {
             onClose();
-            editor.commands.focus();
+            focus(editor);
           }
         }}
         className={cn(field, "min-w-0 flex-1 basis-52")}
@@ -437,7 +463,8 @@ function LinkRow({ editor, onClose }: { editor: Editor; onClose: () => void }) {
           type="button"
           className={quietButton}
           onClick={() => {
-            editor.chain().focus().extendMarkRange("link").unsetLink().run();
+            focus(editor);
+            editor.chain().extendMarkRange("link").unsetLink().run();
             onClose();
           }}
         >

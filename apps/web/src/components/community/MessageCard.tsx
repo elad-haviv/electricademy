@@ -418,7 +418,7 @@ function EditBox({ asManager, onClose, onDone, ...m }: MessageCardProps & { asMa
     <div className={cn("space-y-3", asManager && "rounded-2xl bg-violet-50 p-3 ring-1 ring-violet-200 lg:p-4 dark:bg-violet-950/60 dark:ring-violet-800")}>
       {asManager && (
         <div className="space-y-1 text-sm">
-          <p className="text-base font-bold">עריכת ההודעה של {m.author.name}</p>
+          <p className="text-base font-bold">עריכת ההודעה של <bdi>{m.author.name}</bdi></p>
           <p>מתחת להודעה יופיע לכולם שמנהל האתר ערך אותה, ולמה. הכותב יקבל התראה, יראה את הנוסח המקורי ויוכל לערער.</p>
           <p>עורכים רק כדי להסיר או לסדר. כדי לתקן טעות מקצועית עדיף להגיב, או להוסיף אזהרת בטיחות.</p>
         </div>
