@@ -7,6 +7,7 @@ import { CableSizingCalculator } from "@/components/calculators/CableSizingCalcu
 import { ShortCircuitCalculator } from "@/components/calculators/ShortCircuitCalculator";
 import { TripCurveTool } from "@/components/calculators/TripCurveTool";
 import { VoltageDropCalculator } from "@/components/calculators/VoltageDropCalculator";
+import { ReportMistake } from "@/components/feedback/ReportMistake";
 import { Paywall } from "@/components/Paywall";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { getTool, type ToolSlug } from "@/lib/tools";
@@ -56,6 +57,7 @@ export default async function ToolPage({ params }: { params: Promise<{ tool: str
         <p className="mt-2 text-slate-600 dark:text-slate-400">{tool.description}</p>
       </header>
       {unlocked ? <Calculator /> : <Paywall title="מחשבון מקצועי למנויי Pro" loggedIn={loggedIn} />}
+      {unlocked && <ReportMistake about={`tool:${tool.slug}`} />}
     </div>
   );
 }

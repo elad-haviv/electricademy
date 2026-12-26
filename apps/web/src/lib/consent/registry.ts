@@ -153,6 +153,14 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "עד הפרסום או המחיקה, ולכל היותר חודש",
   },
   {
+    name: "feedback-draft",
+    kind: "sessionStorage",
+    category: "necessary",
+    party: "first",
+    purpose: "דיווח על טעות שהתחלתם לכתוב ועוד לא שלחתם, כדי שלא יאבד אם תסגרו את החלון או תיכנסו לחשבון באמצע.",
+    duration: "עד השליחה, או עד סגירת הלשונית",
+  },
+  {
     name: "manage-draft",
     kind: "localStorage",
     category: "necessary",

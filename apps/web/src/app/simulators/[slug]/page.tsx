@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { Tags } from "@/components/manage/Tags";
+import { ReportMistake } from "@/components/feedback/ReportMistake";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { EditText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
@@ -58,6 +59,7 @@ export default async function SimulatorPage({ params }: { params: Promise<{ slug
           </a>
         </Card>
       )}
+      {unlocked && <ReportMistake about={`sim:${sim.slug}`} />}
     </div>
   );
 }

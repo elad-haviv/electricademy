@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { buttonClass, cn } from "@electricademy/ui";
+import { ReportButton } from "@/components/feedback/ReportButton";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Modal } from "@/components/Modal";
 import type { CourseState } from "@/lib/courses/progress";
@@ -331,6 +332,7 @@ export function CoursePlayer({
             שאלה על השיעור
           </Link>
         )}
+        <ReportButton about={`lesson:${track.slug}/${moduleSlug}/${lessonSlug}`} spot={() => new URLSearchParams(window.location.search).get("screen") ?? undefined} className={cn(quiet, "gap-1.5 text-sm")} />
       </p>
     </div>
   );

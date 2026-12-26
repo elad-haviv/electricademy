@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Badge } from "@electricademy/ui";
 import { getArticle, listArticles } from "@/lib/edits/catalog";
 import { AboutWriter, Byline } from "@/components/profile/Byline";
+import { ReportMistake } from "@/components/feedback/ReportMistake";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx, mdxHeadings } from "@/components/Mdx";
 import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
@@ -89,6 +90,7 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
     >
       <PageTools kind="article" id={meta.slug} title={meta.title} editor={editor} corner />
       {editor ? <BodyEditorPage kind="article" id={meta.slug} /> : <Mdx source={body} />}
+      {!editor && <ReportMistake about={`article:${meta.slug}`} />}
       {!editor && <AboutWriter article={meta} />}
     </ReadingPage>
   );

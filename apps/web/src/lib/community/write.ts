@@ -110,6 +110,7 @@ interface About {
   threadId?: number | null;
   postId?: number | null;
   logId?: number;
+  feedbackId?: number;
   actorId?: string;
 }
 export async function notify(userIds: string[], kind: NoticeKind, about: About) {

@@ -1,11 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
-import { communityLog, getDb, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
+import { communityLog, contentFeedback, getDb, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
 import { getSignedInUser, getViewMode, getWriter } from "../session";
 import { canViewLesson, seesHidden } from "../visibility";
 import { NEWS_KINDS, newsNotice, type NewsKind, type NewsWords } from "../news";
 import { readNews } from "../newsStore";
+import type { RejectReason } from "../feedback/labels";
 import { quotesOf, readDoc, saysThat, snippet, type MessageDoc } from "./doc";
 import { RESERVED } from "./names";
 import { db } from "./tx";
@@ -540,6 +541,8 @@ export interface Notice {
   decision: { kind: LogKind; reason: Reason | null; note: string | null; accepted: boolean | null; answer: string | null } | null;
   /** For new courses, lessons and articles. */
   news: NewsWords | null;
+  /** For a report of a mistake in the content. */
+  feedback: { title: string; reason: RejectReason | null; answer: string | null } | null;
 }
 
 /** A notification of a discussion that was hidden since then is not shown, except what was decided about the person or their report. */
@@ -569,12 +572,14 @@ export async function listNotices(userId: string, limit = 100): Promise<Notice[]
       body: sql<string | null>`case when ${threads.hiddenAt} is null and ${posts.hiddenAt} is null then left(coalesce(${posts.body}, ${threads.body}), 200) end`,
       actor: sql<string | null>`case when ${users.id} is null then null else ${publicName} end`,
       log: communityLog,
+      feedback: contentFeedback,
     })
     .from(notifications)
     .leftJoin(threads, eq(threads.id, notifications.threadId))
     .leftJoin(posts, eq(posts.id, notifications.postId))
     .leftJoin(users, eq(users.id, notifications.actorId))
     .leftJoin(communityLog, eq(communityLog.id, notifications.logId))
+    .leftJoin(contentFeedback, eq(contentFeedback.id, notifications.feedbackId))
     .where(and(eq(notifications.userId, userId), reachable))
     .orderBy(sql`${notifications.readAt} is not null`, desc(notifications.createdAt), desc(notifications.id))
     .limit(limit);
@@ -582,14 +587,14 @@ export async function listNotices(userId: string, limit = 100): Promise<Notice[]
   // of the news of one discussion that were already read, the last is enough
   const kept = rows.filter(({ n }) => n.kind !== "thread" || !n.readAt || !n.threadId || (!told.has(n.threadId) && told.add(n.threadId)));
   const now = kept.some(({ n }) => n.items) ? await readNews() : null;
-  return kept.flatMap(({ n, title, body, actor, log }): Notice[] => {
+  return kept.flatMap(({ n, title, body, actor, log, feedback }): Notice[] => {
     const news = n.items && now ? newsNotice(n.kind as NewsKind, n.subject, n.items, now) : null;
     if (n.items && !news) return [];
     return [
       {
         id: n.id,
         kind: n.kind as NoticeKind,
-        href: news ? news.href : n.threadId ? messageHref(n.threadId, n.postId) : "/community",
+        href: news ? news.href : feedback ? feedback.href : n.threadId ? messageHref(n.threadId, n.postId) : "/community",
         title,
         excerpt: news ? news.excerpt : log?.kind === "warn" ? ((log.after as { text?: string } | null)?.text ?? null) : ["mention", "reply", "thread", "new-thread"].includes(n.kind) ? body?.replace(/\s+/g, " ").trim() || null : null,
         actor,
@@ -598,6 +603,8 @@ export async function listNotices(userId: string, limit = 100): Promise<Notice[]
         unread: n.readAt === null,
         decision: log && { kind: log.kind as LogKind, reason: log.reason as Reason | null, note: log.note, accepted: log.appealAccepted, answer: log.appealAnswer },
         news: news && news.words,
+        // after an undone decision its reason and words no longer hold
+        feedback: feedback && { title: feedback.title, reason: n.kind === "feedback-rejected" ? (feedback.reason as RejectReason | null) : null, answer: n.kind === "feedback-undone" ? null : feedback.answer },
       },
     ];
   });

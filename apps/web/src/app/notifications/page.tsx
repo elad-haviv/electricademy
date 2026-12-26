@@ -2,11 +2,13 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { cn } from "@electricademy/ui";
 import { NoticeItem } from "@/components/community/NoticeItem";
+import { OwnReports } from "@/components/feedback/OwnReports";
 import { NewsSettings } from "@/components/community/NewsSettings";
 import { ReadAll } from "@/components/community/ReadAll";
 import { sheet } from "@/components/community/styles";
 import { SuspendedNote } from "@/components/community/SuspendedNote";
 import { getReader, listNotices } from "@/lib/community/store";
+import { listOwnFeedback } from "@/lib/feedback/store";
 import { mutedNews } from "@/lib/newsStore";
 import { getSessionUser } from "@/lib/session";
 
@@ -18,7 +20,7 @@ export const metadata: Metadata = { title: "התראות", robots: { index: fals
 export default async function NotificationsPage() {
   if (!(await getSessionUser())) redirect("/login?callbackUrl=/notifications");
   const reader = await getReader();
-  const [notices, muted] = reader ? await Promise.all([listNotices(reader.id), mutedNews(reader.id)]) : [[], []];
+  const [notices, muted, reports] = reader ? await Promise.all([listNotices(reader.id), mutedNews(reader.id), listOwnFeedback(reader.id)]) : [[], [], []];
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -39,6 +41,7 @@ export default async function NotificationsPage() {
           ))}
         </ul>
       )}
+      {reports.length > 0 && <OwnReports reports={reports} />}
     </div>
   );
 }

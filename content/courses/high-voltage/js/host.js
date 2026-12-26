@@ -104,7 +104,9 @@
       if (problem === "locked") return { text: "הקורס פתוח למנויי Pro, וההתקדמות לא נשמרת.", href: LANDING, label: "לפרטים" };
       if (problem === "rejected") return { text: "ההתקדמות לא נשמרה בחשבון. רעננו את הדף." };
       if (problem === "offline") return { text: "אין חיבור לשרת. ההתקדמות תישמר בחשבון כשהחיבור יחזור." };
-      return null;
+      // inside the site's own player, the player has this link
+      if (/[?&]embed=1/.test(location.search)) return null;
+      return { text: "מצאתם טעות?", href: "/report?about=course:high-voltage&spot=" + encodeURIComponent(location.hash), label: "ספרו לנו" };
     },
     sync: {
       /* Before the first screen: bring the account copy. A browser copy with progress goes up first and comes back merged. */

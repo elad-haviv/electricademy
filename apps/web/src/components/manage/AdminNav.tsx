@@ -8,6 +8,7 @@ import { cn } from "@electricademy/ui";
 const PAGES = [
   ["/admin", "סקירה ותוכן"],
   ["/admin/community", "קהילה"],
+  ["/admin/feedback", "דיווחים על טעויות"],
   ["/admin/media", "ספריית מדיה"],
   ["/admin/notes", "הערות ל-Claude"],
   ["/admin/history", "היסטוריה"],
@@ -16,7 +17,7 @@ const PAGES = [
   ["/admin/users", "משתמשים"],
 ] as const;
 
-export function AdminNav({ community = 0 }: { /** How much waits in the community. */ community?: number }) {
+export function AdminNav({ waiting = {} }: { /** How much waits for a decision, by the address of the page. */ waiting?: Record<string, number> }) {
   const pathname = usePathname();
   const active = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -37,9 +38,9 @@ export function AdminNav({ community = 0 }: { /** How much waits in the communit
               )}
             >
               {name}
-              {href === "/admin/community" && community > 0 && (
+              {(waiting[href] ?? 0) > 0 && (
                 <span className="ms-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-violet-700 px-1 text-xs text-white dark:bg-violet-300 dark:text-slate-950">
-                  {community}
+                  {waiting[href]}
                   <span className="sr-only"> מחכים לבדיקה</span>
                 </span>
               )}
