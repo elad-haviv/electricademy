@@ -40,21 +40,21 @@ export interface Level {
 }
 
 const id = z.string().min(1).max(100);
-const name = z.string().trim().min(1, "לרמה צריך שם").max(40, "שם הרמה ארוך מדי");
-export const levelChangeSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("set"), slug: id, level: id.nullable() }),
-  /** With `slug`, the new level is also given to that track. */
+const name = z.string().trim().min(1, "צריך לכתוב שם").max(60, "השם ארוך מדי");
+/** One change to an ordered list that tracks are divided by: the levels, or the categories. */
+export const listChangeSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("set"), slug: id, to: id.nullable() }),
+  /** With `slug`, the new one is also given to that track. */
   z.object({ type: z.literal("add"), name, slug: id.optional() }),
   z.object({ type: z.literal("rename"), id, name }),
   z.object({ type: z.literal("move"), id, step: z.union([z.literal(-1), z.literal(1)]) }),
   z.object({ type: z.literal("remove"), id }),
 ]);
-export type LevelChange = z.infer<typeof levelChangeSchema>;
-
-const GONE = "הרמה כבר לא ברשימה. צריך לרענן את העמוד.";
+export type ListChange = z.infer<typeof listChangeSchema>;
 
 /** The list after a change, or what to tell the owner when it cannot be made. */
-export function applyLevelChange(layout: CategoryLayout, change: LevelChange, newId: string): CategoryLayout | string {
+export function applyListChange(layout: CategoryLayout, change: ListChange, newId: string, noun: "רמה" | "קטגוריה"): CategoryLayout | string {
+  const GONE = `ה${noun} כבר לא ברשימה. צריך לרענן את העמוד.`;
   const levels = layout.categories;
   const give = (list: CategoryLayout["categories"], slug: string, to: string | null): CategoryLayout => {
     const without = (slugs: string[]) => slugs.filter((s) => s !== slug);
@@ -64,10 +64,10 @@ export function applyLevelChange(layout: CategoryLayout, change: LevelChange, ne
       none: to === null ? [...without(layout.none), slug] : without(layout.none),
     };
   };
-  if (change.type === "set") return change.level === null || levels.some((l) => l.id === change.level) ? give(levels, change.slug, change.level) : GONE;
+  if (change.type === "set") return change.to === null || levels.some((l) => l.id === change.to) ? give(levels, change.slug, change.to) : GONE;
 
   const taken = "name" in change && levels.some((l) => l.name === change.name && !(change.type === "rename" && l.id === change.id));
-  if (taken) return "כבר יש רמה בשם הזה";
+  if (taken) return `כבר יש ${noun} בשם הזה`;
   if (change.type === "add") {
     const list = [...levels, { id: newId, name: change.name, items: [] }];
     return change.slug === undefined ? { ...layout, categories: list } : give(list, change.slug, newId);

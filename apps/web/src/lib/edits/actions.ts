@@ -8,7 +8,7 @@ import { contentRequests, getDb, givePro, revokePro } from "@electricademy/db";
 import { VIEW_COOKIE, viewMode } from "../manageMode";
 import { layoutSchema, type CategoryKind, type CategoryLayout, type LayoutKind } from "../categories";
 import { readLayout, writeLayout } from "../categoryStore";
-import { applyLevelChange, levelChangeSchema, type LevelChange } from "../levels";
+import { applyListChange, listChangeSchema, type ListChange } from "../levels";
 import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem, type SitePicture } from "../media";
 import { canManage, getSignedInUser } from "../session";
 import { isWriter } from "../writers";
@@ -260,23 +260,29 @@ export async function restoreCategories(kind: CategoryKind, before: CategoryLayo
   return manager(async () => divide(categoryKind.parse(kind), before, revision.parse(at)));
 }
 
-/* ───────────── Levels ───────────── */
+/* ───────────── The lists that tracks are divided by ───────────── */
 
-/** Changes the list of levels or the level of one track. The change is made to the list as it is now. `before` puts it back. */
-export async function changeLevels(input: LevelChange): Promise<Result<{ revision: number; before: CategoryLayout }>> {
+const trackList = z.enum(["levels", "tracks"]);
+
+/**
+ * One change to the levels, or to the categories of the tracks: to the list itself or to where one track is. It is made
+ * to the list as it is now. `before` puts it back.
+ */
+export async function changeList(list: "levels" | "tracks", input: ListChange): Promise<Result<{ revision: number; before: CategoryLayout }>> {
   return manager(async () => {
-    const change = levelChangeSchema.parse(input);
+    const kind = trackList.parse(list);
+    const change = listChangeSchema.parse(input);
     if ("slug" in change && change.slug !== undefined && !(await baseItem("track", change.slug))) return { ok: false, error: "המסלול לא נמצא" };
-    const { layout, revision: at } = await readLayout("levels");
-    const next = applyLevelChange(layout, change, `l-${crypto.randomUUID().slice(0, 8)}`);
+    const { layout, revision: at } = await readLayout(kind);
+    const next = applyListChange(layout, change, `c-${crypto.randomUUID().slice(0, 8)}`, kind === "levels" ? "רמה" : "קטגוריה");
     if (typeof next === "string") return { ok: false, error: next };
-    const done = await divide("levels", next, at);
+    const done = await divide(kind, next, at);
     return done.ok ? { ...done, before: layout } : done;
   });
 }
 
-export async function restoreLevels(before: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
-  return manager(async () => divide("levels", before, revision.parse(at)));
+export async function restoreList(list: "levels" | "tracks", before: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
+  return manager(async () => divide(trackList.parse(list), before, revision.parse(at)));
 }
 
 /* ───────────── History ───────────── */

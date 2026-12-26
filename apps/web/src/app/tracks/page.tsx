@@ -1,15 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Card, cn } from "@electricademy/ui";
+import { Card } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
 import { countReadyLessons, FINISH_MODULE, type Track } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
-import { CategoryChips } from "@/components/categories/CategoryChips";
-import { groupByCategory } from "@/lib/categories";
+import { FilterSelect } from "@/components/categories/FilterSelect";
+import { groupByCategory, OTHER_ID } from "@/lib/categories";
 import { categoryFields, getLayout } from "@/lib/categoryStore";
 import { getLevels } from "@/lib/levelStore";
-import { LevelPicker } from "@/components/manage/LevelPicker";
+import { ListMenu } from "@/components/manage/ListMenu";
 import { TrackLevel } from "@/components/manage/TrackLevel";
 import { PencilText } from "@/components/manage/PencilText";
 import { getCourses, getTracks, hasOwnTier, siteImage } from "@/lib/edits/catalog";
@@ -30,10 +30,17 @@ type Search = { category?: string; tier?: string; level?: string; sort?: string 
 
 /** Without the sort the tracks stand by category. */
 const SORTS = [
-  { key: undefined, name: "לפי קטגוריה" },
+  { key: undefined, name: "סידור לפי קטגוריה" },
   { key: "easy", name: "מהקל למתקדם" },
   { key: "hard", name: "מהמתקדם לקל" },
 ];
+
+/** What a visitor gets: only the options that have tracks. */
+const asSelect = (filter: { label: string; value: string | null; all: { name: string; href: string } }, items: { id: string; name: string; count: number; href: string }[]) => ({
+  label: filter.label,
+  value: filter.value ?? "all",
+  options: [{ key: "all", ...filter.all }, ...items.filter((i) => i.count > 0 || i.id === filter.value).map((i) => ({ key: i.id, name: `${i.name} (${i.count})`, href: i.href }))],
+});
 
 export default async function TracksPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [admin, visible, courses, layout, { levels, of }, search] = await Promise.all([seesHidden(), getTracks().then(visibleTo), getCourses().then(visibleTo), getLayout("tracks"), getLevels(), searchParams]);
@@ -52,7 +59,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const ofTier = (t: Track) => !tier || t.tier === tier;
   const byCategory = categories.map((g) => ({ ...g, items: g.items.filter((t) => ofTier(t) && (!level || of.get(t.slug) === level)) }));
   const inCategory = categories.filter((g) => !category || g.id === category).flatMap((g) => g.items).filter(ofTier);
-  const byLevel = levels.map((l) => ({ ...l, count: inCategory.filter((t) => of.get(t.slug) === l.id).length }));
+  const byLevel = levels.map((l) => ({ ...l, total: l.count, count: inCategory.filter((t) => of.get(t.slug) === l.id).length }));
 
   const chosen = byCategory.filter((g) => !category || g.id === category);
   const tracks = chosen.flatMap((g) => g.items);
@@ -62,67 +69,41 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
       ? [...steps.map((l) => ({ id: l.id, name: l.name, items: tracks.filter((t) => of.get(t.slug) === l.id) })), { id: "no-level", name: "בלי רמה", items: tracks.filter((t) => !of.has(t.slug)) }]
       : chosen
   ).filter((g) => g.items.length > 0);
+  const categoryItems = byCategory.map((g, i) => ({ id: g.id, name: g.name, count: g.items.length, total: categories[i]!.items.length, href: href({ category: g.id }), fixed: g.id === OTHER_ID }));
+  const categoryFilter = { label: "סינון לפי קטגוריה", value: category ?? null, all: { name: `כל הקטגוריות (${byCategory.reduce((n, g) => n + g.items.length, 0)})`, href: href({ category: undefined }) } };
+  const levelItems = byLevel.map((l) => ({ id: l.id, name: l.name, count: l.count, total: l.total, href: href({ level: l.id }) }));
+  const levelFilter = { label: "סינון לפי רמת קושי", value: level ?? null, all: { name: `כל הרמות (${inCategory.length})`, href: href({ level: undefined }) } };
   const fields = admin ? await categoryFields("tracks") : null;
   return (
     <>
       <PageBanner title={<SiteText k="tracks.title" />} subtitle={<SiteText k="tracks.intro" />} image={await siteImage("tracks")} imageOf={{ kind: "banner", id: "tracks" }} />
-      <div className="flex flex-wrap-reverse items-start justify-between gap-x-4">
-      <CategoryChips
-        label="סינון לפי מחיר"
-        options={[
-          { key: "all", name: "חינם ו-Pro", href: href({ tier: undefined }), active: !tier },
-          { key: "free", name: "חינם", href: href({ tier: "free" }), active: tier === "free" },
-          { key: "pro", name: "Pro", href: href({ tier: "pro" }), active: tier === "pro" },
-        ]}
-      />
-      {admin && (
-        <div className="ms-auto mb-4">
-          <ManageLink href="/admin/categories">ניהול קטגוריות ודף הבית</ManageLink>
-        </div>
-      )}
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        {admin ? <ListMenu list="tracks" items={categoryItems} filter={categoryFilter} /> : <FilterSelect {...asSelect(categoryFilter, categoryItems)} />}
+        {admin ? <ListMenu list="levels" items={levelItems} filter={levelFilter} /> : levels.length > 0 && <FilterSelect {...asSelect(levelFilter, levelItems)} />}
+        <FilterSelect
+          label="סינון לפי מחיר"
+          value={tier ?? "all"}
+          options={[
+            { key: "all", name: "חינם ו-Pro", href: href({ tier: undefined }) },
+            { key: "free", name: "חינם", href: href({ tier: "free" }) },
+            { key: "pro", name: "Pro", href: href({ tier: "pro" }) },
+          ]}
+        />
+        <FilterSelect label="סידור" value={sort ?? "category"} options={SORTS.map((o) => ({ key: o.key ?? "category", name: o.name, href: href({ sort: o.key }) }))} />
+        {admin && (
+          <div className="ms-auto">
+            <ManageLink href="/admin/categories">ניהול קטגוריות ודף הבית</ManageLink>
+          </div>
+        )}
       </div>
-      {(admin || levels.length > 0) && (
-        <div className="flex items-start gap-1">
-          <CategoryChips
-            label="סינון לפי רמת קושי"
-            options={[
-              { key: "all", name: "כל הרמות", count: inCategory.length, href: href({ level: undefined }), active: !level },
-              ...byLevel.filter((l) => l.count > 0 || l.id === level).map((l) => ({ key: l.id, name: l.name, count: l.count, href: href({ level: l.id }), active: l.id === level })),
-            ]}
-          />
-          {admin && <LevelPicker levels={levels} />}
-        </div>
-      )}
-      <CategoryChips
-        label="סינון לפי קטגוריה"
-        manage={fields && { kind: "tracks", fields, totals: Object.fromEntries(categories.map((g) => [g.id, g.items.length])) }}
-        options={[
-          { key: "all", name: "כל הקטגוריות", count: byCategory.reduce((n, g) => n + g.items.length, 0), href: href({ category: undefined }), active: !category },
-          ...byCategory.filter((g, i) => g.items.length > 0 || g.id === category || categories[i]!.items.length === 0).map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: href({ category: g.id }), active: g.id === category })),
-        ]}
-      />
-      <nav aria-labelledby="sort-label" className="flex flex-wrap items-center gap-x-4 text-sm">
-        <span id="sort-label" className="text-slate-600 dark:text-slate-400">סידור:</span>
-        {SORTS.map((o) => (
-          <Link
-            key={o.name}
-            href={href({ sort: o.key })}
-            scroll={false}
-            aria-current={o.key === sort ? "true" : undefined}
-            className={cn("py-2 font-bold underline-offset-8", o.key === sort ? "underline decoration-2" : "text-slate-600 hover:underline dark:text-slate-400")}
-          >
-            {o.name}
-          </Link>
-        ))}
-      </nav>
       {groups.length === 0 && categories.find((g) => g.id === category)?.items.length === 0 ? (
-        <p className="mt-8">עוד אין מסלולים בקטגוריה הזאת. משייכים אליה מסלול דרך &quot;ניהול קטגוריות&quot;.</p>
+        <p className="mt-8">עוד אין מסלולים בקטגוריה הזאת. משייכים אליה מסלול דרך &quot;ניהול קטגוריות ודף הבית&quot;.</p>
       ) : groups.length === 0 && (
         <p className="mt-8">
           אין מסלולים שמתאימים לכל הסינונים יחד. <Link href="/tracks" className="font-bold text-brand-700 underline dark:text-brand-300">לכל המסלולים</Link>
         </p>
       )}
-      <div className="mt-8 space-y-10">
+      <div className="mt-6 space-y-10">
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`group-${g.id}`}>
             <h2 id={`group-${g.id}`} className="mb-4 text-2xl font-black">
