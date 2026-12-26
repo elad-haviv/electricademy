@@ -13,7 +13,7 @@ const line = "flex items-start gap-2 rounded-xl px-3 py-2 text-sm";
 const grey = "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200";
 
 /** One message of a discussion: who, when, the text, and everything that was done to it. */
-export function Message({ m, thread, reader }: { m: MessageView; thread: ThreadView; reader: Reader | null }) {
+export function Message({ m, thread, reader, landed = false }: { m: MessageView; thread: ThreadView; reader: Reader | null; /** The link led to this message. :target alone misses a link followed inside the site. */ landed?: boolean }) {
   const anchor = m.id ? `m-${m.id}` : "m-0";
   const place = "scroll-mt-24 px-4 py-5 lg:px-8 lg:py-6";
   if (m.state === "deleted" || !m.author)
@@ -36,7 +36,7 @@ export function Message({ m, thread, reader }: { m: MessageView; thread: ThreadV
   const good = accepted && !thread.accepted!.risk;
   const context = { threadId: thread.id, quotes: thread.quotes, me: reader?.id };
   return (
-    <article id={anchor} aria-label={`${m.id ? "תגובה" : "ההודעה הראשונה"} של ${m.author.name}`} className={cn(place, "message-target transition-colors", good && "border-s-4 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40", m.state === "hidden" && "bg-violet-50/70 dark:bg-violet-950/30")}>
+    <article id={anchor} data-landed={landed || undefined} aria-label={`${m.id ? "תגובה" : "ההודעה הראשונה"} של ${m.author.name}`} className={cn(place, "message-target transition-colors", good && "border-s-4 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40", m.state === "hidden" && "bg-violet-50/70 dark:bg-violet-950/30")}>
       {accepted && (
         <p className={cn("mb-3 flex flex-wrap items-center gap-x-2 text-sm", good && "text-emerald-900 dark:text-emerald-200")}>
           <CheckCircle2 className="size-5 shrink-0" aria-hidden />

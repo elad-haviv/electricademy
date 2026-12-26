@@ -89,7 +89,7 @@ const exists = sql`not (${threads.deletedAt} is not null and not exists (select 
 const announcement = sql`(${threads.tag} = 'general' and exists (select 1 from "user" u where u.id = ${threads.authorId} and u.role = 'admin'))`;
 const waiting = sql`(not ${announcement} and ${threads.pinnedAt} is null and ${threads.lockedAt} is null and ${threads.deletedAt} is null and not ${answered} and not ${solved})`;
 
-export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; author?: string; page?: number; limit?: number; /** Leaves out what the reader opened. */ others?: boolean }): Promise<{ rows: ThreadRow[]; more: boolean }> {
+export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; /** For a profile: what this person opened and everyone sees, the newest first. */ author?: string; page?: number; limit?: number; /** Leaves out what the reader opened. */ others?: boolean }): Promise<{ rows: ThreadRow[]; more: boolean }> {
   const [all, reader] = await Promise.all([seesHidden(), getReader()]);
   const limit = o.limit ?? PAGE;
   const me = reader?.id ?? "";
@@ -97,7 +97,7 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
   if (o.tag) where.push(eq(threads.tag, o.tag));
   if (o.others) where.push(ne(threads.authorId, me));
   if (o.lesson) where.push(eq(threads.lessonPath, o.lesson));
-  if (o.author) where.push(eq(threads.authorId, o.author), isNull(threads.deletedAt));
+  if (o.author) where.push(openedBy(o.author));
   if (o.filter === "waiting") where.push(waiting);
   if (o.filter === "solved") where.push(solved);
   if (o.filter === "mine")
@@ -131,7 +131,7 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
     .from(threads)
     .innerJoin(users, eq(users.id, threads.authorId))
     .where(and(...where))
-    .orderBy(...(q ? [] : [sql`${threads.pinnedAt} desc nulls last`]), desc(threads.lastActivityAt), desc(threads.id))
+    .orderBy(...(o.author ? [desc(threads.createdAt)] : [...(q ? [] : [sql`${threads.pinnedAt} desc nulls last`]), desc(threads.lastActivityAt)]), desc(threads.id))
     .limit(limit + 1)
     .offset(((o.page ?? 1) - 1) * limit);
 
@@ -147,6 +147,49 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
       fresh: !reader || r.author.id === reader.id && seen === null ? 0 : seen === null ? (r.createdAt.getTime() > weekAgo ? -1 : 0) : news,
     })),
   };
+}
+
+/* ───────────── What one person wrote, as everyone sees it: managers too see no hidden message on a profile ───────────── */
+
+const openedBy = (author: string) => and(eq(threads.authorId, author), isNull(threads.hiddenAt), isNull(threads.deletedAt));
+const repliedBy = (author: string) => and(eq(posts.authorId, author), visiblePost(), isNull(threads.hiddenAt));
+/** The asker marked this reply as the one that helped. */
+const helped = sql<boolean>`(${threads.acceptedPostId} = ${posts.id} and ${solved})`;
+
+export interface ReplyRow {
+  id: number;
+  threadId: number;
+  title: string;
+  excerpt: string;
+  createdAt: Date;
+  helped: boolean;
+  /** A manager added a safety warning to it. */
+  warned: boolean;
+}
+
+export async function listReplies(author: string, o: { page?: number; limit: number }): Promise<ReplyRow[]> {
+  const rows = await getDb()
+    .select({ id: posts.id, threadId: threads.id, title: threads.title, excerpt: sql<string>`left(${posts.body}, 400)`, createdAt: posts.createdAt, helped, warned: sql<boolean>`exists (select 1 from community_log l where l.post_id = ${posts.id} and l.kind = 'warn' and l.undone_at is null)` })
+    .from(posts)
+    .innerJoin(threads, eq(threads.id, posts.threadId))
+    .where(repliedBy(author))
+    .orderBy(desc(posts.createdAt), desc(posts.id))
+    .limit(o.limit)
+    .offset(((o.page ?? 1) - 1) * o.limit);
+  return rows.map((r) => ({ ...r, excerpt: r.excerpt.replace(/\s+/g, " ") }));
+}
+
+/** `helped` leaves out answers to one's own question. */
+export async function countWritten(author: string): Promise<{ threads: number; replies: number; helped: number }> {
+  const [opened, [row]] = await Promise.all([
+    getDb().$count(threads, openedBy(author)),
+    getDb()
+      .select({ replies: count(), helped: sql<number>`(count(*) filter (where ${helped} and ${threads.authorId} <> ${posts.authorId}))::int` })
+      .from(posts)
+      .innerJoin(threads, eq(threads.id, posts.threadId))
+      .where(repliedBy(author)),
+  ]);
+  return { threads: opened, replies: row?.replies ?? 0, helped: row?.helped ?? 0 };
 }
 
 export async function countTags(): Promise<Record<string, number>> {
