@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card } from "@electricademy/ui";
 import type { ClientQuestion } from "@/lib/licenseExam";
+import { ReportButton } from "@/components/feedback/ReportButton";
 import { BookmarkButton } from "./BookmarkButton";
 import { OptionList, QuestionMeta, QuestionStem } from "./Question";
 import { RevealAnswer } from "./RevealAnswer";
@@ -17,6 +18,7 @@ export function BankQuestionCard({ q, link = true, comments, aiEnabled = false }
               💬 דיון{comments ? ` (${comments})` : ""}
             </Link>
           )}
+          <ReportButton about={`exam:${q.n}`} />
           <BookmarkButton n={q.n} />
         </div>
       </div>

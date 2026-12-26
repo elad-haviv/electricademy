@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { BookOpenCheck, CheckCircle2, ClipboardCheck, FlaskConical, Info, X } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, ClipboardCheck, Flag, FlaskConical, Info, X } from "lucide-react";
 import { cn } from "@electricademy/ui";
 import { LESSON_XP, SIM_MODULE_XP, XP_DAILY, XP_KINDS, type XpKind } from "@/lib/xp";
 
@@ -110,6 +110,9 @@ export function XpInfo({ xp, lessons, modules, given }: { xp: number; lessons: n
             </Rule>
             <Rule icon={CheckCircle2} xp={XP_KINDS.help} title="על תשובה שעזרה למישהו" mine={given.help === 0 ? null : given.help === 1 ? "עזרתם פעם אחת" : `עזרתם ${given.help} פעמים`}>
               {`כשמי ששאל או מנהל האתר מסמן אותה ״התשובה שעזרה״, בקהילה או בדיון על שאלת רישוי. עד ${XP_DAILY.help} ביום. אם הסימון או התשובה יורדים, גם הנקודות.`}
+            </Rule>
+            <Rule icon={Flag} xp={XP_KINDS.feedback} title="על טעות שמצאתם באתר" mine={given.feedback === 0 ? null : given.feedback === 1 ? "דיווח אחד שלכם התקבל" : `${given.feedback} דיווחים שלכם התקבלו`}>
+              כשמנהל האתר מקבל את הדיווח. מדווחים מהקישור ״ספרו לנו״ שבסוף כל תוכן, או בסימון הקטע שיש בו טעות.
             </Rule>
           </ul>
           <p className="mt-5 border-t border-slate-200 pt-4 text-sm leading-6 text-slate-600 dark:border-slate-700 dark:text-slate-300">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReportButton } from "@/components/feedback/ReportButton";
 import { AskAiSparkle } from "./AskAiSparkle";
 import { Badge, cn } from "@electricademy/ui";
 import {
@@ -260,19 +261,22 @@ export function KeyNote({
       {k.status !== "verified" && (
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {k.confidence && k.confidence !== "high" && "מפתח התשובות הרשמי לא פורסם, וזו התשובה הסבירה ביותר לפי התקנות. "}
-          התשובה וההסבר נוסחו בעזרת בינה מלאכותית ועוד לא נבדקו על ידי חשמלאי מוסמך. מצאתם טעות? כתבו בדיון על השאלה.
+          התשובה וההסבר נוסחו בעזרת בינה מלאכותית ועוד לא נבדקו על ידי חשמלאי מוסמך. מצאתם טעות? לחצו על ״דיווח על טעות״ ליד השאלה.
         </p>
       )}
     </div>
   );
 }
 
-/** Opens the question's discussion in a new tab, so an exam or practice session in progress is kept. */
+/** Opens the question's discussion in a new tab, so an exam or practice session in progress is kept; and the way to report a mistake in it. */
 export function DiscussionLink({ n }: { n: number }) {
   return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
     <a href={`/license-exam/q/${n}#discussion`} target="_blank" rel="noopener" className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
       <span aria-hidden>💬</span> דיון על השאלה <span aria-hidden>↗</span>
       <span className="sr-only"> (נפתח בכרטיסייה חדשה)</span>
     </a>
+    <ReportButton about={`exam:${n}`} />
+    </div>
   );
 }

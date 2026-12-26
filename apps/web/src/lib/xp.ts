@@ -9,6 +9,8 @@ export const XP_KINDS = {
   exam: 30,
   /** A reply that was marked as the one that helped, in the community or under a licensing question. */
   help: 15,
+  /** A report of a mistake in the content that a manager accepted. */
+  feedback: 20,
 } as const;
 export type XpKind = keyof typeof XP_KINDS;
 

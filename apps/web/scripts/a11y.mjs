@@ -73,6 +73,17 @@ const PAGES = [
 
 /** Signed-in pages and interactive states. Each step returns the states to audit. */
 const FLOWS = [
+  ["report-mistake", async (page, audit) => {
+    await open(page, "/articles/why-power-factor-matters");
+    await page.getByRole("button", { name: "ספרו לנו" }).click();
+    await page.getByRole("dialog").getByRole("textbox").fill("בדיקת נגישות: כאן יש טעות");
+    await audit("report-form");
+    await page.getByRole("dialog").getByRole("button", { name: "שליחה" }).click();
+    await page.getByText("תודה, הדיווח נשלח.").waitFor();
+    await audit("report-sent");
+    await open(page, "/notifications");
+    await audit("report-list");
+  }],
   // The community, as a member: the editor with its panels, the menu of a message and the report.
   ["community-member", async (page, audit) => {
     await open(page, "/community/new");

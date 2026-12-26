@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { getInterpretation, INTERPRETATION_CATEGORIES, interpretationRefHref, listInterpretations } from "@electricademy/content";
+import { ReportMistake } from "@/components/feedback/ReportMistake";
 import { AsideLinks, asideLinkClass, ReadingPage } from "@/components/reading/ReadingPage";
 import { hebrewDate, refLabel } from "@/lib/interpretations";
 
@@ -126,6 +127,8 @@ export default async function InterpretationPage({ params }: { params: Promise<{
           </a>
           .
         </p>
+
+        <ReportMistake about={`interpretation:${i.id}`} />
 
         {related.length > 0 && (
           <nav aria-labelledby="related" className="lg:hidden border-t border-slate-200 pt-6 dark:border-slate-800">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getLegislationEntry, interpretationsFor, LEGISLATION, lawToc, OFFICIAL_REPOSITORY_URL, wikisourceUrl } from "@electricademy/content";
+import { ReportMistake } from "@/components/feedback/ReportMistake";
 import { LawDocument } from "@/components/law/LawDocument";
 import { getLawDoc } from "@/lib/law";
 
@@ -90,6 +91,8 @@ export default async function LawPage({ params }: { params: Promise<{ slug: stri
           </aside>
         )}
       </div>
+
+      <ReportMistake about={`law:${slug}`} />
 
       <nav aria-label="מסמכים נוספים" className="flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-6 text-sm dark:border-slate-800">
         {prev ? (

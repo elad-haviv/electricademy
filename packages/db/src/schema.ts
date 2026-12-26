@@ -264,6 +264,39 @@ export const communityLog = pgTable(
   (t) => [index("community_log_thread_idx").on(t.threadId), index("community_log_created_idx").on(t.createdAt), index("community_log_subject_idx").on(t.subjectId)],
 );
 
+/** Mistakes and problems that members report in the site's content (docs/ARCHITECTURE.md, "Reports of mistakes"). */
+export const contentFeedback = pgTable(
+  "content_feedback",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** What it is about: "article:<slug>", "lesson:<path>", "exam:<n>"... (lib/feedback/subject.ts). */
+    about: text("about").notNull(),
+    /** The name and address of the page when it was reported, so that the report is clear also after the page has changed. */
+    title: text("title").notNull(),
+    href: text("href").notNull(),
+    /** Where in the page: the nearest heading, or the screen of a course. */
+    place: text("place"),
+    /** The words that the reporter marked. */
+    excerpt: text("excerpt"),
+    /** One of FEEDBACK_KINDS (lib/feedback/labels.ts). null = not chosen. */
+    kind: text("kind"),
+    note: text("note").notNull(),
+    /** "open" | "accepted" | "rejected" */
+    status: text("status").notNull().default("open"),
+    /** One of REJECT_REASONS, when rejected. */
+    reason: text("reason"),
+    /** A manager's words to the reporter. */
+    answer: text("answer"),
+    decidedBy: text("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { mode: "date" }),
+    /** The content was corrected, after the report was accepted. */
+    fixedAt: timestamp("fixed_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("content_feedback_status_idx").on(t.status, t.fixedAt), index("content_feedback_user_idx").on(t.userId, t.createdAt)],
+);
+
 /** Notifications inside the site. */
 export const notifications = pgTable(
   "notification",
@@ -275,6 +308,8 @@ export const notifications = pgTable(
     threadId: integer("thread_id").references(() => threads.id, { onDelete: "cascade" }),
     postId: integer("post_id").references(() => posts.id, { onDelete: "cascade" }),
     logId: integer("log_id").references(() => communityLog.id, { onDelete: "cascade" }),
+    /** The report of a mistake in the content that was decided on. */
+    feedbackId: integer("feedback_id").references(() => contentFeedback.id, { onDelete: "cascade" }),
     actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
     /** For news of the content (lib/news.ts): the track or course that has new lessons, e.g. "track:basics". */
     subject: text("subject"),

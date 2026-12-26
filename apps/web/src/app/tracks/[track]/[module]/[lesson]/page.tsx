@@ -7,6 +7,7 @@ import { FINAL_PROJECT_TRACK, hasLesson, isLessonPublic, lessonNeighbours, lesso
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
 import { LessonQuestions } from "@/components/community/LessonQuestions";
+import { ReportMistake } from "@/components/feedback/ReportMistake";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx, mdxHeadings } from "@/components/Mdx";
 import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
@@ -162,6 +163,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
         )}
       </div>
 
+      {allowed && lesson && !editor && <ReportMistake about={`lesson:${path}`} />}
       {allowed && !editor && <LessonQuestions path={path} />}
       {allowed && !editor && (
         <LessonFooter

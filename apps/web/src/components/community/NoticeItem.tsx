@@ -7,10 +7,12 @@ import { cn } from "@electricademy/ui";
 import { markNoticeRead } from "@/lib/community/actions";
 import { because, LOG_KINDS, type LogKind } from "@/lib/community/labels";
 import type { Notice } from "@/lib/community/store";
+import { REJECT_REASONS } from "@/lib/feedback/labels";
+import { XP_KINDS } from "@/lib/xp";
 import { refreshBell } from "./events";
 import { When } from "./When";
 
-const ICONS = { mention: AtSign, reply: Quote, thread: MessageSquare, "new-thread": MessageSquare, accepted: CheckCircle2, decision: Shield, appeal: Scale, "report-handled": Flag, "report-kept": Flag, "new-course": GraduationCap, "course-update": BookOpen, "new-article": Newspaper };
+const ICONS = { mention: AtSign, reply: Quote, thread: MessageSquare, "new-thread": MessageSquare, accepted: CheckCircle2, decision: Shield, appeal: Scale, "report-handled": Flag, "report-kept": Flag, "feedback-accepted": CheckCircle2, "feedback-rejected": Flag, "feedback-undone": Flag, "new-course": GraduationCap, "course-update": BookOpen, "new-article": Newspaper };
 
 const DECISIONS: Partial<Record<LogKind, string>> = {
   edit: "מנהל האתר ערך הודעה שלך",
@@ -49,6 +51,24 @@ function words(n: Notice): ReactNode {
       return <>בדקנו את הדיווח שלך וטיפלנו בהודעה. תודה.</>;
     case "report-kept":
       return <>בדקנו את הדיווח שלך והחלטנו להשאיר את ההודעה.</>;
+    case "feedback-accepted":
+      return (
+        <>
+          הדיווח שלך על <bdi className="font-bold">{n.feedback?.title}</bdi> התקבל. קיבלת <bdi>{XP_KINDS.feedback} XP</bdi>. תודה!
+        </>
+      );
+    case "feedback-rejected":
+      return (
+        <>
+          בדקנו את הדיווח שלך על <bdi className="font-bold">{n.feedback?.title}</bdi>, והוא לא התקבל.
+        </>
+      );
+    case "feedback-undone":
+      return (
+        <>
+          ההחלטה על הדיווח שלך על <bdi className="font-bold">{n.feedback?.title}</bdi> בוטלה, ו־<bdi>{XP_KINDS.feedback} XP</bdi> ירדו. אנחנו בודקים אותו שוב.
+        </>
+      );
     case "new-course":
     case "course-update":
     case "new-article":
@@ -97,6 +117,8 @@ export function NoticeItem({ n, onPick }: { n: Notice; onPick?: () => void }) {
             {n.decision.answer && `: ${n.decision.answer}`}
           </p>
         )}
+        {n.feedback?.reason && n.feedback.reason !== "other" && <p className="text-sm">הסיבה: {REJECT_REASONS[n.feedback.reason]}</p>}
+        {n.feedback?.answer && <p className="text-sm whitespace-pre-wrap">{n.feedback.answer}</p>}
         <When date={n.at} className="text-[13px] text-slate-600 dark:text-slate-400" />
       </div>
       {n.unread && <span aria-hidden className="mt-2 size-2.5 shrink-0 rounded-full bg-brand-600 dark:bg-brand-300" />}
