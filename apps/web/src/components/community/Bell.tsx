@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell as BellIcon } from "lucide-react";
+import { headerIconClass } from "@/components/headerIcon";
 
 const NAME = "community:notices";
 export const refreshBell = () => void window.dispatchEvent(new Event(NAME));
@@ -29,7 +30,7 @@ export function Bell() {
     };
   }, [pathname]);
   return (
-    <Link href="/notifications" prefetch={false} aria-label={n ? `התראות, ${n} חדשות` : "התראות"} title="התראות" className="relative grid size-11 shrink-0 place-items-center rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">
+    <Link href="/notifications" prefetch={false} aria-label={n ? `התראות, ${n} חדשות` : "התראות"} title="התראות" className={headerIconClass}>
       <BellIcon className="size-5" aria-hidden />
       {n > 0 && (
         <span aria-hidden className="absolute end-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white">

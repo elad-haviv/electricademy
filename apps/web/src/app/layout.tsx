@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ManageLayer } from "@/components/manage/ManageLayer";
+import { Tooltips } from "@/components/Tooltips";
 import { ConsentManager } from "@/components/consent/ConsentManager";
 
 export const metadata: Metadata = {
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Suspense>
           <ManageLayer />
         </Suspense>
+        <Tooltips />
       </body>
     </html>
   );
