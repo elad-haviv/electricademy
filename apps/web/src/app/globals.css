@@ -427,7 +427,8 @@ body[data-exam-focus] [data-site-chrome] {
 .message-target {
   scroll-margin-top: 5.5rem;
 }
-.message-target:target {
+.message-target:target,
+.message-target[data-landed] {
   @apply bg-brand-50 outline-2 -outline-offset-2 outline-brand-600 dark:bg-brand-950/50 dark:outline-brand-300;
 }
 .message-body[data-placeholder]:has(> p:only-child > br.ProseMirror-trailingBreak:only-child)::before {
