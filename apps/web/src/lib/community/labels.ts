@@ -56,7 +56,7 @@ export const LOG_KINDS = {
 export type LogKind = keyof typeof LOG_KINDS;
 
 /** What a notification is about (notification.kind). */
-export const NOTICE_KINDS = ["mention", "reply", "thread", "new-thread", "accepted", "decision", "appeal", "report-handled", "report-kept"] as const;
+export const NOTICE_KINDS = ["mention", "reply", "thread", "new-thread", "accepted", "decision", "appeal", "report-handled", "report-kept", "new-course", "new-article", "course-update"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 /** A decision that its author can appeal. */

@@ -1,9 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { communityLog, getDb, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
 import { getSignedInUser, getViewMode, getWriter } from "../session";
 import { canViewLesson, seesHidden } from "../visibility";
+import { NEWS_KINDS, newsNotice, type NewsKind, type NewsWords } from "../news";
+import { readNews } from "../newsStore";
 import { quotesOf, readDoc, saysThat, snippet, type MessageDoc } from "./doc";
 import { RESERVED } from "./names";
 import { db } from "./tx";
@@ -536,6 +538,8 @@ export interface Notice {
   at: Date;
   unread: boolean;
   decision: { kind: LogKind; reason: Reason | null; note: string | null; accepted: boolean | null; answer: string | null } | null;
+  /** For new courses, lessons and articles. */
+  news: NewsWords | null;
 }
 
 /** A notification of a discussion that was hidden since then is not shown, except what was decided about the person or their report. */
@@ -544,7 +548,17 @@ const reachable = sql`(${notifications.threadId} is null or ${notifications.logI
 export async function countUnread(): Promise<number> {
   if (await getViewMode()) return 0;
   const user = await getSignedInUser();
-  return user ? getDb().$count(notifications, and(eq(notifications.userId, user.id), isNull(notifications.readAt), reachable)) : 0;
+  if (!user) return 0;
+  const unread = and(eq(notifications.userId, user.id), isNull(notifications.readAt));
+  const isNews = inArray(notifications.kind, [...NEWS_KINDS]);
+  const [n, news] = await Promise.all([
+    getDb().$count(notifications, and(unread, not(isNews), reachable)),
+    getDb().select().from(notifications).where(and(unread, isNews)),
+  ]);
+  if (!news.length) return n;
+  // what was hidden since then is not in the list, and so not in the number
+  const now = await readNews();
+  return n + news.filter((x) => newsNotice(x.kind as NewsKind, x.subject, x.items ?? [], now)).length;
 }
 
 export async function listNotices(userId: string, limit = 100): Promise<Notice[]> {
@@ -567,18 +581,26 @@ export async function listNotices(userId: string, limit = 100): Promise<Notice[]
   const told = new Set<number>();
   // of the news of one discussion that were already read, the last is enough
   const kept = rows.filter(({ n }) => n.kind !== "thread" || !n.readAt || !n.threadId || (!told.has(n.threadId) && told.add(n.threadId)));
-  return kept.map(({ n, title, body, actor, log }) => ({
-    id: n.id,
-    kind: n.kind as NoticeKind,
-    href: n.threadId ? messageHref(n.threadId, n.postId) : "/community",
-    title,
-    excerpt: log?.kind === "warn" ? ((log.after as { text?: string } | null)?.text ?? null) : ["mention", "reply", "thread", "new-thread"].includes(n.kind) ? body?.replace(/\s+/g, " ").trim() || null : null,
-    actor,
-    count: n.count,
-    at: n.createdAt,
-    unread: n.readAt === null,
-    decision: log && { kind: log.kind as LogKind, reason: log.reason as Reason | null, note: log.note, accepted: log.appealAccepted, answer: log.appealAnswer },
-  }));
+  const now = kept.some(({ n }) => n.items) ? await readNews() : null;
+  return kept.flatMap(({ n, title, body, actor, log }): Notice[] => {
+    const news = n.items && now ? newsNotice(n.kind as NewsKind, n.subject, n.items, now) : null;
+    if (n.items && !news) return [];
+    return [
+      {
+        id: n.id,
+        kind: n.kind as NoticeKind,
+        href: news ? news.href : n.threadId ? messageHref(n.threadId, n.postId) : "/community",
+        title,
+        excerpt: news ? news.excerpt : log?.kind === "warn" ? ((log.after as { text?: string } | null)?.text ?? null) : ["mention", "reply", "thread", "new-thread"].includes(n.kind) ? body?.replace(/\s+/g, " ").trim() || null : null,
+        actor,
+        count: n.count,
+        at: n.createdAt,
+        unread: n.readAt === null,
+        decision: log && { kind: log.kind as LogKind, reason: log.reason as Reason | null, note: log.note, accepted: log.appealAccepted, answer: log.appealAnswer },
+        news: news && news.words,
+      },
+    ];
+  });
 }
 
 /** The suspension that the reader is under, with its reason. */

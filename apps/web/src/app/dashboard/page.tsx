@@ -1,226 +1,206 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { eq } from "drizzle-orm";
-import { can } from "@electricademy/auth";
-import { lessonPath } from "@electricademy/content";
-import { getDb, lessonProgress, users } from "@electricademy/db";
-import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
-import { COURSE_FEATURE, COURSES } from "@/lib/courses";
-import { getCourses, getTracks } from "@/lib/edits/catalog";
-import { summarize } from "@/lib/courses/progress";
-import { doneLessons } from "@/lib/courses/trackPlaces";
-import { loadProgress } from "@/lib/courses/progressStore";
+import { ChevronLeft } from "lucide-react";
+import { EXAM_LEVELS, isExamLevel } from "@electricademy/content/license-exam";
+import { getDb, users } from "@electricademy/db";
+import { buttonClass, cn } from "@electricademy/ui";
+import { sheet } from "@/components/community/styles";
+import { When } from "@/components/community/When";
+import { ProfileHero } from "@/components/dashboard/ProfileHero";
+import { ContinueCard, StudyRows, Suggestions } from "@/components/dashboard/Studies";
+import { XpInfo } from "@/components/dashboard/XpInfo";
 import { HiddenBadge } from "@/components/HiddenBadge";
-import { formatDate } from "@/lib/labels";
-import { getCurrentAccess, getSessionUser } from "@/lib/session";
-import { listSimEvents, listSimulators } from "@/lib/simulators";
-import { visibleTo } from "@/lib/visibility";
+import { signOutAction } from "@/lib/actions";
+import { repliesText } from "@/lib/community/labels";
+import { getReader, listThreads } from "@/lib/community/store";
+import { getCurrentAccess, getSessionUser, getViewMode } from "@/lib/session";
+import { getExams, getLabs, getStudies, type Study } from "@/lib/studyStore";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "האזור שלי" };
 
+const more = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-700 underline-offset-4 hover:underline dark:text-brand-300";
+
+/** Only what the learner started is here: no list of what they have not, no zeros and no empty boxes. */
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
   const user = await getSessionUser();
   if (!user) redirect("/login?callbackUrl=/dashboard");
-  const { checkout } = await searchParams;
-  const db = getDb();
-  const [progress, [profile], access, simEvents, sims, tracks, visibleCourses] = await Promise.all([
-    db.select({ path: lessonProgress.lessonPath }).from(lessonProgress).where(eq(lessonProgress.userId, user.id)),
-    db.select({ xp: users.xp }).from(users).where(eq(users.id, user.id)),
+  const [{ checkout }, access, view, reader, [row]] = await Promise.all([
+    searchParams,
     getCurrentAccess(),
-    listSimEvents(user.id),
-    listSimulators(),
-    getTracks().then(visibleTo),
-    getCourses().then(visibleTo),
+    getViewMode(),
+    getReader(),
+    getDb().select({ xp: users.xp, bio: users.bio, createdAt: users.createdAt }).from(users).where(eq(users.id, user.id)),
   ]);
-  const done = new Set(progress.map((p) => p.path));
-  // a track made of a course app shows the course's progress
-  for (const t of tracks) {
-    const course = t.course && can(access, COURSE_FEATURE) ? COURSES.find((c) => c.slug === t.course) : undefined;
-    if (course) for (const l of doneLessons(await loadProgress(user.id, course.slug), t.modules, course.finalPass)) done.add(`${t.slug}/${l}`);
-  }
-  const labs = summarizeLabs(simEvents);
-  // progress in the course apps is kept for subscribers only; everyone else sees what the course is
-  const courses = await Promise.all(
-    visibleCourses.map(async (course) => ({ course, progress: can(access, COURSE_FEATURE) ? summarize(await loadProgress(user.id, course.slug), course) : null })),
-  );
+  const [{ studies, suggestions, lessonsDone, lessonsThisWeek }, { labs, modulesDone }, exams, threads] = await Promise.all([
+    getStudies(user.id, access),
+    getLabs(user.id),
+    getExams(user.id),
+    listThreads({ author: user.id, limit: 3 }),
+  ]);
+
+  // a finished track may still have extensions to offer, and those are not what the learner is in the middle of
+  const current = studies.find((s): s is Study & { next: NonNullable<Study["next"]> } => s.next !== null && !s.finished);
+  const others = studies.filter((s) => s !== current);
+  const facts = [
+    lessonsDone > 0 && (lessonsDone === 1 ? "השלמתם שיעור אחד" : `השלמתם ${lessonsDone} שיעורים`),
+    lessonsThisWeek > 0 && lessonsThisWeek < lessonsDone && (lessonsThisWeek === 1 ? "אחד מהם בשבוע האחרון" : `${lessonsThisWeek} מהם בשבוע האחרון`),
+  ].filter((f) => typeof f === "string");
+
+  const activity = [
+    labs.length > 0 && (
+      <Block key="labs" title="המעבדות שלי" href="/simulators" all="לכל הסימולטורים">
+        {labs.slice(0, 4).map((l) => (
+          <Item key={l.slug} href={`/simulators/${l.slug}`} title={l.name} badge={<HiddenBadge item={l} />} date={l.lastAt}>
+            {l.completed > 0 ? (l.completed === 1 ? "השלמתם מודול אחד" : `השלמתם ${l.completed} מודולים`) : l.underway !== null && `${l.underway}% מהמודול`}
+          </Item>
+        ))}
+      </Block>
+    ),
+    exams.length > 0 && (
+      <Block key="exams" title="בחינות הרישוי שלי" href="/license-exam" all="לתרגול ולבחינה חדשה">
+        {exams.map((e) => (
+          <Item key={e.id} title={isExamLevel(e.level) ? EXAM_LEVELS[e.level].title : "בחינת רישוי"} date={e.at}>
+            ציון {Math.round((e.score / e.total) * 100)} · {e.score} נכונות מתוך {e.total}
+          </Item>
+        ))}
+      </Block>
+    ),
+    threads.rows.length > 0 && (
+      <Block key="threads" title="הדיונים שפתחתי" href="/community" all="לקהילה">
+        {threads.rows.map((t) => (
+          <Item key={t.id} href={`/community/${t.id}`} title={<span dir="auto">{t.title}</span>} date={t.activityAt}>
+            {t.solved ? "נפתר" : t.replies > 0 ? repliesText(t.replies) : "עוד אין תגובות"}
+          </Item>
+        ))}
+      </Block>
+    ),
+  ].filter(Boolean);
+  // beside the other studies, or a row of their own when there are none
+  const beside = others.length > 0 && activity.length > 0;
 
   return (
-    <div className="space-y-8">
-      <SectionHeading
-        level={1}
-        title={`שלום, ${user.name ?? "חבר/ה"} 👋`}
-        subtitle="כאן רואים את ההתקדמות שלכם בכל מסלולי הלימוד."
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/dashboard/profile" className={buttonClass("secondary", "whitespace-nowrap")}>
-              הפרופיל שלי
-            </Link>
-            <Badge tone="brand">⚡ {profile?.xp ?? 0} XP</Badge>
-            {access.plan === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge>חינם</Badge>}
-          </div>
-        }
-      />
+    <div className="space-y-10 lg:space-y-12">
       {checkout === "success" && <p className="rounded-xl bg-emerald-50 p-4 text-emerald-800">התשלום התקבל, תודה!</p>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {tracks.map((t) => {
-          const paths = t.modules.flatMap((m) => m.lessons.map((l) => lessonPath(t.slug, m.slug, l.slug)));
-          const completed = paths.filter((p) => done.has(p)).length;
-          const pct = paths.length ? Math.round((completed / paths.length) * 100) : 0;
-          return (
-            <Card key={t.slug}>
-              <div className="flex items-center justify-between">
-                <h2 className="font-bold">
-                  {t.icon} {t.title} <HiddenBadge item={t} />
-                </h2>
-                <span className="text-sm text-slate-500 dark:text-slate-400">
-                  {completed}/{paths.length}
-                </span>
-              </div>
-              <div
-                className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-                role="progressbar"
-                aria-valuenow={pct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label={`התקדמות במסלול ${t.title}`}
-              >
-                <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
-              </div>
-              <Link href={`/tracks/${t.slug}`} className={buttonClass("ghost", "mt-3 -ms-3")}>
-                {completed > 0 ? "להמשיך ←" : "להתחיל ←"}
-              </Link>
-            </Card>
-          );
-        })}
-      </div>
+      <ProfileHero
+        me={{
+          id: user.id,
+          name: reader?.chosen ?? user.name,
+          email: user.email,
+          named: Boolean(reader?.chosen),
+          manager: reader?.manager ?? false,
+          picture: reader?.picture ?? null,
+          bio: row?.bio ?? null,
+          joinedAt: row?.createdAt ?? new Date(),
+        }}
+        editable={reader !== null}
+        pro={access.plan === "pro"}
+        facts={facts}
+      >
+        <XpInfo xp={row?.xp ?? 0} lessons={lessonsDone} modules={modulesDone} />
+      </ProfileHero>
 
-      <section>
-        <SectionHeading title="הקורסים שלי" subtitle="קורסים שלמים ללימוד עצמי. ההתקדמות נשמרת בחשבון, ואפשר להמשיך מכל מכשיר." />
-        <div className="grid gap-4 md:grid-cols-2">
-          {courses.map(({ course, progress: p }) => (
-            <Card key={course.slug}>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-bold">
-                  {course.title} <HiddenBadge item={course} />
-                </h3>
-                {p ? (
-                  <span className="text-sm text-slate-500 dark:text-slate-400">
-                    {p.completed}/{p.chapters.length} פרקים
-                  </span>
-                ) : (
-                  <Badge tone="pro">Pro</Badge>
-                )}
-              </div>
-              {p ? (
-                <div
-                  className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-                  role="progressbar"
-                  aria-valuenow={p.percent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`התקדמות בקורס ${course.title}`}
-                >
-                  <div className="h-full rounded-full bg-brand-500" style={{ width: `${p.percent}%` }} />
-                </div>
-              ) : (
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{course.audience}. פתוח למנויי Pro.</p>
-              )}
-              {p?.started ? (
-                // the course is an app of its own outside the Next.js router, so this is a plain link
-                <a href={`${course.appHref}${p.resume?.hash ?? ""}`} className={buttonClass("ghost", "mt-3 -ms-3")}>
-                  {p.resume ? `להמשיך בפרק ${p.resume.chapter} ←` : "לחזור לקורס ←"}
-                </a>
-              ) : (
-                <Link href={course.href} className={buttonClass("ghost", "mt-3 -ms-3")}>
-                  {p ? "להתחיל ←" : "לפרטים ←"}
-                </Link>
-              )}
-            </Card>
-          ))}
+      {current && (
+        <Section title="ממשיכים מכאן">
+          <ContinueCard study={current} />
+        </Section>
+      )}
+
+      {!current && suggestions.length > 0 && (
+        <Section title={studies.length > 0 ? "מה ללמוד עכשיו" : "מאיפה מתחילים?"} intro={studies.length > 0 ? undefined : "בוחרים מסלול, וההתקדמות תופיע כאן."} action={<AllTracks />}>
+          <Suggestions items={suggestions.slice(0, 3)} />
+        </Section>
+      )}
+
+      {(others.length > 0 || activity.length > 0) && (
+        <div className={cn("grid gap-10", beside ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-12" : activity.length > 0 && "lg:grid-cols-2")}>
+          {others.length > 0 && (
+            <Section title={current ? "עוד דברים שהתחלתם" : "מה שלמדתם"} action={current && <AllTracks />}>
+              <StudyRows studies={others} />
+            </Section>
+          )}
+          {beside ? <div className="space-y-10">{activity}</div> : activity}
         </div>
-      </section>
+      )}
+      {current && others.length === 0 && (
+        <p>
+          <AllTracks />
+        </p>
+      )}
 
-      <section>
-        <SectionHeading
-          title="המעבדות שלי"
-          subtitle="סימולטורים שנכנסתם אליהם מתוך האתר, ומודולים שהשלמתם בהם."
-          action={
-            <Link href="/simulators" className={buttonClass("ghost")}>
-              לכל הסימולטורים ←
-            </Link>
-          }
-        />
-        {labs.size === 0 ? (
-          <Card className="text-sm text-slate-600 dark:text-slate-400">
-            עוד לא נכנסתם לאף מעבדה. כשתפתחו סימולטור מתוך האתר, ההתקדמות תופיע כאן.
-          </Card>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {sims
-              .filter((sim) => labs.has(sim.slug))
-              .map((sim) => {
-                const lab = labs.get(sim.slug)!;
-                return (
-                  <Card key={sim.slug} className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="flex flex-wrap items-center gap-2 font-bold">
-                        {sim.name} <HiddenBadge item={sim} />
-                      </h3>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">כניסה אחרונה: {formatDate(lab.lastAt.toISOString())}</span>
-                    </div>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      {lab.visits === 1 ? "כניסה אחת" : `${lab.visits} כניסות`} ·{" "}
-                      {lab.completed.size === 1 ? "מודול אחד הושלם" : `${lab.completed.size} מודולים הושלמו`}
-                    </p>
-                    {lab.modules.size > 0 && (
-                      <ul className="flex flex-wrap gap-1.5">
-                        {[...lab.modules].map(([mod, pct]) => (
-                          <li key={mod}>
-                            <Badge tone={lab.completed.has(mod) ? "success" : "neutral"}>
-                              <bdi>{mod}</bdi> · {lab.completed.has(mod) ? "הושלם" : `${Math.round(pct)}%`}
-                            </Badge>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <Link href={`/simulators/${sim.slug}`} className={buttonClass("ghost", "-ms-3 self-start")}>
-                      להמשיך ←
-                    </Link>
-                  </Card>
-                );
-              })}
-          </div>
+      <section aria-label="החשבון שלי" className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-200 pt-5 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+        {user.email && <span dir="ltr" className="wrap-anywhere">{user.email}</span>}
+        {access.plan === "pro" ? <span>מנוי Pro</span> : <span className="flex items-center gap-2">חשבון חינמי <Link href="/pricing" className={more}>למחירי Pro</Link></span>}
+        {!view && (
+          <form action={signOutAction} className="ms-auto">
+            <button className={buttonClass("ghost", "min-h-11")}>יציאה מהחשבון</button>
+          </form>
         )}
       </section>
     </div>
   );
 }
 
-interface LabSummary {
-  lastAt: Date;
-  visits: number;
-  /** Best progress per module (0–100). */
-  modules: Map<string, number>;
-  completed: Set<string>;
+function AllTracks() {
+  return (
+    <Link href="/tracks" className={more}>
+      לכל מסלולי הלימוד
+      <ChevronLeft className="size-4" aria-hidden />
+    </Link>
+  );
 }
 
-/** Folds the raw sim_session log (latest first) into one summary per simulator. */
-function summarizeLabs(events: { slug: string; event: string; payload: Record<string, unknown> | null; at: Date }[]) {
-  const labs = new Map<string, LabSummary>();
-  for (const e of events) {
-    let lab = labs.get(e.slug);
-    if (!lab) labs.set(e.slug, (lab = { lastAt: e.at, visits: 0, modules: new Map(), completed: new Set() }));
-    const mod = typeof e.payload?.module === "string" ? e.payload.module : null;
-    if (e.event === "opened") lab.visits += 1;
-    if (mod && e.event === "progress") lab.modules.set(mod, Math.max(lab.modules.get(mod) ?? 0, Number(e.payload?.percent) || 0));
-    if (mod && e.event === "completed") {
-      lab.completed.add(mod);
-      lab.modules.set(mod, 100);
-    }
-  }
-  return labs;
+function Section({ title, intro, action, children }: { title: string; intro?: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="min-w-0">
+      <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+        <h2 className="text-xl font-extrabold tracking-tight lg:text-2xl">{title}</h2>
+        {action}
+        {intro && <p className="w-full text-slate-600 dark:text-slate-300">{intro}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Block({ title, href, all, children }: { title: string; href: string; all: string; children: ReactNode }) {
+  return (
+    <Section
+      title={title}
+      action={
+        <Link href={href} className={more}>
+          {all}
+          <ChevronLeft className="size-4" aria-hidden />
+        </Link>
+      }
+    >
+      <ul className={cn(sheet, "divide-y divide-slate-200 overflow-hidden dark:divide-slate-800")}>{children}</ul>
+    </Section>
+  );
+}
+
+function Item({ href, title, badge, date, children }: { href?: string; title: ReactNode; badge?: ReactNode; date: Date; children: ReactNode }) {
+  return (
+    <li className={cn("relative px-4 py-3.5 lg:px-5", href && "hover:bg-slate-50 has-[a:focus-visible]:bg-slate-50 dark:hover:bg-slate-800/50 dark:has-[a:focus-visible]:bg-slate-800/50")}>
+      <h3 className="flex flex-wrap items-center gap-2 font-bold">
+        {href ? (
+          <Link href={href} className="after:absolute after:inset-0">
+            {title}
+          </Link>
+        ) : (
+          title
+        )}
+        {badge}
+      </h3>
+      <p className="flex flex-wrap justify-between gap-x-3 text-sm text-slate-600 dark:text-slate-400">
+        <span>{children || "נכנסתם"}</span>
+        <When date={date} />
+      </p>
+    </li>
+  );
 }

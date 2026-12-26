@@ -1,12 +1,16 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { AtSign, CheckCircle2, Flag, MessageSquare, Quote, Scale, Shield } from "lucide-react";
+import { AtSign, BookOpen, CheckCircle2, Flag, GraduationCap, MessageSquare, Newspaper, Quote, Scale, Shield } from "lucide-react";
 import { cn } from "@electricademy/ui";
+import { markNoticeRead } from "@/lib/community/actions";
 import { because, LOG_KINDS, type LogKind } from "@/lib/community/labels";
 import type { Notice } from "@/lib/community/store";
+import { refreshBell } from "./events";
 import { When } from "./When";
 
-const ICONS = { mention: AtSign, reply: Quote, thread: MessageSquare, "new-thread": MessageSquare, accepted: CheckCircle2, decision: Shield, appeal: Scale, "report-handled": Flag, "report-kept": Flag };
+const ICONS = { mention: AtSign, reply: Quote, thread: MessageSquare, "new-thread": MessageSquare, accepted: CheckCircle2, decision: Shield, appeal: Scale, "report-handled": Flag, "report-kept": Flag, "new-course": GraduationCap, "course-update": BookOpen, "new-article": Newspaper };
 
 const DECISIONS: Partial<Record<LogKind, string>> = {
   edit: "מנהל האתר ערך הודעה שלך",
@@ -45,18 +49,31 @@ function words(n: Notice): ReactNode {
       return <>בדקנו את הדיווח שלך וטיפלנו בהודעה. תודה.</>;
     case "report-kept":
       return <>בדקנו את הדיווח שלך והחלטנו להשאיר את ההודעה.</>;
+    case "new-course":
+    case "course-update":
+    case "new-article":
+      return (
+        <>
+          {n.news?.lead} {n.news?.name && <bdi className="font-bold">{n.news.name}</bdi>}
+        </>
+      );
   }
 }
 
 /** One notification, in the bell's panel and on the page of all of them. The whole row is the link. */
 export function NoticeItem({ n, onPick }: { n: Notice; onPick?: () => void }) {
+  function pick() {
+    onPick?.();
+    // a visit to a discussion marks what is about it; the rest is read by being opened
+    if (n.unread && !n.href.startsWith("/community/")) void markNoticeRead(n.id).then(refreshBell).catch(() => {});
+  }
   const Icon = ICONS[n.kind] ?? MessageSquare;
   return (
     <li className={cn("relative flex gap-3 px-4 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50", n.unread && "bg-brand-50 dark:bg-brand-950/50")}>
       <Icon className="mt-1 size-5 shrink-0 text-slate-600 dark:text-slate-400" aria-hidden />
       <div className="min-w-0 flex-1">
         <p>
-          <Link href={n.href} onClick={onPick} className="after:absolute after:inset-0">
+          <Link href={n.href} onClick={pick} className="after:absolute after:inset-0">
             {n.unread && <span className="sr-only">חדש: </span>}
             {words(n)}
             {n.title && (

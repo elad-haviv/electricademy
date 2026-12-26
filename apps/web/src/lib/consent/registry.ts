@@ -105,6 +105,14 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "15 דקות",
   },
   {
+    name: "electricademy.login-code",
+    kind: "cookie",
+    category: "necessary",
+    party: "first",
+    purpose: "זוכרת לאיזו כתובת אימייל נשלח קוד הכניסה, עד שמקלידים אותו. נוצרת רק כשנכנסים עם אימייל.",
+    duration: "10 דקות; נמחקת אחרי הכניסה",
+  },
+  {
     name: "electricademy.consent",
     kind: "localStorage",
     category: "necessary",

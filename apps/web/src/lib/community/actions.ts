@@ -11,6 +11,7 @@ import { canViewLesson } from "../visibility";
 import { CommunityError, readDoc } from "./doc";
 import { APPEAL_DAYS, APPEALABLE, REPORT_REASONS, type LogKind } from "./labels";
 import { sniff } from "../mediaTypes";
+import { NEWS_KINDS, type NewsKind } from "../news";
 import { checkName } from "./names";
 import { BIO_MAX, PICTURE_MAX } from "./profile";
 import { decisionView, findPeople, findSimilar } from "./store";
@@ -276,6 +277,25 @@ export async function markRead(threadId: number, lastId: number): Promise<Answer
 export async function markAllRead(): Promise<Answer> {
   return member<object>("read", async (me) => {
     await db().update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.userId, me.id), isNull(notifications.readAt)));
+    revalidatePath("/notifications");
+    return { ok: true };
+  });
+}
+
+/** For a notification that no visit to a discussion marks as read. */
+export async function markNoticeRead(noticeId: number): Promise<Answer> {
+  return member<object>("look", async (me) => {
+    await db().update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.id, id.parse(noticeId)), eq(notifications.userId, me.id), isNull(notifications.readAt)));
+    return { ok: true };
+  });
+}
+
+/** Turns one kind of news off or on, for the notifications from now on. */
+export async function setNews(kind: NewsKind, on: boolean): Promise<Answer> {
+  return member<object>("read", async (me) => {
+    const k = JSON.stringify([z.enum(NEWS_KINDS).parse(kind)]);
+    const without = sql`${users.mutedNews} - ${JSON.parse(k)[0]}::text`;
+    await db().update(users).set({ mutedNews: z.boolean().parse(on) ? without : sql`(${without}) || ${k}::jsonb` }).where(eq(users.id, me.id));
     revalidatePath("/notifications");
     return { ok: true };
   });
