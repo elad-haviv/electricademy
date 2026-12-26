@@ -6,10 +6,12 @@ import { db } from "./tx";
 
 /**
  * Brings the XP for "the answer that helped" in line with the discussion as it is now. Called after anything that can
- * change it: a mark, a safety warning, a reply that was deleted, hidden or brought back. Nobody gets XP for their own question, and a manager
- * gets none for a mark of their own.
+ * change it: a mark, a safety warning, a reply that was deleted, hidden or brought back. Nobody gets XP for their own
+ * question, and a manager gets none for a mark of their own. Hiding the whole discussion takes nothing from the helper.
  */
 export async function syncHelpXp(threadId: number): Promise<void> {
+  // a mark and a manager's decision at the same moment: the second one sees what the first one did
+  await db().select({ id: threads.id }).from(threads).where(eq(threads.id, threadId)).for("update");
   const [row] = await db()
     .select({ asker: threads.authorId, byManager: threads.acceptedByManager, helper: posts.authorId, role: users.role, hiddenAt: posts.hiddenAt, deletedAt: posts.deletedAt, warned: communityLog.id })
     .from(threads)

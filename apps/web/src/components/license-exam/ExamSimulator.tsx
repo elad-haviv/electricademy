@@ -509,7 +509,7 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
             </ul>
             {unansweredCount > 0 && (
               <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-100 dark:ring-amber-900">
-                שאלה בלי תשובה נספרת כשגויה, עדיף לנחש.
+                שאלה בלי תשובה נספרת כשגויה, עדיף לנחש. XP על בחינה מקבלים רק כשעונים על כל השאלות.
               </p>
             )}
             <div className="flex gap-2">
