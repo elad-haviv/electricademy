@@ -3,14 +3,17 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, eq, inArray } from "drizzle-orm";
 import { can } from "@electricademy/auth";
-import { FINAL_PROJECT_TRACK, isLessonPublic, lessonNeighbours, lessonPath, requiredFeature, type LessonPlace, type LessonRef } from "@electricademy/content";
+import { FINAL_PROJECT_TRACK, hasLesson, isLessonPublic, lessonNeighbours, lessonPath, requiredFeature, type LessonPlace, type LessonRef } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
 import { HiddenBadge } from "@/components/HiddenBadge";
-import { Mdx } from "@/components/Mdx";
+import { Mdx, mdxHeadings } from "@/components/Mdx";
 import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
 import { EditText } from "@/components/manage/EditText";
 import { PageTools } from "@/components/manage/PageTools";
+import { Contents } from "@/components/reading/Contents";
+import { ModuleLessons } from "@/components/reading/ModuleLessons";
+import { ReadingPage } from "@/components/reading/ReadingPage";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
 import { CompleteAndNextButton, LessonCompleteButton } from "@/components/forms";
@@ -18,6 +21,7 @@ import { CourseTrackLesson, courseLessonTitle } from "@/components/courses/Cours
 import { CourseShell, type ShellPlace } from "@/components/final-project/CourseShell";
 import { ProjectProvider } from "@/components/final-project/ProjectContext";
 import { LessonLead, UnitIntro } from "@/components/final-project/UnitIntro";
+import { MIN_HEADINGS } from "@/lib/headings";
 import { unitSheets } from "@/lib/sheetDefs";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
@@ -74,8 +78,8 @@ export default async function LessonPage({ params, searchParams }: { params: Par
   const idx = module.lessons.findIndex((l) => l.slug === ref.slug);
   const isCourse = track.slug === FINAL_PROJECT_TRACK;
 
-  // The course's unit introduction marks every finished lesson; elsewhere only this one matters.
-  const paths = isCourse ? module.lessons.map((l) => lessonPath(track.slug, module.slug, l.slug)) : [path];
+  // The unit introduction and the list beside the text mark every finished lesson of the module.
+  const paths = module.lessons.map((l) => lessonPath(track.slug, module.slug, l.slug));
   const finished = new Set(
     user
       ? (
@@ -116,44 +120,16 @@ export default async function LessonPage({ params, searchParams }: { params: Par
       : null;
 
   const title = lesson?.frontmatter.title ?? ref.title;
-  const content = (
+  const titleText = editor ? title : <EditText kind="lesson" id={path} field="title">{title}</EditText>;
+  const summary = lesson && (
+    <p>
+      {editor ? lesson.frontmatter.summary : <EditText kind="lesson" id={path} field="summary">{lesson.frontmatter.summary}</EditText>} · {lesson.frontmatter.minutes} דק׳{isCourse ? "" : " קריאה"}
+    </p>
+  );
+  const hidden = admin && !isLessonPublic(track, module, ref) && <HiddenBadge item={{ public: false }} />;
+  const body = (
     <>
-      {inCourse ? null : isCourse ? (
-        <nav aria-label="מיקום בקורס" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-slate-900 px-3 py-1 text-sm text-white dark:bg-slate-800">
-          <Link href={`/tracks/${track.slug}`} className="inline-flex min-h-11 items-center font-bold text-spark-300">
-            {module.label ? `יחידה ${module.label}` : track.title}
-          </Link>
-          <span className="min-w-0 flex-1 truncate">{module.title}</span>
-          <span className="font-mono" aria-label={`שיעור ${idx + 1} מתוך ${module.lessons.length}`}>
-            <bdi dir="ltr">
-              {idx + 1}/{module.lessons.length}
-            </bdi>
-          </span>
-        </nav>
-      ) : (
-        <nav aria-label="פירורי לחם" className="text-sm text-slate-500 dark:text-slate-400">
-          <Link href={`/tracks/${track.slug}`} className="text-brand-700 dark:text-brand-300">
-            {track.title}
-          </Link>{" "}
-          / {module.title}
-        </nav>
-      )}
-      {admin && !isLessonPublic(track, module, ref) && (
-        <div className="mt-3">
-          <HiddenBadge item={{ public: false }} />
-        </div>
-      )}
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{editor ? title : <EditText kind="lesson" id={path} field="title">{title}</EditText>}</h1>
-      <PageTools kind="lesson" id={path} title={ref.title} editor={editor} />
-      {lesson && (
-        <p className="mt-2 text-slate-600 dark:text-slate-400">
-          {editor ? lesson.frontmatter.summary : <EditText kind="lesson" id={path} field="summary">{lesson.frontmatter.summary}</EditText>} · {lesson.frontmatter.minutes} דק׳{isCourse ? "" : " קריאה"}
-        </p>
-      )}
-
-      {inCourse && (opensUnit ? <UnitIntro unit={module.slug} lessons={lessons} /> : <LessonLead unit={module.slug} lesson={ref.slug} />)}
-
-      <div className="mt-8">
+      <div>
         {!allowed ? (
           feature === "final_project.preview" ? (
             <Paywall
@@ -198,7 +174,58 @@ export default async function LessonPage({ params, searchParams }: { params: Par
       )}
     </>
   );
-  if (!inCourse) return <article className="mx-auto max-w-3xl">{content}</article>;
+  if (!inCourse) {
+    const headings = lesson && allowed && !editor ? await mdxHeadings(lesson.body) : [];
+    return (
+      <ReadingPage
+        back={
+          isCourse ? (
+            <nav aria-label="מיקום בקורס" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-slate-900 px-3 py-1 text-sm text-white dark:bg-slate-800">
+              <Link href={`/tracks/${track.slug}`} className="inline-flex min-h-11 items-center font-bold text-spark-300">
+                {module.label ? `יחידה ${module.label}` : track.title}
+              </Link>
+              <span className="min-w-0 flex-1 truncate">{module.title}</span>
+              <span className="font-mono" aria-label={`שיעור ${idx + 1} מתוך ${module.lessons.length}`}>
+                <bdi dir="ltr">
+                  {idx + 1}/{module.lessons.length}
+                </bdi>
+              </span>
+            </nav>
+          ) : (
+            <nav aria-label="פירורי לחם" className="text-sm text-slate-500 dark:text-slate-400">
+              <Link href={`/tracks/${track.slug}`} className="text-brand-700 underline underline-offset-4 dark:text-brand-300">
+                {track.title}
+              </Link>{" "}
+              / {module.title}
+            </nav>
+          )
+        }
+        meta={hidden || undefined}
+        title={titleText}
+        summary={summary}
+        aside={
+          <>
+            {headings.length >= MIN_HEADINGS && <Contents title="בשיעור הזה" headings={headings} />}
+            <ModuleLessons
+              title={module.title}
+              trackHref={`/tracks/${track.slug}`}
+              current={ref.slug}
+              lessons={module.lessons.map((l) => ({
+                slug: l.slug,
+                title: l.title,
+                href: `/tracks/${lessonPath(track.slug, module.slug, l.slug)}`,
+                ready: (admin || isLessonPublic(track, module, l)) && hasLesson(track.slug, module.slug, l.slug),
+                done: finished.has(lessonPath(track.slug, module.slug, l.slug)),
+              }))}
+            />
+          </>
+        }
+      >
+        <PageTools kind="lesson" id={path} title={ref.title} editor={editor} />
+        {body}
+      </ReadingPage>
+    );
+  }
 
   const sheet = unitEditor(module.slug);
   const onPage = sheet ? lesson.body.includes(sheet.component) : false;
@@ -213,7 +240,14 @@ export default async function LessonPage({ params, searchParams }: { params: Par
   };
   return (
     <ProjectProvider user={user.id} initial={await readProjectFile(user.id)}>
-      <CourseShell place={place}>{content}</CourseShell>
+      <CourseShell place={place}>
+        {hidden && <div className="mt-3">{hidden}</div>}
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{titleText}</h1>
+        <PageTools kind="lesson" id={path} title={ref.title} editor={editor} />
+        <div className="mt-2 text-slate-600 dark:text-slate-400">{summary}</div>
+        {opensUnit ? <UnitIntro unit={module.slug} lessons={lessons} /> : <LessonLead unit={module.slug} lesson={ref.slug} />}
+        <div className="mt-8">{body}</div>
+      </CourseShell>
     </ProjectProvider>
   );
 }

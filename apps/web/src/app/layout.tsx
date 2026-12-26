@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <ConsentManager />
         <SiteHeader />
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 pt-6 pb-10 outline-none md:pb-16">
+        <main id="main" tabIndex={-1} className="site-width mx-auto w-full scroll-mt-20 px-4 pt-6 pb-10 outline-none md:pb-16">
           {children}
         </main>
         <SiteFooter />

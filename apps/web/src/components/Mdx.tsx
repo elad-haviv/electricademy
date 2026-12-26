@@ -8,6 +8,7 @@ import { Callout } from "@electricademy/ui";
 import { BackupEnergyExample, BackupTimeline, UpsTopologies } from "./articles/BackupPower";
 import { AGL_COMPONENTS } from "./airfield";
 import { remarkNoCode } from "@/lib/edits/mdx";
+import { rehypeHeadings, type Heading } from "@/lib/headings";
 import { LessonSim } from "./LessonSim";
 import { Media } from "./Media";
 import { MiniQuiz } from "./MiniQuiz";
@@ -95,30 +96,37 @@ const components = {
   TouchVoltage,
 };
 
-type Content = Awaited<ReturnType<typeof evaluate>>["default"];
+interface Compiled {
+  Body: Awaited<ReturnType<typeof evaluate>>["default"];
+  headings: Heading[];
+}
 
 /** Compiled texts, by their source: a lesson is compiled once and not on every visit. */
-const compiled = new Map<string, Promise<Content>>();
+const compiled = new Map<string, Promise<Compiled>>();
 const MAX_COMPILED = 300;
 
-function compile(source: string): Promise<Content> {
+function compile(source: string): Promise<Compiled> {
   const known = compiled.get(source);
   if (known) return known;
   if (compiled.size >= MAX_COMPILED) compiled.delete(compiled.keys().next().value!);
+  const headings: Heading[] = [];
   const made = evaluate(source, {
     ...jsxRuntime,
     // Components and literal values such as choices={[...]} only; anything that would run as code is refused.
     remarkPlugins: [remarkMath, remarkGfm, remarkNoCode],
-    rehypePlugins: [rehypeKatex],
-  }).then((m) => m.default);
+    rehypePlugins: [rehypeHeadings(headings), rehypeKatex],
+  }).then((m) => ({ Body: m.default, headings }));
   compiled.set(source, made);
   made.catch(() => compiled.delete(source));
   return made;
 }
 
+/** The main headings of a text, for the contents list beside it. */
+export const mdxHeadings = async (source: string): Promise<Heading[]> => (await compile(source)).headings;
+
 /** Renders a text of a lesson or an article: from /content, or as the owner edited it (lib/edits). */
 export async function Mdx({ source }: { source: string }) {
-  const Body = await compile(source);
+  const { Body } = await compile(source);
   return (
     <div className="prose-content">
       <Body components={components} />
@@ -128,6 +136,6 @@ export async function Mdx({ source }: { source: string }) {
 
 /** One component or formula of a text, for the visual editor, which shows it as it looks and does not edit it. */
 export async function MdxPiece({ source, inline }: { source: string; inline: boolean }) {
-  const Body = await compile(source);
+  const { Body } = await compile(source);
   return <Body components={inline ? { ...components, p: ({ children }: ComponentProps<"p">) => <>{children}</> } : components} />;
 }

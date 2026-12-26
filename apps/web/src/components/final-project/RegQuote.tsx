@@ -39,8 +39,8 @@ export function RegQuote({
     );
   }
   return (
-    <figure className="my-6 rounded-xl bg-white p-4 ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
-      <p className="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold">
+    <figure className="quote-box my-6 rounded-xl bg-white p-4 ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
+      <p className="!mt-0 !mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
         <span className="rounded-md bg-slate-900 px-2 py-0.5 text-spark-300 dark:bg-slate-700">{reg}</span>
         <span className="text-slate-600 dark:text-slate-400">נוסח התקנה, מילה במילה</span>
       </p>
@@ -75,8 +75,8 @@ export function InterpretationQuote({ id, quotes, verified }: { id: string; quot
     );
   }
   return (
-    <figure className="my-6 rounded-xl bg-white p-4 ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
-      <p className="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold">
+    <figure className="quote-box my-6 rounded-xl bg-white p-4 ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
+      <p className="!mt-0 !mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
         <span className="rounded-md bg-slate-900 px-2 py-0.5 text-spark-300 dark:bg-slate-700">
           ועדת הפירושים, <bdi dir="ltr">{id}</bdi>
         </span>

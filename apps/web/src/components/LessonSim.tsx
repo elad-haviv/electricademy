@@ -14,7 +14,7 @@ export async function LessonSim({ slug, children }: { slug: string; children: Re
   const origin = sim ? simulatorOrigin(sim) : null;
   const own = sim ? isOwnSimulator(sim) : false;
   return (
-    <section aria-label={sim ? `סימולטור: ${sim.name}` : "סימולטור"} className="lesson-widget my-8 xl:-mx-24">
+    <section aria-label={sim ? `סימולטור: ${sim.name}` : "סימולטור"} className="lesson-widget my-8 lg:-mx-6 min-[90rem]:-mx-8">
       <div className="mb-3 rounded-2xl bg-brand-50/60 p-5 ring-1 ring-slate-200 dark:bg-brand-950/30 dark:ring-slate-800">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-700 dark:text-brand-300">
           מתרגלים בסימולטור

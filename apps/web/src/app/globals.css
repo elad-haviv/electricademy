@@ -9,17 +9,6 @@
   }
   body {
     @apply bg-slate-50 text-slate-900 antialiased selection:bg-spark-400 selection:text-slate-950 dark:bg-slate-950 dark:text-slate-100;
-    /* Engineering grid paper */
-    --grid-line: rgb(15 23 42 / 0.035);
-    background-image:
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 36px 36px;
-  }
-  @media (prefers-color-scheme: dark) {
-    body {
-      --grid-line: rgb(148 163 184 / 0.04);
-    }
   }
 
   /* Accessibility: one visible keyboard-focus style everywhere (WCAG 2.4.7). Components may add their own ring. */
@@ -51,6 +40,14 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* The width that the header, the page and the footer share. */
+@utility site-width {
+  max-width: 72rem;
+  @media (width >= 90rem) {
+    max-width: 80rem;
   }
 }
 
@@ -161,6 +158,16 @@ body[data-exam-focus] [data-edit-bar] {
 .prose-content :is(th, td):not(.lesson-widget *) {
   @apply border-b border-slate-200 px-3 py-2 text-start align-top dark:border-slate-800;
 }
+/* A callout has its own padding; the paragraphs' margins would add to it. */
+.prose-content [role="note"] > div > :first-child {
+  margin-top: 0;
+}
+.prose-content [role="note"] > div > :last-child {
+  margin-bottom: 0;
+}
+.prose-content h2 {
+  scroll-margin-top: 6rem;
+}
 /* Interactive widgets keep normal line spacing inside the airy prose. */
 .prose-content .lesson-widget {
   line-height: 1.5;
@@ -170,6 +177,45 @@ body[data-exam-focus] [data-edit-bar] {
 }
 .prose-content code:not(.lesson-widget *) {
   @apply rounded bg-slate-100 px-1.5 py-0.5 text-sm dark:bg-slate-800;
+}
+
+/* The text of a reading page on a computer (components/reading/ReadingPage.tsx): larger, with lines short enough to
+   follow, while figures, tables and quotes take the whole sheet. */
+@media (width >= 64rem) {
+  .reading-header :focus-visible {
+    outline-color: var(--color-spark-400);
+  }
+  .reading-sheet .prose-content {
+    font-size: 1.125rem;
+    line-height: 1.8;
+  }
+  .reading-sheet .prose-content > :is(p, ul, ol, h2, h3, h4, blockquote) {
+    max-width: 45rem;
+  }
+  .reading-sheet .prose-content h2:not(.lesson-widget *) {
+    margin-top: 3.25rem;
+    font-size: 1.75rem;
+  }
+  .reading-sheet .prose-content > :first-child:first-child:not(.lesson-widget *) {
+    margin-top: 0;
+  }
+  .reading-sheet .prose-content h3:not(.lesson-widget *) {
+    font-size: 1.375rem;
+  }
+  .reading-sheet .prose-content table:not(.lesson-widget *) {
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .reading-sheet .prose-content th:not(.lesson-widget *) {
+    @apply bg-slate-100 dark:bg-slate-800;
+  }
+  .reading-sheet .prose-content .lesson-widget {
+    font-size: 1rem;
+  }
+  /* On the white sheet a quotation is a tinted block, not a box with an outline. */
+  .reading-sheet .quote-box {
+    @apply bg-slate-100/70 p-6 ring-0 dark:bg-slate-800/60;
+  }
 }
 
 /* A page laid out for paper (class "print-sheet"): only the page's own content is printed. */

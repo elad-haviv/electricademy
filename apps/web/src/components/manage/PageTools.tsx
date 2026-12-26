@@ -12,7 +12,7 @@ export async function PageTools({ kind, id, title, editor }: { kind: "lesson" | 
   if (editor || !(await isEditing())) return null;
   const draft = (await readEdit(editKey(kind, id, "body")))?.draft != null;
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="mt-3 mb-6 flex flex-wrap gap-2">
       <Link href={`${itemHref(kind, id)}?edit=1`} className={manageButtonClass("solid")}>
         <FileText className="size-4" aria-hidden />
         {draft ? "המשך עריכת הטיוטה" : "עריכת התוכן"}
