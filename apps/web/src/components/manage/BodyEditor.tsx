@@ -3,22 +3,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { JSONContent } from "@tiptap/core";
-import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { ArrowDown, ArrowUp, Bold, Eraser, Image as ImageIcon, Info, Italic, Link2, List, ListOrdered, Minus, MoreHorizontal, Redo2, Table2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, Eraser, Image as ImageIcon, Info, Italic, Link2, List, ListOrdered, Minus, MoreHorizontal, Redo2, Scale, Sigma, Table2, Undo2 } from "lucide-react";
 import { cn } from "@electricademy/ui";
 import { Modal } from "@/components/Modal";
 import { saveBody, undoLast } from "@/lib/edits/actions";
 import { editKey } from "@/lib/edits/keys";
+import type { QuoteAttrs } from "@/lib/edits/law";
 import type { DocNode } from "@/lib/edits/mdx";
+import type { Opened } from "@/lib/edits/open";
+import { tableOptions, type TableOption } from "@/lib/edits/table";
 import { clearBackup, readBackup, writeBackup, type Backup } from "./backup";
 import { cleanPaste } from "./cleanPaste";
-import { BlockKeys, blockName, CalloutNode, Chip, EditorContext, Locked, MediaNode, moveBlock } from "./editorNodes";
+import { EditorContext } from "./editorContext";
+import { BlockKeys, blockName, CalloutNode, Chip, Locked, MediaNode, moveBlock } from "./editorNodes";
 import { ItemButton } from "./ItemButton";
+import { canStandAlone, MathBlock, MathInline, putMath } from "./mathNodes";
+import { MathPanel, type MathPanelProps } from "./MathPanel";
 import { useKeyboard } from "./useKeyboard";
 import { MediaPicker, type MediaAttrs } from "./MediaPicker";
 import { NoteDialog } from "./NoteDialog";
+import { QuoteNode } from "./quoteNode";
+import { QuotePicker } from "./QuotePicker";
+import { cellsChosen, changeColumns, evenWidths, joinCells, stepWidth, TABLE_EXTENSIONS, toggleOption } from "./tableNode";
 import { call, iconButtonClass, ManageButton, manageButtonClass, manageField, StatusLine, type Message } from "./ui";
 
 export interface BodyEditorProps {
@@ -32,11 +41,12 @@ export interface BodyEditorProps {
   base: string;
   rendered: Record<string, ReactNode>;
   names: Record<string, string>;
+  open: Record<string, Opened>;
+  laws: Record<string, string>;
   revision: number;
   isDraft: boolean;
 }
 
-const align = { align: { default: null as string | null } };
 const EXTENSIONS = [
   StarterKit.configure({
     heading: { levels: [2, 3, 4] },
@@ -44,17 +54,17 @@ const EXTENSIONS = [
     underline: false,
     link: { openOnClick: false, autolink: false, defaultProtocol: "https", protocols: ["mailto", "tel"] },
   }),
-  Table.configure({ resizable: false }),
-  TableRow,
-  TableHeader.extend({ addAttributes() { return { ...this.parent?.(), ...align }; } }),
-  TableCell.extend({ addAttributes() { return { ...this.parent?.(), ...align }; } }),
+  ...TABLE_EXTENSIONS,
+  MathInline,
+  MathBlock,
+  QuoteNode,
   Locked,
   Chip,
   MediaNode,
   CalloutNode,
 ];
 
-const textOf = (n: JSONContent): string => (n.text ?? "") + (n.content ?? []).map(textOf).join(" ");
+const textOf = (n: JSONContent): string => (n.text ?? String(n.attrs?.tex ?? "")) + (n.content ?? []).map(textOf).join(" ");
 interface Changes {
   gone: string[];
   added: string[];
@@ -71,8 +81,14 @@ function without(a: string[], b: string[]): string[] {
   });
 }
 
+const all = (n: JSONContent): JSONContent[] => [n, ...(n.content ?? []).flatMap(all)];
+
 /** What a save would change that is easy to miss: numbers, and pieces that cannot be typed back. */
-function compare(before: JSONContent, after: JSONContent, names: Record<string, string>): Changes {
+function compare(old: JSONContent, after: JSONContent, names: Record<string, string>, open: Record<string, Opened>): Changes {
+  const refs = new Set(all(after).map((n) => n.attrs?.ref));
+  // a piece that was opened is there still, as ordinary content
+  const opened = (n: JSONContent): JSONContent => ({ ...n, content: n.content?.flatMap((c) => (c.type === "locked" && !refs.has(c.attrs?.ref) && open[c.attrs?.ref]?.blocks) || [opened(c)]) as JSONContent[] });
+  const before = opened(old);
   const numbers = (n: JSONContent) => textOf(n).match(/\d+(?:[.,/]\d+)*/g) ?? [];
   const pieces = (n: JSONContent): string[] => [
     ...(n.type === "locked" || n.type === "chip" ? [String(n.attrs?.ref)] : n.type === "media" ? [String(n.attrs?.src)] : []),
@@ -83,13 +99,18 @@ function compare(before: JSONContent, after: JSONContent, names: Record<string, 
     const name = ref.startsWith("/") ? "קובץ מדיה" : blockName(names[ref]);
     count.set(name, (count.get(name) ?? 0) + 1);
   }
+  // one that was changed is still there, so these are only counted
+  for (const [name, types] of [["נוסחה", ["mathInline", "mathBlock"]], ["ציטוט מהתקנות", ["regQuote"]]] as const) {
+    const many = (n: JSONContent) => all(n).filter((x) => (types as readonly string[]).includes(x.type ?? "")).length;
+    if (many(before) > many(after)) count.set(name, many(before) - many(after));
+  }
   const [a, b] = [numbers(before), numbers(after)];
   return { gone: without(a, b), added: without(b, a), blocks: [...count].map(([name, n]) => (n === 1 ? name : `${name} (${n})`)) };
 }
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 
-export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBase, rendered, names, revision: firstRevision, isDraft }: BodyEditorProps) {
+export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBase, rendered, names, open, laws, revision: firstRevision, isDraft }: BodyEditorProps) {
   const router = useRouter();
   const backupId = `${kind}:${id}`;
   const revision = useRef(firstRevision);
@@ -104,12 +125,17 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   const [asking, setAsking] = useState<{ leaveTo: string } | Changes | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [media, setMedia] = useState<{ pos: number; attrs: MediaAttrs } | { files?: File[] } | null>(null);
+  const [math, setMath] = useState<(Omit<MathPanelProps, "onSave" | "onDelete" | "onClose"> & { id: number }) | null>(null);
+  /** Where the formula goes. It follows what is typed in the text meanwhile. */
+  const mathPlace = useRef<{ at: number | null; from: number; to: number }>({ at: null, from: 0, to: 0 });
+  const [quote, setQuote] = useState<{ at: number | null; attrs?: QuoteAttrs } | null>(null);
   const saveDraft = useRef(() => {});
+  const openMath = useRef<(pos: number | null) => void>(() => {});
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Writes what is still waiting for a pause in the typing. */
   const flush = useRef<(() => void) | null>(null);
 
-  const keys = useMemo(() => BlockKeys.configure({ onSave: () => saveDraft.current() }), []);
+  const keys = useMemo(() => BlockKeys.configure({ onSave: () => saveDraft.current(), onMath: (pos) => openMath.current(pos) }), []);
   const editor = useEditor({
     extensions: [...EXTENSIONS, keys],
     content: doc as JSONContent,
@@ -140,6 +166,10 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
         if (clean.images) setTimeout(() => setMessage({ text: `${clean.images === 1 ? "תמונה אחת לא הודבקה" : `${clean.images} תמונות לא הודבקו`}. אפשר להוסיף אותן דרך "הוספת מדיה".` }));
         return clean.html;
       },
+    },
+    onTransaction: ({ transaction: { docChanged, mapping } }) => {
+      const p = mathPlace.current;
+      if (docChanged) mathPlace.current = { at: p.at === null ? null : mapping.map(p.at), from: mapping.map(p.from), to: mapping.map(p.to) };
     },
     onUpdate: ({ editor: e }) => {
       setDirty(true);
@@ -186,7 +216,7 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
     // plain objects: ProseMirror's attributes have no prototype, and those do not pass to a server action
     const now = JSON.parse(JSON.stringify(editor.getJSON())) as JSONContent;
     if (mode === "publish" && !sure && saved.current) {
-      const changes = compare(saved.current, now, names);
+      const changes = compare(saved.current, now, names, open);
       if (changes.gone.length || changes.added.length || changes.blocks.length) return setAsking(changes);
     }
     setAsking(null);
@@ -255,13 +285,50 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   }
   useEffect(() => {
     saveDraft.current = () => void save("draft");
+    openMath.current = (at) => {
+      if (found || math) return;
+      const { state, view } = editor;
+      const node = at === null ? null : state.doc.nodeAt(at);
+      const { selection } = state;
+      // beside a block that is chosen as a whole there is no line to write in
+      if (!node && selection instanceof NodeSelection && !selection.node.isInline) {
+        editor.commands.insertContentAt(selection.to, { type: "paragraph" });
+        editor.commands.setTextSelection(selection.to + 1);
+      } else if (!node && !(selection instanceof TextSelection)) {
+        // chosen cells, or a piece inside a line, stay as they are
+        const near = TextSelection.near(state.doc.resolve(selection instanceof NodeSelection ? selection.to : selection.from + 1));
+        view.dispatch(state.tr.setSelection(near));
+      }
+      const { from, to, $from } = editor.state.selection;
+      const place = at ?? from;
+      const alone = node ? node.type.name === "mathBlock" : $from.parent.type.name === "paragraph" && !$from.parent.content.size && $from.depth === 1;
+      const dom = node && at !== null ? view.nodeDOM(at) : null;
+      const box = dom instanceof HTMLElement ? dom.getBoundingClientRect() : view.coordsAtPos(place);
+      mathPlace.current = { at, from, to: $from.sameParent(editor.state.selection.$to) ? to : from };
+      setMath({ id: Date.now(), tex: String(node?.attrs.tex ?? ""), alone, canAlone: canStandAlone(editor, place), isNew: !node, near: { top: box.top, bottom: box.bottom, left: box.left, right: box.right } });
+    };
   });
 
   const leave = (to: string) => {
     router.push(to);
   };
   const onMedia = useCallback((pos: number, attrs: Record<string, unknown>) => setMedia({ pos, attrs: attrs as unknown as MediaAttrs }), []);
-  const context = useMemo(() => ({ rendered, names, onNote: setNote, onMedia }), [rendered, names, onMedia]);
+  const context = useMemo(
+    () => ({
+      rendered,
+      names,
+      open,
+      laws,
+      onNote: setNote,
+      onMedia,
+      onMath: (pos: number | null) => openMath.current(pos),
+      onQuote: (at: number, attrs: QuoteAttrs) => setQuote({ at, attrs }),
+      // after the change itself, which clears the message
+      onOpened: (computed: boolean) =>
+        setTimeout(() => setMessage({ text: computed ? "נפתח לעריכה. האתר חישב את המספרים האלה, ומעכשיו הם לא יתעדכנו לבד." : "נפתח לעריכה. עכשיו זה תוכן רגיל." })),
+    }),
+    [rendered, names, open, laws, onMedia],
+  );
 
   return (
     <EditorContext.Provider value={context}>
@@ -291,12 +358,10 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
           </div>
         )}
         {draft && <p className="text-sm font-semibold text-violet-800 dark:text-violet-200">זאת טיוטה. מבקרים רואים את הנוסח הקודם עד &quot;שמירה באתר&quot;.</p>}
-        <Toolbar editor={editor} onMedia={() => setMedia({})} />
+        <Toolbar editor={editor} onMedia={() => setMedia({})} onMath={() => openMath.current(null)} onQuote={() => setQuote({ at: null })} />
         <EditorContent editor={editor} />
-        {Object.keys(names).length > 0 && (
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          שאלות, חישובים, ציטוטים מהתקנות וסימולטורים נעולים: אפשר להזיז אותם, למחוק אותם או להשאיר עליהם הערה ל-Claude.
-        </p>
+        {Object.keys(names).some((ref) => !open[ref]) && (
+          <p className="text-sm text-slate-600 dark:text-slate-400">בלוק שכתוב עליו &quot;נעול&quot; אפשר להזיז, למחוק, או להשאיר עליו הערה ל-Claude.</p>
         )}
       </div>
 
@@ -365,6 +430,37 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
       </div>
 
       {note !== null && <NoteDialog path={href} excerpt={note} onClose={() => setNote(null)} />}
+      {math && (
+        <MathPanel
+          key={math.id}
+          {...math}
+          onSave={(value, alone) => {
+            putMath(editor, { ...mathPlace.current, value, alone });
+            setMath(null);
+          }}
+          onDelete={() => {
+            const { at } = mathPlace.current;
+            if (at !== null && editor.state.doc.nodeAt(at)?.type.name.startsWith("math")) editor.chain().deleteRange({ from: at, to: at + 1 }).focus().run();
+            setMath(null);
+          }}
+          onClose={(focus) => {
+            setMath(null);
+            if (focus) editor.commands.focus();
+          }}
+        />
+      )}
+      {quote && (
+        <QuotePicker
+          laws={laws}
+          edit={quote.attrs}
+          onClose={() => setQuote(null)}
+          onPick={(attrs) => {
+            if (quote.at !== null) editor.chain().setNodeSelection(quote.at).updateAttributes("regQuote", attrs).run();
+            else insertQuote(editor, attrs);
+            setQuote(null);
+          }}
+        />
+      )}
       {media && (
         <MediaPicker
           details
@@ -382,6 +478,17 @@ export function BodyEditor({ kind, id, href, title, isPublic, doc, base: firstBa
   );
 }
 
+/** After the block that the caret is in, or in the place of an empty paragraph. */
+function insertQuote(editor: Editor, attrs: QuoteAttrs) {
+  const { $from, to } = editor.state.selection;
+  const node = { type: "regQuote", attrs };
+  const chain = editor.chain().focus();
+  if ($from.depth === 0) chain.insertContentAt(to, node);
+  else if ($from.depth === 1 && $from.parent.type.name === "paragraph" && !$from.parent.content.size) chain.insertContentAt({ from: $from.before(1), to: $from.after(1) }, node);
+  else chain.insertContentAt($from.after(1), node);
+  chain.run();
+}
+
 /* ───────────── Toolbar ───────────── */
 
 function Tool({ label, on, disabled, onClick, className, children }: { label: string; on?: boolean; disabled?: boolean; onClick: () => void; className?: string; children: ReactNode }) {
@@ -397,14 +504,14 @@ function Tool({ label, on, disabled, onClick, className, children }: { label: st
       // the text keeps its selection, and a phone its keyboard
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={cn(iconButtonClass, "max-md:w-10", on && "bg-violet-700 text-white hover:bg-violet-800 dark:bg-violet-300 dark:text-slate-950", className)}
+      className={cn(iconButtonClass, "w-10 md:w-9", on && "bg-violet-700 text-white hover:bg-violet-800 dark:bg-violet-300 dark:text-slate-950", className)}
     >
       {children}
     </button>
   );
 }
 
-function Toolbar({ editor, onMedia }: { editor: Editor; onMedia: () => void }) {
+function Toolbar({ editor, onMedia, onMath, onQuote }: { editor: Editor; onMedia: () => void; onMath: () => void; onQuote: () => void }) {
   const [more, setMore] = useState(false);
   const [linking, setLinking] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
@@ -492,8 +599,14 @@ function Toolbar({ editor, onMedia }: { editor: Editor; onMedia: () => void }) {
       <Tool label="הוספת מדיה" onClick={onMedia}>
         <ImageIcon className={icon} aria-hidden />
       </Tool>
-      <Tool label="הוספת טבלה" disabled={s.table} onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} className={wide}>
+      <Tool label="הוספת טבלה" disabled={s.table} onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: false }).run()} className={wide}>
         <Table2 className={icon} aria-hidden />
+      </Tool>
+      <Tool label="הוספת נוסחה (Alt+=)" onClick={onMath} className={wide}>
+        <Sigma className={icon} aria-hidden />
+      </Tool>
+      <Tool label="הוספת ציטוט מהתקנות" onClick={onQuote} className={wide}>
+        <Scale className={icon} aria-hidden />
       </Tool>
       <Tool label="הוספת תיבת הערה" onClick={() => chain().insertContent({ type: "callout", attrs: { type: "note" }, content: [{ type: "paragraph" }] }).run()} className={wide}>
         <Info className={icon} aria-hidden />
@@ -513,24 +626,70 @@ function Toolbar({ editor, onMedia }: { editor: Editor; onMedia: () => void }) {
       <Tool label="עוד" on={more} onClick={() => setMore(!more)} className="md:hidden">
         <MoreHorizontal className={icon} aria-hidden />
       </Tool>
-      {s.table && (
-        <div role="group" aria-label="טבלה" className="flex w-full gap-1 overflow-x-auto border-t border-slate-200 pt-1 dark:border-slate-700">
-          {(
-            [
-              ["הוספת שורה", () => chain().addRowAfter().run()],
-              ["הוספת עמודה", () => chain().addColumnAfter().run()],
-              ["מחיקת שורה", () => chain().deleteRow().run()],
-              ["מחיקת עמודה", () => chain().deleteColumn().run()],
-              ["מחיקת הטבלה", () => chain().deleteTable().run()],
-            ] as const
-          ).map(([label, run]) => (
-            <ManageButton key={label} look="quiet" className="px-2!" onMouseDown={(e) => e.preventDefault()} onClick={run}>
-              {label}
-            </ManageButton>
-          ))}
-        </div>
-      )}
+      {s.table && <TableTools editor={editor} />}
       {linking && <LinkDialog editor={editor} onClose={() => setLinking(false)} />}
+    </div>
+  );
+}
+
+const LOOKS: [TableOption, string][] = [
+  ["headerRow", "שורת כותרת"],
+  ["headerCol", "עמודת כותרת"],
+  ["totalRow", "שורת סיכום"],
+  ["totalCol", "עמודת סיכום"],
+  ["bandRows", "פסים בשורות"],
+  ["bandCols", "פסים בעמודות"],
+];
+
+/** Everything about the table that the caret is in. One line that scrolls on a phone. */
+function TableTools({ editor }: { editor: Editor }) {
+  const s = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      options: tableOptions(e.getAttributes("table").options),
+      chosen: e.isActive("table") && cellsChosen(e),
+      merge: e.can().mergeCells(),
+      split: e.can().splitCell(),
+    }),
+  });
+  const chain = () => editor.chain().focus();
+  const button = (label: string, run: () => void, disabled = false) => (
+    <ManageButton key={label} look="quiet" className="shrink-0 px-2!" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={run}>
+      {label}
+    </ManageButton>
+  );
+  const row = "flex w-full gap-x-1 overflow-x-auto border-t border-slate-200 pt-1 md:flex-wrap dark:border-slate-700";
+  return (
+    <div role="group" aria-label="טבלה" className="w-full space-y-1">
+      <div className={row}>
+        {button("שורה מעל", () => chain().addRowBefore().run())}
+        {button("שורה מתחת", () => chain().addRowAfter().run())}
+        {button("עמודה מימין", () => changeColumns(editor, "before"))}
+        {button("עמודה משמאל", () => changeColumns(editor, "after"))}
+        {button("מחיקת שורה", () => chain().deleteRow().run())}
+        {button("מחיקת עמודה", () => changeColumns(editor, "delete"))}
+        {s.chosen ? (
+          button("מיזוג התאים", () => joinCells(editor, "chosen"), !s.merge)
+        ) : (
+          <>
+            {button("מיזוג עם התא משמאל", () => joinCells(editor, "next"))}
+            {button("מיזוג עם התא מתחת", () => joinCells(editor, "below"))}
+          </>
+        )}
+        {button("פיצול התא", () => chain().splitCell().run(), !s.split)}
+        {button("עמודה רחבה יותר", () => stepWidth(editor, 1))}
+        {button("עמודה צרה יותר", () => stepWidth(editor, -1))}
+        {button("רוחב שווה", () => evenWidths(editor))}
+        {button("מחיקת הטבלה", () => chain().deleteTable().run())}
+      </div>
+      <div className={cn(row, "gap-x-4 px-2")}>
+        {LOOKS.map(([option, label]) => (
+          <label key={option} className="flex min-h-9 shrink-0 items-center gap-1.5 text-sm font-semibold whitespace-nowrap">
+            <input type="checkbox" className="size-4" checked={s.options.includes(option)} onChange={() => toggleOption(editor, option)} />
+            {label}
+          </label>
+        ))}
+      </div>
     </div>
   );
 }

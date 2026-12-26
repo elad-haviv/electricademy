@@ -18,27 +18,30 @@ const NAMES = { image: "התמונה", video: "הסרטון", file: "הקובץ"
 
 /**
  * Picks a file from the media library, the site's pictures or the computer. With `details` it goes on to the
- * description, the caption and the width, for a file that goes into a text; `edit` opens those for one already there.
+ * description, the caption and the width, for a file that goes into a text; `edit` opens those for one already there,
+ * and the file itself can be changed for another.
  */
 export function MediaPicker({ only, details, edit, files, onPick, onClose }: { /** Uploaded at once, e.g. a pasted screenshot. */ files?: File[]; only?: "image"; details?: boolean; edit?: MediaAttrs; onPick: (m: MediaAttrs) => void; onClose: () => void }) {
   const [chosen, setChosen] = useState<MediaAttrs | null>(edit ?? null);
+  /** The file is changed for another; the caption and the width stay. */
+  const [replacing, setReplacing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [warned, setWarned] = useState(false);
   const [decorative, setDecorative] = useState(Boolean(edit && edit.kind === "image" && !edit.alt));
 
   const open = (m: Picked) => {
-    const next: MediaAttrs = { src: m.src, kind: m.kind, alt: m.alt || (m.kind === "file" ? m.name : ""), caption: "", width: "full" };
+    const next: MediaAttrs = { src: m.src, kind: m.kind, alt: m.alt || (m.kind === "file" ? m.name : ""), caption: edit?.caption ?? "", width: edit?.width || "full" };
     if (!details) return onPick(next);
     setDecorative(false);
     setChosen(next);
   };
   const missing = chosen !== null && !chosen.alt.trim() && !decorative;
   // an upload, or a description that was typed, is not lost to a tap beside the dialog
-  const atRisk = uploading || (chosen !== null && !edit);
+  const atRisk = uploading || (chosen !== null && (!edit || chosen.src !== edit.src));
 
   return createPortal(
     <Modal
-      title={chosen ? `פרטי ${NAMES[chosen.kind]}` : only ? "בחירת תמונה" : "הוספת מדיה"}
+      title={chosen ? `פרטי ${NAMES[chosen.kind]}` : edit ? "החלפת הקובץ" : only ? "בחירת תמונה" : "הוספת מדיה"}
       size="lg"
       className="max-h-[92dvh]"
       onClose={() => (atRisk && !warned ? setWarned(true) : onClose())}
@@ -46,7 +49,7 @@ export function MediaPicker({ only, details, edit, files, onPick, onClose }: { /
       <div className="overflow-y-auto px-5 pb-5">
         {warned && <StatusLine className="mb-3" message={{ text: uploading ? "ההעלאה עוד לא הסתיימה. סגירה נוספת תעצור אותה." : "הקובץ עוד לא נוסף לעמוד. סגירה נוספת תבטל.", error: true }} />}
         {/* kept behind the details, so that going back finds the same place */}
-        <div hidden={chosen !== null}>{!edit && <MediaLibrary only={only} files={files} onOpen={open} onUploading={setUploading} />}</div>
+        <div hidden={chosen !== null}>{(!edit || replacing) && <MediaLibrary only={only} files={files} onOpen={open} onUploading={setUploading} />}</div>
         {chosen && (
           <form
             className="space-y-4"
@@ -89,7 +92,14 @@ export function MediaPicker({ only, details, edit, files, onPick, onClose }: { /
               <ManageButton look="solid" type="submit" disabled={missing}>
                 {edit ? "עדכון" : "הוספה לעמוד"}
               </ManageButton>
-              {!edit && <ManageButton onClick={() => setChosen(null)}>חזרה לספרייה</ManageButton>}
+              <ManageButton
+                onClick={() => {
+                  setReplacing(true);
+                  setChosen(null);
+                }}
+              >
+                {edit && !replacing ? "החלפת הקובץ" : "חזרה לספרייה"}
+              </ManageButton>
               {missing && <span className="text-sm">צריך תיאור, או סימון שהתמונה לקישוט.</span>}
             </div>
           </form>

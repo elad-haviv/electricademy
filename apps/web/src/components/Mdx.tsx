@@ -12,6 +12,7 @@ import { rehypeHeadings, type Heading } from "@/lib/headings";
 import { LessonSim } from "./LessonSim";
 import { Media } from "./Media";
 import { MiniQuiz } from "./MiniQuiz";
+import { Cell, Row, Table } from "./RichTable";
 import { FloatingSupplyPath, FloatingSupplyTable, InsulationMonitorPhoto } from "./articles/FloatingSupply";
 import { VoltageDropCalculator } from "./calculators/VoltageDropCalculator";
 import { FeederSim } from "./final-project/FeederSim";
@@ -47,6 +48,10 @@ const components = {
   LessonSim,
   // Pictures, films and files the owner added from the media library
   Media,
+  // Tables the owner styled in the visual editor
+  Table,
+  Row,
+  Cell,
   // The airfield-lighting tracks
   ...AGL_COMPONENTS,
   // Articles

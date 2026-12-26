@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { MdxPiece } from "@/components/Mdx";
 import { editorState, itemHref, itemInfo } from "@/lib/edits/info";
+import { LEGISLATION, legislationTitle } from "@electricademy/content";
 import { toDoc } from "@/lib/edits/mdx";
+import { openPiece, type Opened } from "@/lib/edits/open";
 import { BodyEditorLoader } from "./BodyEditorLoader";
 import { ConflictChooser } from "./ConflictChooser";
 
@@ -16,6 +18,7 @@ export async function BodyEditorPage({ kind, id }: { kind: "lesson" | "article";
   const info = await itemInfo(kind, id);
   const { doc, pieces } = toDoc(state.text);
   const rendered: Record<string, ReactNode> = Object.fromEntries(pieces.map((p) => [p.ref, <MdxPiece key={p.ref} source={p.source} inline={p.inline} />]));
+  const open: Record<string, Opened> = Object.fromEntries(pieces.flatMap((p) => (p.inline ? [] : [[p.ref, openPiece(p.source)] as const])).filter((e): e is [string, Opened] => e[1] !== null));
   return (
     <BodyEditorLoader
       kind={kind}
@@ -27,6 +30,8 @@ export async function BodyEditorPage({ kind, id }: { kind: "lesson" | "article";
       base={state.base}
       rendered={rendered}
       names={Object.fromEntries(pieces.map((p) => [p.ref, p.name]))}
+      open={open}
+      laws={Object.fromEntries(LEGISLATION.map((l) => [l.slug, legislationTitle(l.slug) ?? l.slug]))}
       revision={state.revision}
       isDraft={state.isDraft}
     />

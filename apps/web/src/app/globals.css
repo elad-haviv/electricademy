@@ -158,6 +158,48 @@ body[data-exam-focus] [data-edit-bar] {
 .prose-content :is(th, td):not(.lesson-widget *) {
   @apply border-b border-slate-200 px-3 py-2 text-start align-top dark:border-slate-800;
 }
+.prose-content :is(th, td) > :is(p, ul, ol):not(.lesson-widget *) {
+  @apply my-0;
+}
+.prose-content :is(th, td) > * + :is(p, ul, ol):not(.lesson-widget *) {
+  @apply mt-1.5;
+}
+/* The looks of a table that the owner chose (lib/edits/table.ts), on the page and in the visual editor alike. */
+.prose-content .table-head.table-head:not(.lesson-widget *) {
+  @apply bg-slate-100 font-bold text-slate-900 dark:bg-slate-800 dark:text-white;
+}
+.prose-content .table-total.table-total:not(.lesson-widget *) {
+  @apply border-y-2 border-y-slate-400 font-bold text-slate-900 dark:border-y-slate-500 dark:text-white;
+}
+.prose-content .table-band.table-band:not(.lesson-widget *) {
+  @apply bg-slate-50 dark:bg-slate-800/50;
+}
+.ProseMirror :is(td, th) {
+  @apply min-w-16;
+}
+.ProseMirror .selectedCell {
+  @apply outline-2 -outline-offset-2 outline-violet-600 dark:outline-violet-300;
+}
+.ProseMirror.table-resizing :is(td, th) {
+  cursor: col-resize;
+}
+/* The field of a formula (MathPanel). Its keyboard comes above the panel and the bars. */
+body {
+  --keyboard-zindex: 60;
+}
+.math-input {
+  display: block;
+  @apply min-h-16 w-full content-center rounded-xl border border-control bg-white px-3 py-2 text-2xl text-slate-900 dark:border-control-dark dark:bg-slate-950 dark:text-slate-100;
+}
+.math-input::part(menu-toggle) {
+  display: none;
+}
+.table-guide {
+  @apply pointer-events-none fixed z-50 w-0.5 bg-violet-600 dark:bg-violet-300;
+}
+.prose-content mark {
+  @apply rounded-sm bg-spark-300/70 px-0.5 text-inherit dark:bg-spark-400/30;
+}
 /* A callout has its own padding; the paragraphs' margins would add to it. */
 .prose-content [role="note"] > div > :first-child {
   margin-top: 0;

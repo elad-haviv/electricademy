@@ -4,13 +4,20 @@ export function cleanPaste(html: string): { html: string; images: number } {
   const images = page.querySelectorAll("img").length;
   wordLists(page);
   page.querySelectorAll("img,style,script,meta,link").forEach((el) => el.remove());
-  page.querySelectorAll("table").forEach(plainCells);
+  formulas(page);
   const rename = (from: string, to: string) =>
     page.querySelectorAll(from).forEach((el) => {
       const next = page.createElement(to);
       next.append(...el.childNodes);
       el.replaceWith(next);
     });
+  // the first row of a table looks like a heading by the table's own choice
+  page.querySelectorAll("th").forEach((th) => {
+    const td = page.createElement("td");
+    for (const span of ["colspan", "rowspan"]) if (th.hasAttribute(span)) td.setAttribute(span, th.getAttribute(span)!);
+    td.append(...th.childNodes);
+    th.replaceWith(td);
+  });
   rename("h1", "h2");
   rename("h5,h6", "h4");
   return { html: page.body.innerHTML, images };
@@ -35,25 +42,15 @@ function wordLists(page: Document) {
   }
 }
 
-/** The site's tables have no merged cells: a merged one becomes a cell and empty ones beside it. */
-function plainCells(table: HTMLTableElement) {
-  const rows = [...table.rows];
-  const empty = (like: HTMLTableCellElement) => table.ownerDocument.createElement(like.localName);
-  const span = (cell: HTMLTableCellElement, name: string) => Math.min(20, Math.max(1, Number(cell.getAttribute(name)) || 1));
-  rows.forEach((row) => {
-    for (let i = 0; i < row.cells.length; i++) {
-      const cell = row.cells[i]!;
-      for (let n = span(cell, "colspan"); n > 1; n--) cell.after(empty(cell));
-      cell.removeAttribute("colspan");
-    }
-  });
-  rows.forEach((row, r) => {
-    [...row.cells].forEach((cell, i) => {
-      for (let n = 1; n < span(cell, "rowspan"); n++) {
-        const below = rows[r + n];
-        if (below) below.insertBefore(empty(cell), below.cells[i] ?? null);
-      }
-      cell.removeAttribute("rowspan");
-    });
+/** A formula that was copied from a page, of this site or another one that uses KaTeX, stays a formula. */
+function formulas(page: Document) {
+  page.querySelectorAll(".katex").forEach((el) => {
+    const tex = el.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim();
+    if (!tex) return;
+    const whole = el.closest(".katex-display");
+    const next = page.createElement(whole ? "div" : "span");
+    next.setAttribute("data-tex", tex);
+    next.textContent = tex;
+    (whole ?? el).replaceWith(next);
   });
 }
