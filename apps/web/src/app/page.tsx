@@ -146,7 +146,7 @@ export default async function HomePage() {
               <p className="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                 <time dateTime={a.date}>{formatDate(a.date)}</time>
                 <span aria-hidden>·</span>
-                <span><EditText kind="article" id={a.slug} field="author">{a.author}</EditText></span>
+                <span>{a.author}</span>
                 <HiddenBadge item={a} />
               </p>
               <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300"><EditText kind="article" id={a.slug} field="title">{a.title}</EditText></h3>
@@ -156,7 +156,7 @@ export default async function HomePage() {
                 <ChevronLeft className="size-4" aria-hidden />
               </p>
             </CardLink>
-            <ItemTools kind="article" id={a.slug} title={a.title} className="absolute end-3 top-3 z-10" />
+            <ItemTools kind="article" id={a.slug} title={a.title} onImage={Boolean(a.image)} className="absolute end-3 top-3 z-10" />
             </div>
           ))}
           {articles.length === 0 && <p className="text-slate-500 dark:text-slate-400">מאמרים חדשים בדרך.</p>}
