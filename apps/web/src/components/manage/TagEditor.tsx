@@ -71,7 +71,7 @@ export function TagEditor({ kind, id, title, tags, price, tier, revision, tierRe
           </Badge>
         );
       })}
-      <button type="button" data-tag-tool aria-label={`הוספת תגית: ${title}`} title="הוספת תגית" onClick={() => show("add")} className="relative z-[2] inline-flex size-6 items-center justify-center rounded-full bg-white text-violet-700 ring-1 ring-violet-300 hover:bg-violet-50 dark:bg-slate-900 dark:text-violet-200 dark:ring-violet-700">
+      <button type="button" data-tag-tool aria-label={`הוספת תגית: ${title}`} title="הוספת תגית" onClick={() => show("add")} className="relative z-[2] inline-flex size-6 items-center justify-center rounded-full text-violet-700 hover:bg-violet-500/20 dark:text-violet-200 [.on-dark_&]:text-violet-200 [.on-image_&]:bg-slate-950/60 [.on-image_&]:text-white [.on-image_&]:hover:bg-white [.on-image_&]:hover:text-violet-700 lg:[.reading-header_&]:text-violet-200">
         <Plus className="size-3.5" aria-hidden />
       </button>
       {!open && message && createPortal(<Modal title="התגית לא נשמרה" onClose={() => setMessage(null)}><p role="alert" className="px-5 pb-5">{message.text}</p></Modal>, document.body)}
