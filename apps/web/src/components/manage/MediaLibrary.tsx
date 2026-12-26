@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { FileText, Film, Upload } from "lucide-react";
 import { cn } from "@electricademy/ui";
 import { getLibrary } from "@/lib/edits/actions";
-import type { MediaItem } from "@/lib/media";
+import type { MediaItem, SitePicture } from "@/lib/media";
 import { call, ManageButton, manageField, StatusLine } from "./ui";
 import { sizeText, uploadFile } from "./upload";
 
@@ -26,16 +27,20 @@ interface Sending {
   stop: AbortController;
 }
 
-const FILTERS = { all: "הכול", image: "תמונות", video: "סרטונים", file: "PDF", bare: "בלי תיאור" } as const;
+const KINDS = { image: "תמונות", video: "סרטונים", file: "PDF", bare: "בלי תיאור" } as const;
+const ALL = "הכול";
+/** What the owner uploaded; the other filters are the groups of the site's pictures. */
+const OWN = "הועלו על ידך";
 let nextId = 0;
 
-/** The files of the media library and the site's own pictures, with search and upload. The page and the picker share it. */
+/** One list of the files the owner uploaded and the site's own pictures, with search and upload. The page and the picker share it. */
 export function MediaLibrary({ only, files, onOpen, turn = 0, onUploading }: { files?: File[]; only?: "image"; onOpen: (m: Picked) => void; /** Change it to read the library again. */ turn?: number; onUploading?: (busy: boolean) => void }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
-  const [site, setSite] = useState<{ src: string; name: string }[]>([]);
+  const [site, setSite] = useState<SitePicture[]>([]);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"library" | "site">("library");
-  const [filter, setFilter] = useState<keyof typeof FILTERS>("all");
+  const [from, setFrom] = useState(ALL);
+  /** Among the uploads only. */
+  const [kind, setKind] = useState<keyof typeof KINDS | null>(null);
   const [query, setQuery] = useState("");
   const [sending, setSending] = useState<Sending[]>([]);
   const [over, setOver] = useState(false);
@@ -59,8 +64,8 @@ export function MediaLibrary({ only, files, onOpen, turn = 0, onUploading }: { f
   useEffect(() => onUploading?.(busy), [busy, onUploading]);
 
   async function send(files: File[]) {
-    setTab("library");
-    setFilter("all");
+    setFrom(ALL);
+    setKind(null);
     setQuery("");
     const jobs = files.map((file): Sending => ({ id: nextId++, name: file.name, part: 0, file, stop: new AbortController() }));
     setSending((s) => [...jobs, ...s]);
@@ -90,10 +95,17 @@ export function MediaLibrary({ only, files, onOpen, turn = 0, onUploading }: { f
   });
 
   const words = query.trim().toLowerCase();
-  const found = (items ?? []).filter(
-    (i) => (!only || i.kind === only) && (filter === "all" || (filter === "bare" ? !i.alt && i.kind !== "file" : i.kind === filter)) && `${i.name} ${i.alt}`.toLowerCase().includes(words),
-  );
-  const pictures = site.filter((p) => `${p.name} ${p.src}`.toLowerCase().includes(words));
+  const has = (...texts: string[]) => texts.join(" ").toLowerCase().includes(words);
+  const uploads = (items ?? []).filter((i) => (!only || i.kind === only) && (!kind || (kind === "bare" ? !i.alt && i.kind !== "file" : i.kind === kind)) && has(i.name, i.alt));
+  const pictures = site.filter((p) => (from === ALL || p.group === from) && has(p.name, p.alt, p.src));
+  const tiles: (Picked & { note: string; detail: string })[] = [
+    ...(from === ALL || from === OWN ? uploads.map((i) => ({ ...pickOf(i), note: i.alt || (i.kind === "file" ? "" : "בלי תיאור"), detail: sizeText(i.size) })) : []),
+    ...(from === OWN ? [] : pictures.map((p) => ({ src: p.src, kind: "image" as const, name: p.name, alt: p.alt, item: null, note: p.group, detail: "" }))),
+  ];
+  const choose = (next: string) => {
+    setFrom(next);
+    setKind(null);
+  };
   const chip = (on: boolean) =>
     cn(
       "min-h-11 rounded-full px-4 text-sm font-bold ring-1",
@@ -132,21 +144,20 @@ export function MediaLibrary({ only, files, onOpen, turn = 0, onUploading }: { f
             if (files.length) void send(files);
           }}
         />
-        <div role="group" aria-label="מאיפה לבחור" className="flex gap-2">
-          <button type="button" aria-pressed={tab === "library"} className={chip(tab === "library")} onClick={() => setTab("library")}>
-            הספרייה
-          </button>
-          <button type="button" aria-pressed={tab === "site"} className={chip(tab === "site")} onClick={() => setTab("site")}>
-            תמונות האתר
-          </button>
-        </div>
       </div>
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="חיפוש לפי שם או תיאור" aria-label="חיפוש לפי שם או תיאור" className={manageField} />
-      {tab === "library" && !only && (
-        <div role="group" aria-label="סינון" className="flex flex-wrap gap-2">
-          {(Object.keys(FILTERS) as (keyof typeof FILTERS)[]).map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} className={chip(filter === f)} onClick={() => setFilter(f)}>
-              {FILTERS[f]}
+      <div role="group" aria-label="סינון" className="flex flex-wrap gap-2">
+        {[ALL, OWN, ...new Set(site.map((p) => p.group))].map((g) => (
+          <button key={g} type="button" aria-pressed={from === g} className={chip(from === g)} onClick={() => choose(g)}>
+            {g}
+          </button>
+        ))}
+      </div>
+      {from === OWN && !only && items !== null && items.length > 0 && (
+        <div role="group" aria-label="סוג הקובץ" className="flex flex-wrap gap-2">
+          {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} className={chip(kind === k)} onClick={() => setKind(kind === k ? null : k)}>
+              {KINDS[k]}
             </button>
           ))}
         </div>
@@ -188,37 +199,34 @@ export function MediaLibrary({ only, files, onOpen, turn = 0, onUploading }: { f
         </ul>
       )}
 
-      {tab === "library" ? (
-        items === null ? (
-          !error && <p role="status">טוען...</p>
-        ) : items.length === 0 ? (
-          <p className="rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center dark:border-slate-600">עוד אין קבצים בספרייה. אפשר לגרור לכאן קובץ או ללחוץ על &quot;העלאת קובץ&quot;.</p>
-        ) : found.length === 0 ? (
-          <p>
-            לא נמצאו קבצים.{" "}
-            <ManageButton
-              look="quiet"
-              onClick={() => {
-                setQuery("");
-                setFilter("all");
-              }}
-            >
-              ניקוי הסינון
-            </ManageButton>
+      {items === null ? (
+        !error && <p role="status">טוען...</p>
+      ) : from === OWN && items.length === 0 ? (
+        <p className="rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center dark:border-slate-600">עוד לא העלית קבצים. אפשר לגרור לכאן קובץ או ללחוץ על &quot;העלאת קובץ&quot;.</p>
+      ) : tiles.length === 0 ? (
+        <p>
+          לא נמצאו קבצים.{" "}
+          <ManageButton
+            look="quiet"
+            onClick={() => {
+              setQuery("");
+              choose(ALL);
+            }}
+          >
+            ניקוי הסינון
+          </ManageButton>
+        </p>
+      ) : (
+        <>
+          <p role="status" className="text-sm text-slate-600 dark:text-slate-400">
+            {tiles.length === 1 ? "קובץ אחד" : `${tiles.length} קבצים`}
           </p>
-        ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {found.map((i) => (
-              <Tile key={i.id} name={i.name} note={i.alt || (i.kind === "file" ? "" : "בלי תיאור")} detail={sizeText(i.size)} kind={i.kind} src={i.src} onClick={() => onOpen(pickOf(i))} />
+            {tiles.map(({ note, detail, ...picked }) => (
+              <Tile key={picked.src} name={picked.name} note={note} detail={detail} kind={picked.kind} src={picked.src} onClick={() => onOpen(picked)} />
             ))}
           </ul>
-        )
-      ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {pictures.map((p) => (
-            <Tile key={p.src} name={p.name} note="תמונת אתר" detail="" kind="image" src={p.src} onClick={() => onOpen({ src: p.src, kind: "image", name: p.name, alt: "", item: null })} />
-          ))}
-        </ul>
+        </>
       )}
     </div>
   );
@@ -235,6 +243,8 @@ export function MediaThumb({ kind, src, className }: { kind: MediaItem["kind"]; 
       </span>
     );
   }
+  // the site's own pictures are large, and there are many of them in the list
+  if (src.startsWith("/images/") && !src.endsWith(".svg")) return <Image src={src} alt="" width={640} height={480} sizes="(min-width: 640px) 240px, 50vw" className={cn("bg-slate-100 object-contain dark:bg-slate-800", className)} />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" loading="lazy" className={cn("bg-slate-100 object-contain dark:bg-slate-800", className)} />;
 }

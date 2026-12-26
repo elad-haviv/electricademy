@@ -8,9 +8,10 @@ export const manageButton = {
   quiet: "text-violet-800 underline underline-offset-4 hover:bg-violet-50 dark:text-violet-200 dark:hover:bg-violet-950",
 };
 
+/** The management buttons are pills (Elad, 26.12.2026). */
 export function manageButtonClass(look: keyof typeof manageButton = "outline", className?: string) {
   return cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold whitespace-nowrap transition disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap transition disabled:pointer-events-none disabled:opacity-50",
     manageButton[look],
     className,
   );

@@ -49,7 +49,11 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           { key: "pro", name: "Pro", href: tracksHref({ category, tier: "pro" }), active: tier === "pro" },
         ]}
       />
-      {admin && <ManageLink href="/admin/categories">ניהול קטגוריות ודף הבית</ManageLink>}
+      {admin && (
+        <div className="ms-auto mb-4">
+          <ManageLink href="/admin/categories">ניהול קטגוריות ודף הבית</ManageLink>
+        </div>
+      )}
       </div>
       <CategoryChips
         label="סינון לפי קטגוריה"
