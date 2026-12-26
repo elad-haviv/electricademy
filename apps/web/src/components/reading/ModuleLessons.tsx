@@ -53,7 +53,7 @@ export async function ModuleLessons({ title, trackHref, lessons, current, manage
           name: l.title,
           content: record(l),
           edit: await inlineField("lesson", `${manage}/${l.slug}`, "title", l.title),
-          page: l.public ? { kind: "lesson" as const, id: `${manage}/${l.slug}` } : null,
+          lesson: l.public ? `${manage}/${l.slug}` : null,
         })),
       )}
     />

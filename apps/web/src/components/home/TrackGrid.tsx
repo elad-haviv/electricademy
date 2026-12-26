@@ -56,7 +56,7 @@ export function TrackGrid({ tracks, title, intro }: { tracks: TrackCardData[]; t
               <span className="absolute start-4 bottom-0 translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-2 shadow-md transition-colors group-hover:border-amber-400">
                 <TrackIcon slug={t.slug} />
               </span>
-              <div className="absolute end-3 top-3 flex max-w-[70%] flex-wrap justify-end gap-1.5">
+              <div className="on-image absolute end-3 top-3 flex max-w-[70%] flex-wrap justify-end gap-1.5">
                 <Tags kind="track" id={t.slug} title={t.title} tier={t.tier} ownTier={t.ownTier} />
               </div>
             </div>
@@ -87,7 +87,7 @@ export function TrackGrid({ tracks, title, intro }: { tracks: TrackCardData[]; t
               </div>
             </div>
           </CardLink>
-          <ItemTools kind="track" id={t.slug} title={t.title} className="absolute start-3 top-3 z-10" />
+          <ItemTools kind="track" id={t.slug} title={t.title} onImage className="absolute start-3 top-3 z-10" />
           </div>
         ))}
       </div>

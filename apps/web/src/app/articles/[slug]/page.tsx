@@ -1,19 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import type { ArticleDoc } from "@electricademy/content";
 import { Badge } from "@electricademy/ui";
 import { getArticle, listArticles } from "@/lib/edits/catalog";
 import { AboutWriter, Byline } from "@/components/profile/Byline";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx, mdxHeadings } from "@/components/Mdx";
 import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
-import { EditText, inlineField } from "@/components/manage/EditText";
-import { ManageRows } from "@/components/manage/ManageRows";
+import { EditText } from "@/components/manage/EditText";
 import { Tags } from "@/components/manage/Tags";
 import { PageTools } from "@/components/manage/PageTools";
 import { Contents } from "@/components/reading/Contents";
-import { AsideLinks, asideLinkClass, asideListClass, ReadingPage } from "@/components/reading/ReadingPage";
+import { AsideLinks, asideLinkClass, ReadingPage } from "@/components/reading/ReadingPage";
 import { editKey } from "@/lib/edits/keys";
 import { readEdit } from "@/lib/edits/store";
 import { MIN_HEADINGS } from "@/lib/headings";
@@ -44,27 +42,6 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
   const admin = !editor && (await seesHidden());
   const more = others.filter((a) => a.slug !== meta.slug).slice(0, 3);
   const contents = headings.length >= (admin ? 1 : MIN_HEADINGS);
-  const record = (a: ArticleDoc) => (
-    <Link href={`/articles/${a.slug}`} className={asideLinkClass}>
-      <span className="block font-semibold">{a.title}</span>
-      <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{formatDate(a.date)}</span>
-    </Link>
-  );
-  const moreRows = admin && (
-    <ManageRows
-      className={asideListClass}
-      of={{ type: "pages" }}
-      rows={await Promise.all(
-        more.map(async (a) => ({
-          key: a.slug,
-          name: a.title,
-          content: record(a),
-          edit: await inlineField("article", a.slug, "title", a.title),
-          page: a.public ? { kind: "article" as const, id: a.slug } : null,
-        })),
-      )}
-    />
-  );
   return (
     <ReadingPage
       back={
@@ -95,9 +72,14 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
               />
             )}
             {more.length > 0 && (
-              <AsideLinks title="עוד מאמרים" list={moreRows || undefined}>
+              <AsideLinks title="עוד מאמרים">
                 {more.map((a) => (
-                  <li key={a.slug}>{record(a)}</li>
+                  <li key={a.slug}>
+                    <Link href={`/articles/${a.slug}`} className={asideLinkClass}>
+                      <span className="block font-semibold">{a.title}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{formatDate(a.date)}</span>
+                    </Link>
+                  </li>
                 ))}
               </AsideLinks>
             )}

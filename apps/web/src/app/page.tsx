@@ -157,7 +157,7 @@ export default async function HomePage() {
                 <ChevronLeft className="size-4" aria-hidden />
               </p>
             </CardLink>
-            <ItemTools kind="article" id={a.slug} title={a.title} className="absolute end-3 top-3 z-10" />
+            <ItemTools kind="article" id={a.slug} title={a.title} onImage={Boolean(a.image)} className="absolute end-3 top-3 z-10" />
             </div>
           ))}
           {articles.length === 0 && <p className="text-slate-500 dark:text-slate-400">מאמרים חדשים בדרך.</p>}
