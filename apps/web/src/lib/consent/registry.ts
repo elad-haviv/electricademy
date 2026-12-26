@@ -137,6 +137,14 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "עד סגירת הדפדפן, או עד היציאה מהתצוגה",
   },
   {
+    name: "community-draft",
+    kind: "localStorage",
+    category: "necessary",
+    party: "first",
+    purpose: "הודעה שהתחלתם לכתוב בקהילה ועוד לא פרסמתם, כדי שלא תאבד. נשמרת רק במכשיר שלכם.",
+    duration: "עד הפרסום או המחיקה, ולכל היותר חודש",
+  },
+  {
     name: "manage-draft",
     kind: "localStorage",
     category: "necessary",

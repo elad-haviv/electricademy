@@ -6,11 +6,10 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { can, stubPaymentProvider } from "@electricademy/auth";
-import { getDb, lessonProgress, posts, threads, users, waitlist } from "@electricademy/db";
+import { stubPaymentProvider } from "@electricademy/auth";
+import { getDb, lessonProgress, users, waitlist } from "@electricademy/db";
 import { signIn, signOut } from "@/auth";
-import { COMMUNITY_TAGS } from "./labels";
-import { canManage, getCurrentAccess, getSessionUser, getViewMode } from "./session";
+import { getSessionUser, getViewMode } from "./session";
 import { canViewLesson } from "./visibility";
 
 const LESSON_XP = 10;
@@ -45,60 +44,6 @@ export async function toggleLessonComplete(lessonPath: string, completed: boolea
 }
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
-
-const threadSchema = z.object({
-  title: z.string().trim().min(5, "הכותרת קצרה מדי").max(200, "הכותרת ארוכה מדי"),
-  body: z.string().trim().min(10, "התוכן קצר מדי").max(10_000, "התוכן ארוך מדי"),
-  tag: z.enum(Object.keys(COMMUNITY_TAGS) as [string, ...string[]]),
-  lessonPath: z.string().optional(),
-});
-
-export async function createThread(_: FormState, formData: FormData): Promise<FormState> {
-  const user = await getSessionUser();
-  if (!user) redirect("/login?callbackUrl=/community/new");
-  if (await getViewMode()) return { error: "בתצוגת מבקר שום דבר לא נשמר" };
-  if (!can(await getCurrentAccess(), "community.post")) return { error: "אין הרשאה לפרסם" };
-
-  const parsed = threadSchema.safeParse({
-    title: formData.get("title"),
-    body: formData.get("body"),
-    tag: formData.get("tag"),
-    lessonPath: formData.get("lessonPath") || undefined,
-  });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "קלט לא תקין" };
-  const lessonPath = parsed.data.lessonPath && (await canViewLesson(parsed.data.lessonPath)) ? parsed.data.lessonPath : null;
-
-  const [thread] = await getDb()
-    .insert(threads)
-    .values({ ...parsed.data, lessonPath, authorId: user.id })
-    .returning({ id: threads.id });
-  revalidatePath("/community");
-  redirect(`/community/${thread!.id}`);
-}
-
-const postSchema = z.object({
-  threadId: z.coerce.number().int().positive(),
-  body: z.string().trim().min(2, "התגובה קצרה מדי").max(10_000, "התגובה ארוכה מדי"),
-});
-
-export async function createPost(_: FormState, formData: FormData): Promise<FormState> {
-  const user = await getSessionUser();
-  const threadId = formData.get("threadId");
-  if (!user) redirect(`/login?callbackUrl=/community/${threadId}`);
-  if (await getViewMode()) return { error: "בתצוגת מבקר שום דבר לא נשמר" };
-  if (!can(await getCurrentAccess(), "community.post")) return { error: "אין הרשאה לפרסם" };
-
-  const parsed = postSchema.safeParse({ threadId, body: formData.get("body") });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "קלט לא תקין" };
-
-  const db = getDb();
-  const [thread] = await db.select({ hiddenAt: threads.hiddenAt }).from(threads).where(eq(threads.id, parsed.data.threadId)).limit(1);
-  if (!thread || (thread.hiddenAt && !(await canManage()))) return { error: "הדיון לא נמצא" };
-
-  await db.insert(posts).values({ ...parsed.data, authorId: user.id });
-  revalidatePath(`/community/${parsed.data.threadId}`);
-  return { ok: true };
-}
 
 const waitlistSchema = z.object({
   email: z.email("כתובת אימייל לא תקינה"),

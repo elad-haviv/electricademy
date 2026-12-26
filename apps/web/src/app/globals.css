@@ -365,3 +365,78 @@ body[data-exam-focus] [data-site-chrome] {
 .calc-lines .katex {
   font-size: 1em;
 }
+
+/* A message in the community: the same look while it is written and after it was sent. */
+.message-body {
+  @apply leading-7 break-words text-slate-900 dark:text-slate-100;
+}
+.message-body > * + * {
+  @apply mt-3;
+}
+.message-body p {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+.message-body ul {
+  @apply list-disc ps-6;
+}
+.message-body ol {
+  @apply list-decimal ps-6;
+}
+.message-body li + li {
+  @apply mt-1;
+}
+.message-body a {
+  @apply font-medium text-brand-700 underline underline-offset-4 dark:text-brand-300;
+}
+.message-body blockquote {
+  @apply border-s-2 border-slate-400 ps-4 dark:border-slate-500;
+}
+.message-body .quoted,
+.quoted {
+  @apply rounded-e-lg border-s-4 border-brand-600 bg-slate-100 px-3 py-2 text-[15px] leading-6 text-slate-800 dark:border-brand-300 dark:bg-slate-800 dark:text-slate-200;
+}
+.quoted p,
+.quoted-start {
+  white-space: pre-wrap;
+}
+.quoted figcaption {
+  @apply flex items-center gap-1.5 font-bold;
+}
+.message-body .quoted figcaption a {
+  @apply font-bold text-inherit no-underline hover:underline;
+}
+.quoted summary {
+  @apply cursor-pointer list-none;
+}
+.quoted summary::-webkit-details-marker {
+  display: none;
+}
+.quoted-more {
+  @apply font-bold text-brand-700 underline underline-offset-4 dark:text-brand-300;
+}
+.quoted details[open] summary {
+  display: none;
+}
+.mention {
+  @apply rounded bg-brand-100 px-1 font-semibold text-brand-800 dark:bg-brand-950 dark:text-brand-200;
+}
+.mention-me {
+  @apply bg-amber-200 text-slate-900 dark:bg-amber-300 dark:text-slate-900;
+}
+.message-target {
+  scroll-margin-top: 5.5rem;
+}
+.message-target:target {
+  @apply bg-brand-50 outline-2 -outline-offset-2 outline-brand-600 dark:bg-brand-950/50 dark:outline-brand-300;
+}
+.message-body[data-placeholder]:has(> p:only-child > br.ProseMirror-trailingBreak:only-child)::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none float-start h-0 text-slate-600 dark:text-slate-400;
+}
+/* While a message is typed on a phone, the keyboard leaves no room for the tab bar. */
+@media (width < 48rem) {
+  body:has([data-composer] .ProseMirror-focused) [data-bottom-nav] {
+    display: none;
+  }
+}

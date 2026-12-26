@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { contentRequests, getDb, givePro, posts, revokePro, threads } from "@electricademy/db";
+import { contentRequests, getDb, givePro, revokePro } from "@electricademy/db";
 import { VIEW_COOKIE, viewMode } from "../manageMode";
 import { layoutSchema, type CategoryKind, type CategoryLayout } from "../categories";
 import { readLayout, writeLayout } from "../categoryStore";
@@ -389,16 +389,6 @@ export async function setPro(email: string, on: boolean): Promise<Result> {
     if (done === "no-account" || done === null) return { ok: false, error: "אין חשבון עם הכתובת הזאת" };
     if (done === 0) return { ok: false, error: "המנוי הזה לא ניתן ידנית, ולכן אי אפשר לבטל אותו מכאן." };
     revalidatePath("/admin/users");
-    return { ok: true };
-  });
-}
-
-/** Hides a discussion or a reply from everyone but the admins, or shows it again. */
-export async function hideFromCommunity(type: "thread" | "post", id: number, hidden: boolean): Promise<Result> {
-  return manager<object>(async () => {
-    const table = z.enum(["thread", "post"]).parse(type) === "thread" ? threads : posts;
-    await getDb().update(table).set({ hiddenAt: hidden ? new Date() : null }).where(eq(table.id, z.number().int().parse(id)));
-    revalidatePath("/community", "layout");
     return { ok: true };
   });
 }
