@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { BookOpenCheck, FlaskConical, Info, X } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, ClipboardCheck, Flag, FlaskConical, Info, X } from "lucide-react";
 import { cn } from "@electricademy/ui";
-import { LESSON_XP, SIM_MODULE_XP } from "@/lib/xp";
+import { LESSON_XP, SIM_MODULE_XP, XP_KINDS, type XpKind } from "@/lib/xp";
 
 /** Time to move the mouse from the number to the explanation. */
 const LINGER = 250;
@@ -13,7 +13,7 @@ const LINGER = 250;
  * short line that a finger never gets, so this is a panel of its own: hovering shows it for as long as the mouse is there,
  * and a click keeps it open.
  */
-export function XpInfo({ xp, lessons, modules }: { xp: number; lessons: number; modules: number }) {
+export function XpInfo({ xp, lessons, modules, given }: { xp: number; lessons: number; modules: number; given: Record<XpKind, number> }) {
   const [open, setOpen] = useState<false | "hover" | "pinned">(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -25,7 +25,7 @@ export function XpInfo({ xp, lessons, modules }: { xp: number; lessons: number; 
   useEffect(() => {
     if (!open) return;
     // on a phone most of it would be under the tab bar
-    if (open === "pinned") panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (open === "pinned" && panel.current) panel.current.scrollIntoView({ block: panel.current.offsetHeight > innerHeight - 160 ? "start" : "nearest", behavior: "smooth" });
     const listeners = new AbortController();
     const { signal } = listeners;
     document.addEventListener("pointerdown", (e) => !box.current?.contains(e.target as Node) && setOpen(false), { signal });
@@ -97,7 +97,7 @@ export function XpInfo({ xp, lessons, modules }: { xp: number; lessons: number; 
           >
             <X className="size-5" aria-hidden />
           </button>
-          <p className="mt-1 text-slate-600 dark:text-slate-300">נקודות על מה שהשלמתם באתר.</p>
+          <p className="mt-1 text-slate-600 dark:text-slate-300">נקודות על מה שהשלמתם באתר ועל עזרה לאחרים.</p>
           <ul className="mt-4 space-y-4">
             <Rule icon={BookOpenCheck} xp={LESSON_XP} title="על כל שיעור שסימנתם כהושלם" mine={lessons === 0 ? null : lessons === 1 ? "השלמתם שיעור אחד" : `השלמתם ${lessons} שיעורים`}>
               אם מבטלים את הסימון, הנקודות יורדות.
@@ -105,9 +105,18 @@ export function XpInfo({ xp, lessons, modules }: { xp: number; lessons: number; 
             <Rule icon={FlaskConical} xp={SIM_MODULE_XP} title="על כל מודול שהשלמתם בסימולטור" mine={modules === 0 ? null : modules === 1 ? "השלמתם מודול אחד" : `השלמתם ${modules} מודולים`}>
               פעם אחת לכל מודול, בסימולטורים שמדווחים לאתר על השלמה.
             </Rule>
+            <Rule icon={ClipboardCheck} xp={XP_KINDS.exam} title="על בחינה שהשלמתם" mine={given.exam === 0 ? null : given.exam === 1 ? "קיבלתם על בחינה אחת" : `קיבלתם על ${given.exam} בחינות`}>
+              בחינת רישוי עם תשובה לכל השאלות, פעם אחת לכל סוג רישיון, או מבחן גמר של קורס. גם בלי ציון עובר.
+            </Rule>
+            <Rule icon={CheckCircle2} xp={XP_KINDS.help} title="על תשובה שעזרה למישהו" mine={given.help === 0 ? null : given.help === 1 ? "עזרתם פעם אחת" : `עזרתם ${given.help} פעמים`}>
+              כשמי ששאל או מנהל האתר מסמן אותה ״התשובה שעזרה״, בקהילה או בדיון על שאלת רישוי. אם הסימון יורד, גם הנקודות.
+            </Rule>
+            <Rule icon={Flag} xp={XP_KINDS.feedback} title="על טעות שמצאתם באתר" mine={given.feedback === 0 ? null : given.feedback === 1 ? "דיווח אחד שלכם התקבל" : `${given.feedback} דיווחים שלכם התקבלו`}>
+              כשמנהל האתר מקבל את הדיווח. מדווחים מהקישור ״ספרו לנו״ שבסוף כל תוכן, או בסימון הקטע שיש בו טעות.
+            </Rule>
           </ul>
           <p className="mt-5 border-t border-slate-200 pt-4 text-sm leading-6 text-slate-600 dark:border-slate-700 dark:text-slate-300">
-            <strong className="font-bold text-slate-900 dark:text-white">בלי XP כרגע:</strong> הקורסים עם הפרקים והמבחנים שבתוכם, בחינות הרישוי, תיק הפרויקט והקהילה.
+            <strong className="font-bold text-slate-900 dark:text-white">בלי XP כרגע:</strong> הפרקים והבחנים שבתוך הקורסים, תרגול שאלות רישוי, תיק הפרויקט והודעות שלא סומנו.
           </p>
         </div>
       </div>

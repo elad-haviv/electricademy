@@ -8,7 +8,7 @@ import { markNoticeRead } from "@/lib/community/actions";
 import { because, LOG_KINDS, type LogKind } from "@/lib/community/labels";
 import type { Notice } from "@/lib/community/store";
 import { REJECT_REASONS } from "@/lib/feedback/labels";
-import { FEEDBACK_XP } from "@/lib/xp";
+import { XP_KINDS } from "@/lib/xp";
 import { refreshBell } from "./events";
 import { When } from "./When";
 
@@ -54,7 +54,7 @@ function words(n: Notice): ReactNode {
     case "feedback-accepted":
       return (
         <>
-          הדיווח שלך על <bdi className="font-bold">{n.feedback?.title}</bdi> התקבל. קיבלת <bdi>{FEEDBACK_XP} XP</bdi>. תודה!
+          הדיווח שלך על <bdi className="font-bold">{n.feedback?.title}</bdi> התקבל. קיבלת <bdi>{XP_KINDS.feedback} XP</bdi>. תודה!
         </>
       );
     case "feedback-rejected":
@@ -66,7 +66,7 @@ function words(n: Notice): ReactNode {
     case "feedback-undone":
       return (
         <>
-          ההחלטה על הדיווח שלך על <bdi className="font-bold">{n.feedback?.title}</bdi> בוטלה, ו־<bdi>{FEEDBACK_XP} XP</bdi> ירדו. אנחנו בודקים אותו שוב.
+          ההחלטה על הדיווח שלך על <bdi className="font-bold">{n.feedback?.title}</bdi> בוטלה, ו־<bdi>{XP_KINDS.feedback} XP</bdi> ירדו. אנחנו בודקים אותו שוב.
         </>
       );
     case "new-course":

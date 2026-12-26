@@ -18,6 +18,7 @@ import { repliesText } from "@/lib/community/labels";
 import { getReader, listThreads } from "@/lib/community/store";
 import { getCurrentAccess, getSessionUser, getViewMode } from "@/lib/session";
 import { getExams, getLabs, getStudies, type Study } from "@/lib/studyStore";
+import { countXp } from "@/lib/xpStore";
 
 // Reads the database / session on every request.
 export const dynamic = "force-dynamic";
@@ -37,11 +38,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     getReader(),
     getDb().select({ xp: users.xp, bio: users.bio, createdAt: users.createdAt }).from(users).where(eq(users.id, user.id)),
   ]);
-  const [{ studies, suggestions, lessonsDone, lessonsThisWeek }, { labs, modulesDone }, exams, threads] = await Promise.all([
+  const [{ studies, suggestions, lessonsDone, lessonsThisWeek }, { labs, modulesDone }, exams, threads, given] = await Promise.all([
     getStudies(user.id, access),
     getLabs(user.id),
     getExams(user.id),
     listThreads({ author: user.id, limit: 3 }),
+    countXp(user.id),
   ]);
 
   // a finished track may still have extensions to offer, and those are not what the learner is in the middle of
@@ -102,7 +104,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         pro={access.plan === "pro"}
         facts={facts}
       >
-        <XpInfo xp={row?.xp ?? 0} lessons={lessonsDone} modules={modulesDone} />
+        <XpInfo xp={row?.xp ?? 0} lessons={lessonsDone} modules={modulesDone} given={given} />
       </ProfileHero>
 
       {current && (

@@ -75,7 +75,6 @@ export async function sendFeedback(input: Report): Promise<Answer> {
 /* ───────────── For managers ───────────── */
 
 const id = z.number().int().positive().max(2_147_483_647);
-const xpKey = (feedback: number) => `feedback:${feedback}`;
 
 /** Runs with the report locked, so that two managers (or two taps) cannot both decide on it. */
 async function manager(feedbackId: number, run: (me: string, f: typeof contentFeedback.$inferSelect) => Promise<Answer>): Promise<Answer> {
@@ -112,7 +111,7 @@ export async function decideFeedback(feedbackId: number, input: z.input<typeof d
       .set({ status: d.accept ? "accepted" : "rejected", reason: d.accept ? null : d.reason, answer: d.answer, decidedBy: me, decidedAt: new Date(), fixedAt: null })
       .where(eq(contentFeedback.id, f.id));
     // managers earn nothing from their own reports
-    if (d.accept && f.userId !== me) await giveXp(xpKey(f.id), f.userId, "feedback");
+    if (d.accept && f.userId !== me) await giveXp(db(), { userId: f.userId, kind: "feedback", ref: String(f.id) });
     await notify([f.userId], d.accept ? "feedback-accepted" : "feedback-rejected", { feedbackId: f.id, actorId: me });
     return { ok: true };
   });
@@ -123,7 +122,7 @@ export async function undoFeedback(feedbackId: number): Promise<Answer> {
   return manager(feedbackId, async (me, f) => {
     if (f.status === "open") return { ok: true };
     await db().update(contentFeedback).set({ status: "open", reason: null, answer: null, decidedBy: null, decidedAt: null, fixedAt: null }).where(eq(contentFeedback.id, f.id));
-    await takeBackXp(xpKey(f.id));
+    await takeBackXp(db(), { kind: "feedback", ref: String(f.id) });
     const unread = await db().delete(notifications).where(and(eq(notifications.feedbackId, f.id), isNull(notifications.readAt))).returning({ id: notifications.id });
     if (!unread.length && f.status === "accepted") await notify([f.userId], "feedback-undone", { feedbackId: f.id, actorId: me });
     return { ok: true };

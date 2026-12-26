@@ -7,7 +7,7 @@ import { adminMetadata, managersOnly } from "@/lib/adminPage";
 import { FEEDBACK_KINDS, FEEDBACK_STATUS, hrefToWords, REJECT_REASONS } from "@/lib/feedback/labels";
 import { listFeedback, type ManagedFeedback } from "@/lib/feedback/store";
 import { getSignedInUser } from "@/lib/session";
-import { FEEDBACK_XP } from "@/lib/xp";
+import { XP_KINDS } from "@/lib/xp";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = adminMetadata("דיווחים על טעויות");
@@ -17,7 +17,7 @@ export default async function FeedbackAdminPage() {
   const [{ open, toFix, done }, me] = await Promise.all([listFeedback(), getSignedInUser()]);
   return (
     <div className="space-y-10">
-      <SectionHeading level={1} title="דיווחים על טעויות" subtitle={`מה שמשתמשים מצאו בתוכן האתר. על דיווח שמתקבל המדווח מקבל ${FEEDBACK_XP} XP והתראה. אפשר לבטל כל החלטה.`} />
+      <SectionHeading level={1} title="דיווחים על טעויות" subtitle={`מה שמשתמשים מצאו בתוכן האתר. על דיווח שמתקבל המדווח מקבל ${XP_KINDS.feedback} XP והתראה. אפשר לבטל כל החלטה.`} />
       <Group id="open" title="מחכים להחלטה" rows={open} none="אין דיווחים שמחכים להחלטה.">
         {(f) => <Decide id={f.id} own={f.reporter.id === me?.id} />}
       </Group>

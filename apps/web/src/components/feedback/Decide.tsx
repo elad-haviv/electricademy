@@ -7,7 +7,7 @@ import { ManageButton } from "@/components/manage/ui";
 import { manageField } from "@/components/manage/styles";
 import { decideFeedback, markFixed, undoFeedback } from "@/lib/feedback/actions";
 import { REJECT_REASONS, type RejectReason } from "@/lib/feedback/labels";
-import { FEEDBACK_XP } from "@/lib/xp";
+import { XP_KINDS } from "@/lib/xp";
 
 /** Accept or reject, each with words to the reporter if there is something to say. */
 export function Decide({ id, own }: { id: number; /** The manager's own report: no XP and no notification. */ own: boolean }) {
@@ -24,7 +24,7 @@ export function Decide({ id, own }: { id: number; /** The manager's own report: 
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <ManageButton look="solid" disabled={busy} onClick={() => act(() => decideFeedback(id, { accept: true, answer }))}>
-          {own ? "קבלה" : `קבלה ו־${FEEDBACK_XP} XP`}
+          {own ? "קבלה" : `קבלה ו־${XP_KINDS.feedback} XP`}
         </ManageButton>
         <ManageButton aria-expanded={open === "reject"} disabled={busy} onClick={() => show("reject")}>
           דחייה

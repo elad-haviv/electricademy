@@ -14,6 +14,8 @@ export interface ExamCommentView {
   suggestedAnswer: number | null;
   createdAt: Date;
   deleted: boolean;
+  /** Marked as the answer that helped. */
+  helped: boolean;
 }
 
 /** Comments that belong to the bank's current question n (same serial), oldest first. */
@@ -31,6 +33,7 @@ export async function getExamDiscussion(n: number): Promise<{ comments: ExamComm
       suggestedAnswer: examComments.suggestedAnswer,
       createdAt: examComments.createdAt,
       deletedAt: examComments.deletedAt,
+      helpedAt: examComments.helpedAt,
     })
     .from(examComments)
     .innerJoin(users, eq(users.id, examComments.authorId))
@@ -57,6 +60,7 @@ export async function getExamDiscussion(n: number): Promise<{ comments: ExamComm
       suggestedAnswer: r.deletedAt ? null : r.suggestedAnswer,
       createdAt: r.createdAt,
       deleted: Boolean(r.deletedAt),
+      helped: !r.deletedAt && r.helpedAt !== null,
     }));
   return { comments, tally };
 }

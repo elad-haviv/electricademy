@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Flag } from "lucide-react";
 import { cn } from "@electricademy/ui";
-import { FEEDBACK_XP } from "@/lib/xp";
+import { XP_KINDS } from "@/lib/xp";
 import { readDraft } from "./draft";
 import { ReportDialog } from "./ReportButton";
 import type { Marked } from "./ReportForm";
@@ -73,7 +73,7 @@ export function ReportMistake({ about, marking = true, className }: { about: str
           ספרו לנו
         </button>
         <span>
-          על דיווח שיתקבל תקבלו <bdi>{FEEDBACK_XP} XP</bdi>.
+          על דיווח שיתקבל תקבלו <bdi>{XP_KINDS.feedback} XP</bdi>.
         </span>
       </div>
       {/* outside the text, whose sheet would move it */}

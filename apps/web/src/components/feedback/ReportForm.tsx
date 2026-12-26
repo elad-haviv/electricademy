@@ -9,7 +9,7 @@ import { ErrorLine } from "@/components/community/parts";
 import { useAct } from "@/components/community/useAct";
 import { sendFeedback } from "@/lib/feedback/actions";
 import { FEEDBACK_KINDS, NOTE_MAX, type FeedbackKind } from "@/lib/feedback/labels";
-import { FEEDBACK_XP } from "@/lib/xp";
+import { XP_KINDS } from "@/lib/xp";
 import { dropDraft, readDraft, saveDraft } from "./draft";
 
 /** The place in the page that was marked before the form was opened. */
@@ -48,7 +48,7 @@ export function ReportForm({ about, marked, onClose }: { about: string; marked?:
           תודה, הדיווח נשלח.
         </p>
         <p>
-          נבדוק אותו ונשלח לכם התראה. אם הוא יתקבל, תקבלו <bdi>{FEEDBACK_XP} XP</bdi>.
+          נבדוק אותו ונשלח לכם התראה. אם הוא יתקבל, תקבלו <bdi>{XP_KINDS.feedback} XP</bdi>.
         </p>
         {onClose && <Button onClick={onClose}>סגירה</Button>}
       </div>
