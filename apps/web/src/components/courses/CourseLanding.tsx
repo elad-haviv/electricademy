@@ -4,6 +4,7 @@ import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { CourseProgressConsent } from "@/components/courses/CourseProgressConsent";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { EditText } from "@/components/manage/EditText";
+import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { PageBanner } from "@/components/PageBanner";
 import { Paywall } from "@/components/Paywall";
@@ -35,9 +36,10 @@ export async function CourseLanding({ course, examNote, children }: { course: Co
         title={<EditText kind="course" id={course.slug} field="title">{course.title}</EditText>}
         subtitle={<EditText kind="course" id={course.slug} field="description">{course.description}</EditText>}
         image={course.image}
+        imageOf={{ kind: "course", id: course.slug }}
         eyebrow={
-          <div className="flex gap-2">
-            <Badge tone="pro">Pro</Badge>
+          <div className="flex flex-wrap gap-2">
+            <Tags kind="course" id={course.slug} title={course.title} tier="pro" />
             <HiddenBadge item={course} />
             <ItemTools kind="course" id={course.slug} title={course.title} />
           </div>

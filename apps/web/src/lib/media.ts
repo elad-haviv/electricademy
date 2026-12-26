@@ -100,7 +100,7 @@ export async function listSitePictures(): Promise<{ src: string; name: string }[
   const root = path.join(process.cwd(), "public", "images");
   const base = fs.existsSync(root) ? root : path.join(process.cwd(), "apps", "web", "public", "images");
   const covers = new Map<string, string>();
-  for (const t of await getTracks()) covers.set(t.image, t.title);
+  for (const t of await getTracks()) if (t.image) covers.set(t.image, t.title);
   for (const a of await listArticles()) if (a.image) covers.set(a.image, a.title);
   try {
     return fs

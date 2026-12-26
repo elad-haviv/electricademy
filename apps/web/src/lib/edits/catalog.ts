@@ -3,8 +3,8 @@ import { cache } from "react";
 import * as repo from "@electricademy/content";
 import type { ArticleCategory, ArticleDoc, LessonDoc, LessonRef, Module, Track } from "@electricademy/content";
 import { COURSES, type Course } from "../courses";
-import { SITE_TEXTS, type SiteTextKey } from "../siteTexts";
-import { editKey, type ArticleMeta, type EditField, type EditKind } from "./keys";
+import { SITE_IMAGES, SITE_TEXTS, type SiteImageKey, type SiteTextKey } from "../siteTexts";
+import { editKey, PRICE_TAG, type ArticleMeta, type EditField, type EditKind } from "./keys";
 import { mergeBody } from "./mdx";
 import { applyOrder, resolveField } from "./resolve";
 import { readEdit, readEdits, type EditMap } from "./store";
@@ -21,6 +21,19 @@ function overlay(edits: EditMap, known: boolean, kind: EditKind, id: string) {
     if (field === "public" && !known) return false as T;
     return resolveField(edits.get(editKey(kind, id, field)), base).value;
   };
+}
+
+/** Free or Pro is the track's own to say, unless it is sold on its own or made of a course. */
+export const hasOwnTier = (t: Track) => !t.feature && !t.course;
+
+/** The tags of an item, in order. PRICE_TAG stands for "Pro" or "חינם". */
+export async function tagsOf(kind: "track" | "article" | "course" | "sim", id: string): Promise<string[]> {
+  return resolveField((await readEdits()).edits.get(editKey(kind, id, "tags")), kind === "article" ? [] : [PRICE_TAG]).value;
+}
+
+/** The picture at the top of one of the site's own pages; "" when the owner took it off. */
+export async function siteImage(id: SiteImageKey): Promise<string> {
+  return resolveField<string>((await readEdits()).edits.get(editKey("banner", id, "image")), SITE_IMAGES[id].src).value;
 }
 
 /** The texts of an item, only the ones it has. */
@@ -49,6 +62,7 @@ export const getTracks = cache(async (): Promise<Track[]> => {
     });
     return {
       ...withTexts(t, ["title", "description", "audience", "image"], get),
+      tier: hasOwnTier(t) ? get("tier", t.tier) : t.tier,
       public: get("public", t.public === true),
       modules: applyOrder(modules, orderOf(edits, "track", t.slug)),
     };
@@ -114,18 +128,18 @@ export const getCourses = cache(async (): Promise<Course[]> => {
   const { edits, known } = await readEdits();
   return COURSES.map((c) => {
     const get = overlay(edits, known, "course", c.slug);
-    return { ...c, title: get<string>("title", c.title), description: get<string>("description", c.description), public: get("public", c.public) } as Course;
+    return { ...c, title: get<string>("title", c.title), description: get<string>("description", c.description), image: get<string>("image", c.image), public: get("public", c.public) } as unknown as Course;
   });
 });
 
 export const getCourse = async (slug: string): Promise<Course | null> => (await getCourses()).find((c) => c.slug === slug) ?? null;
 
 /** Simulators are registered in the database by the seed, which rewrites them on every deployment: edits go on top. */
-export async function withSimEdits<T extends { slug: string; name: string; description: string; public: boolean }>(rows: readonly T[]): Promise<T[]> {
+export async function withSimEdits<T extends { slug: string; name: string; description: string; public: boolean; tier: string }>(rows: readonly T[]): Promise<T[]> {
   const { edits, known } = await readEdits();
   return rows.map((s) => {
     const get = overlay(edits, known, "sim", s.slug);
-    return { ...s, name: get("title", s.name), description: get("description", s.description), public: get("public", s.public) };
+    return { ...s, name: get("title", s.name), description: get("description", s.description), tier: get("tier", s.tier), public: get("public", s.public) };
   });
 }
 

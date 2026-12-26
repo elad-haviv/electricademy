@@ -5,7 +5,7 @@ import { manageButtonClass } from "@/components/manage/styles";
 import { adminMetadata, managersOnly } from "@/lib/adminPage";
 import { splitBlocks } from "@/lib/edits/mdx";
 import { baseItem, itemHref, itemTitle } from "@/lib/edits/info";
-import { FIELD_LABELS, KIND_LABELS, parseKey, type EditField } from "@/lib/edits/keys";
+import { FIELD_LABELS, KIND_LABELS, parseKey, PRICE_TAG, type EditField } from "@/lib/edits/keys";
 import { listHistory } from "@/lib/edits/store";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +24,9 @@ function changed(before: string, after: string): [string, string] {
 function show(field: EditField | undefined, value: unknown): string {
   if (value === null || value === undefined) return "הנוסח המקורי";
   if (field === "public") return value ? "ציבורי" : "לא ציבורי";
+  if (field === "tier") return value === "pro" ? "Pro" : "חינם";
+  if (field === "tags") return (value as string[]).map((t) => (t === PRICE_TAG ? "Pro או חינם" : t)).join(", ") || "בלי תגיות";
+  if (field === "image" && value === "") return "בלי תמונה";
   if (field === "created") return (value as { title: string }).title;
   return String(value) || "ריק";
 }

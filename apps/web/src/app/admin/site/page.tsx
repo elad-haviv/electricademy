@@ -9,7 +9,7 @@ export const generateMetadata = adminMetadata("טקסטים ופרטי האתר"
 
 const GROUPS = {
   owner: { title: "פרטי בעל האתר", intro: "מופיעים במדיניות הפרטיות, בעמוד העוגיות ובהצהרת הנגישות. פרט שלא מולא מוצג שם בסוגריים." },
-  home: { title: "טקסטים של דף הבית ועמודי הרשימות", intro: "אפשר להקליד ישר על הטקסט, כאן או בעמוד עצמו במצב עריכה." },
+  home: { title: "טקסטים של דף הבית ועמודי הרשימות", intro: "אפשר להקליד ישר על הטקסט, אחרי לחיצה על העיפרון, כאן או בעמוד עצמו." },
 };
 
 export default async function SitePage() {
@@ -31,7 +31,7 @@ export default async function SitePage() {
                 <div key={k} className="p-3">
                     <dt className="text-sm text-slate-600 dark:text-slate-400">{SITE_TEXTS[k].label}</dt>
                     <dd className="font-semibold">
-                      <EditText kind="site" id={k} field="text" always>
+                      <EditText kind="site" id={k} field="text">
                         {texts[k]}
                       </EditText>
                     </dd>

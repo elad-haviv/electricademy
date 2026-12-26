@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
+import { siteImage } from "@/lib/edits/catalog";
 import { PageBanner } from "@/components/PageBanner";
 import { getDb, posts, threads, users } from "@electricademy/db";
 import { COMMUNITY_TAGS, formatDate } from "@/lib/labels";
@@ -38,7 +39,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
       <PageBanner
         title="קהילה"
         subtitle="שואלים, עונים ולומדים יחד, מתלמידי בגרות ועד מהנדסי מערכות הספק."
-        image="/images/community.webp"
+        image={await siteImage("community")} imageOf={{ kind: "banner", id: "community" }}
       >
         <Link href="/community/new" className={buttonClass("spark", "mt-3 self-start")}>
           + דיון חדש

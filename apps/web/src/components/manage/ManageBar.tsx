@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Eye, LayoutDashboard, LogOut, MessageSquarePlus, Pencil, Wrench } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Eye, LayoutDashboard, LogOut, MessageSquarePlus, Wrench } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { signOutAction } from "@/lib/actions";
-import { setEditing, setViewMode } from "@/lib/edits/actions";
+import { setViewMode } from "@/lib/edits/actions";
 import { VIEW_MODES, type ViewMode } from "@/lib/manageMode";
 import { NoteDialog } from "./NoteDialog";
 import { TextBar, useUnsavedWarning } from "./TextBar";
@@ -16,7 +16,7 @@ const row = "flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start 
 const icon = "size-5 shrink-0 text-violet-700 dark:text-violet-300";
 
 /** The manager's menu, in the site's header. */
-export function ManageMenu({ editing, attention }: { editing: boolean; attention: number }) {
+export function ManageMenu({ attention }: { attention: number }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [noting, setNoting] = useState(false);
@@ -43,14 +43,9 @@ export function ManageMenu({ editing, attention }: { editing: boolean; attention
         <Modal title="ניהול האתר" onClose={close}>
           <ul className="space-y-1 px-3 pb-4" aria-busy={busy}>
             <li>
-              <button type="button" data-autofocus className={row} disabled={busy} onClick={() => run(() => setEditing(!editing))}>
-                <Pencil className={icon} aria-hidden />
-                {editing ? "סיום העריכה" : "עריכת האתר"}
-              </button>
-            </li>
-            <li>
               <button
                 type="button"
+                data-autofocus
                 className={row}
                 onClick={() => {
                   close();
@@ -97,10 +92,9 @@ export function ManageMenu({ editing, attention }: { editing: boolean; attention
   );
 }
 
-/** What says which mode the manager is in, and the way out of it. */
-export function ManageBar({ editing, view }: { editing: boolean; view: ViewMode | null }) {
+/** What says that the manager is in visitor view, with the way out of it; otherwise the bar that saves what was typed. */
+export function ManageBar({ view }: { view: ViewMode | null }) {
   const pathname = usePathname();
-  const router = useRouter();
   const inEditor = useSearchParams().get("edit") === "1";
   const [busy, start] = useTransition();
   // also where there is no bar for them, as in the visual editor
@@ -119,25 +113,5 @@ export function ManageBar({ editing, view }: { editing: boolean; view: ViewMode 
   }
   // the visual editor has a bar of its own
   if (inEditor) return null;
-  const idle = !editing || pathname.startsWith("/admin") ? null : (
-    <div role="region" aria-label="מצב עריכה" data-edit-bar className={bar}>
-      <span className="text-violet-800 dark:text-violet-200">מצב עריכה</span>
-      <ManageButton look="quiet" className="px-2!" disabled={busy} onClick={() => start(() => setViewMode("anonymous"))}>
-        תצוגת מבקר
-      </ManageButton>
-      <ManageButton
-        look="solid"
-        disabled={busy}
-        onClick={() =>
-          start(async () => {
-            await setEditing(false);
-            router.refresh();
-          })
-        }
-      >
-        סיום
-      </ManageButton>
-    </div>
-  );
-  return <TextBar pathname={pathname} idle={idle} />;
+  return <TextBar pathname={pathname} />;
 }

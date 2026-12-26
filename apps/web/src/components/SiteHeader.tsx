@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@electricademy/ui";
 import { signOutAction } from "@/lib/actions";
-import { canManage, getSessionUser, getViewMode, isEditing } from "@/lib/session";
+import { canManage, getSessionUser, getViewMode } from "@/lib/session";
 import { countAttention } from "@/lib/edits/info";
 import { ManageMenu } from "./manage/ManageBar";
 import { NAV_ITEMS } from "./nav";
@@ -36,7 +36,7 @@ export async function SiteHeader() {
                 האזור שלי
               </Link>
               {manages ? (
-                <ManageMenu editing={await isEditing()} attention={await countAttention()} />
+                <ManageMenu attention={await countAttention()} />
               ) : (
                 <form action={signOutAction} className="hidden sm:block">
                   <button className={buttonClass("ghost")}>יציאה</button>

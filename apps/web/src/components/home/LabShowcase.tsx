@@ -15,7 +15,6 @@ const SIMULATORS = [
     code: "SIM-01 · 24kV",
     title: "לוחות מיתוג מתח בינוני בתלת־ממד",
     subtitle: "יחידות תפקוד של לוח SM6, סדר פעולות מיתוג, נעילות מכניות וחשמליות ותרגילי נוהל.",
-    tier: "free",
     shots: [
       { src: "/images/labs/hv-edu-lineup.webp", caption: "לוח SM6 שלם בתלת־ממד: מפעילים מפסקים ומנתקים עם נעילות" },
       { src: "/images/labs/hv-edu-units.webp", caption: "קטלוג יחידות התפקוד: IM, QM, PM, DM1 ועוד" },
@@ -26,7 +25,6 @@ const SIMULATORS = [
     code: "SIM-02 · GENSET",
     title: "גנרטורים: תורת פעולה ובטיחות",
     subtitle: "גנרטור דיזל בתלת־ממד, חדר גנרטור עם מפגעים וסימולטור העברה (ATS).",
-    tier: "free",
     shots: [
       { src: "/images/labs/genset-explorer.webp", caption: "סייר גנרטור דיזל בתלת־ממד, רכיב אחר רכיב" },
       { src: "/images/labs/genset-simulator.webp", caption: "סימולטור מערכת חשמל ו־ATS: רשת, גנרטור ועומסים" },
@@ -37,7 +35,6 @@ const SIMULATORS = [
     code: "SIM-03 · TT / TN",
     title: "הגנה בפני חשמול והארקות",
     subtitle: "הארקת הגנה, איפוס, מפסק פחת, שנאי הפרדה, בידוד כפול, SELV/PELV ושוות פוטנציאל.",
-    tier: "free",
     shots: [
       { src: "/images/labs/protect-rcd.webp", caption: "מפסק מגן (פחת): סופרים את הזרם שחוזר" },
       { src: "/images/labs/protect-tn.webp", caption: "איפוס (TN): הופכים תקלה לקצר כדי שההגנה תנתק" },
@@ -48,7 +45,6 @@ const SIMULATORS = [
     code: "SIM-04 · AGL / CCR",
     title: "תאורת שדות תעופה ומעגלי זרם קבוע",
     subtitle: "ווסתי זרם קבוע (CCR), שנאי בידוד בטור, איתור קצרים ונתקים ובדיקות בידוד במעגל מסלול.",
-    tier: "pro",
     shots: [
       { src: "/images/labs/agl-find-short.webp", caption: "מצאו את הקצר: נועלים את הווסת, מפצלים את הלולאה ובודקים בידוד" },
       { src: "/images/labs/agl-series.webp", caption: "סימולטור מעגל טורי: זרם אחד, שמונה פנסים ווסת אחד" },
@@ -59,7 +55,6 @@ const SIMULATORS = [
     code: "SIM-05 · PLC",
     title: "תכנות בקרים בדיאגרמת סולם",
     subtitle: "כותבים תוכנית לבקר ומריצים אותה על מתקנים מדומים: התנעת מנוע, כוכב־משולש, מסוע ובקרת מפלס. שמונה תרגילים עם בדיקה אוטומטית.",
-    tier: "free",
     shots: [
       { src: "/images/labs/ladder-simulation.webp", caption: "סימולציה: מנוע קדימה/אחורה פועל, עם לוח כניסות ויציאות ותרשים זמנים" },
       { src: "/images/labs/ladder-editor.webp", caption: "עורך הסולם: תוכנית להתנעת כוכב־משולש" },
@@ -79,7 +74,7 @@ export interface LicensingTeaser {
   version: string | null;
 }
 
-export function LabShowcase({ licensing }: { licensing: LicensingTeaser }) {
+export function LabShowcase({ licensing, tiers }: { licensing: LicensingTeaser; /** By simulator, as registered; empty when that is not known. */ tiers: Record<string, string> }) {
   const [tab, setTab] = useState<Tab>("simulators");
 
   return (
@@ -119,7 +114,7 @@ export function LabShowcase({ licensing }: { licensing: LicensingTeaser }) {
       </div>
 
       <div>
-        {tab === "simulators" && <SimulatorsPanel />}
+        {tab === "simulators" && <SimulatorsPanel tiers={tiers} />}
         {tab === "calculators" && <CalculatorPanel />}
         {tab === "licensing" && <LicensingPanel {...licensing} />}
       </div>
@@ -127,7 +122,7 @@ export function LabShowcase({ licensing }: { licensing: LicensingTeaser }) {
   );
 }
 
-function SimulatorsPanel() {
+function SimulatorsPanel({ tiers }: { tiers: Record<string, string> }) {
   const [active, setActive] = useState<(typeof SIMULATORS)[number]["slug"]>(SIMULATORS[0].slug);
   const sim = SIMULATORS.find((s) => s.slug === active)!;
   return (
@@ -147,9 +142,11 @@ function SimulatorsPanel() {
               <span dir="ltr" className="font-mono text-xs font-bold text-sky-400">
                 {s.code}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-amber-400">
-                {s.tier === "pro" ? "Pro" : "חינם"}
-              </span>
+              {tiers[s.slug] && (
+                <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-amber-400">
+                  {tiers[s.slug] === "pro" ? "Pro" : "חינם"}
+                </span>
+              )}
             </span>
             <span className="block text-base font-black text-white">{s.title}</span>
             <span className="mt-1 block text-xs leading-relaxed text-slate-400">{s.subtitle}</span>

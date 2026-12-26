@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { and, eq } from "drizzle-orm";
 import { categoryLayouts, getDb } from "@electricademy/db";
+import type { InlineField } from "@/components/manage/inlineStore";
+import { categoryKey } from "./edits/keys";
 import { DEFAULT_LAYOUTS, layoutSchema, type CategoryKind, type CategoryLayout } from "./categories";
 
 /** The saved division, or the default one (revision 0) when nothing was saved. Throws when the database is down. */
@@ -20,6 +22,14 @@ export const getLayout = cache(async (kind: CategoryKind): Promise<CategoryLayou
     return DEFAULT_LAYOUTS[kind];
   }
 });
+
+/** The names of the categories as texts a manager can type over in place, by category id. */
+export async function categoryFields(kind: CategoryKind): Promise<Record<string, InlineField>> {
+  const { layout, revision } = await readLayout(kind).catch(() => ({ layout: null, revision: 0 }));
+  return Object.fromEntries(
+    (layout?.categories ?? []).map((c) => [c.id, { id: categoryKey(kind, c.id), label: `שם הקטגוריה: ${c.name}`, start: c.name, live: c.name, hasDraft: false, state: "none", base: null, revision }]),
+  );
+}
 
 /** Stores the division unless someone saved after `revision` was read. Returns the new revision, or null when refused. */
 export async function writeLayout(kind: CategoryKind, layout: CategoryLayout, revision: number): Promise<number | null> {

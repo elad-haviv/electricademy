@@ -5,13 +5,15 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { contentRequests, getDb, givePro, posts, revokePro, threads } from "@electricademy/db";
-import { EDIT_COOKIE, VIEW_COOKIE, viewMode } from "../manageMode";
+import { VIEW_COOKIE, viewMode } from "../manageMode";
+import { layoutSchema, type CategoryKind, type CategoryLayout } from "../categories";
+import { readLayout, writeLayout } from "../categoryStore";
 import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem } from "../media";
 import { canManage, getSignedInUser } from "../session";
 import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
-import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
+import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
 import { resolveField } from "./resolve";
-import { DocError, fromDoc, mergeBody, type DocNode } from "./mdx";
+import { changeSection, DocError, fromDoc, mergeBody, type DocNode, type SectionChange } from "./mdx";
 import { listHistory, readEdit, readEdits, readRevision, writeEdit, type EditChange } from "./store";
 
 /**
@@ -22,8 +24,8 @@ import { listHistory, readEdit, readEdits, readRevision, writeEdit, type EditCha
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string; reason?: "signed-out" | "stale" };
 
 const SIGNED_OUT = { ok: false, reason: "signed-out", error: "צריך להתחבר שוב. הטקסט לא יאבד." } as const;
-const STALE = { ok: false, reason: "stale", error: "הטקסט השתנה בינתיים במקום אחר. צריך לרענן ולנסות שוב." } as const;
-const FAILED = { ok: false, error: "השמירה נכשלה. הטקסט נשאר כאן." } as const;
+const STALE = { ok: false, reason: "stale", error: "התוכן השתנה בינתיים במקום אחר. צריך לרענן ולנסות שוב." } as const;
+const FAILED = { ok: false, error: "השמירה נכשלה. אפשר לנסות שוב." } as const;
 
 async function manager<T extends object = object>(run: (userId: string) => Promise<Result<T>>): Promise<Result<T>> {
   const user = await getSignedInUser();
@@ -166,6 +168,47 @@ export async function saveBody(input: { kind: "lesson" | "article"; id: string; 
   });
 }
 
+/* The sections of a text, from the contents list beside it. `name` is the heading as the owner sees it. */
+
+export async function removeSection(input: { kind: "lesson" | "article"; id: string; index: number; name: string; revision: number }): Promise<Result<{ revision: number }>> {
+  return manager((userId) => section(input, { type: "remove" }, userId, input.revision));
+}
+
+export async function moveSection(input: { kind: "lesson" | "article"; id: string; index: number; name: string; to: number; revision: number }): Promise<Result<{ revision: number }>> {
+  return manager((userId) => section(input, { type: "move", to: z.number().int().min(0).parse(input.to) }, userId, input.revision));
+}
+
+/**
+ * Renames a heading of a text or a category (isNamed). Several of one text can be saved one after the other, so what
+ * counts is the name the owner saw and not the revision.
+ */
+export async function saveNamed(input: { key: string; name: string; text: string }): Promise<Result<{ revision: number }>> {
+  return manager(async (userId) => {
+    const key = parseHeadingKey(z.string().max(300).parse(input.key));
+    const category = parseCategoryKey(input.key);
+    if (category) {
+      const { layout, revision: at } = await readLayout(category.kind);
+      if (layout.categories.find((c) => c.id === category.id)?.name !== z.string().parse(input.name).trim()) return STALE;
+      return divide(category.kind, { ...layout, categories: layout.categories.map((c) => (c.id === category.id ? { ...c, name: input.text } : c)) }, at);
+    }
+    if (!key) return { ok: false, error: "הכותרת לא נמצאה" };
+    return section({ ...key, name: input.name }, { type: "rename", text: z.string().max(200, "הכותרת ארוכה מדי").parse(input.text) }, userId);
+  });
+}
+
+async function section(input: { kind: "lesson" | "article"; id: string; index: number; name: string }, change: SectionChange, userId: string, seen?: number): Promise<Result<{ revision: number }>> {
+  const { kind, id } = bodyKey.parse(input);
+  const state = await editorState(kind, id);
+  if (!state) return { ok: false, error: "העמוד לא נמצא" };
+  if (change.type !== "rename" && state.revision !== revision.parse(seen)) return STALE;
+  // the draft would later bring back what is changed here
+  if (state.isDraft) return { ok: false, error: "לתוכן הזה יש טיוטה שעוד לא באתר. קודם מעלים אותה לאתר או מוחקים אותה, בעורך התוכן." };
+  if (state.conflicts.length) return { ok: false, error: "קודם צריך לבחור נוסח בקטעים שהשתנו, בעורך התוכן." };
+  const text = changeSection(state.published, z.number().int().min(0).parse(input.index), z.string().max(1000).parse(input.name), change);
+  if (text === null) return STALE;
+  return write(editKey(kind, id, "body"), { action: "publish", value: text, base: state.base }, state.revision, userId);
+}
+
 /** The owner chose, for each place that both changed, which version stays. */
 export async function resolveConflicts(input: { kind: "lesson" | "article"; id: string; revision: number; keep: ("mine" | "theirs")[] }): Promise<Result<{ revision: number }>> {
   return manager(async (userId) => {
@@ -177,6 +220,32 @@ export async function resolveConflicts(input: { kind: "lesson" | "article"; id: 
     const { text } = mergeBody(state.edit.value, String(state.edit.base ?? ""), state.base, keep);
     return write(editKey(kind, id, "body"), { action: "publish", value: text, base: state.base }, state.revision, userId);
   });
+}
+
+/* ───────────── Categories ───────────── */
+
+async function divide(kind: CategoryKind, next: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
+  const saved = await writeLayout(kind, layoutSchema.parse(next), at);
+  if (saved === null) return STALE;
+  refreshSite();
+  return { ok: true, revision: saved };
+}
+
+const categoryKind = z.enum(["tracks", "articles"]);
+
+/** Deletes a category. What was in it stays on the site, under "נושאים נוספים". `before` puts it back. */
+export async function removeCategory(kind: CategoryKind, id: string, name: string): Promise<Result<{ revision: number; before: CategoryLayout }>> {
+  return manager(async () => {
+    const { layout, revision: at } = await readLayout(categoryKind.parse(kind));
+    const gone = layout.categories.find((c) => c.id === id);
+    if (gone?.name !== name) return STALE;
+    const done = await divide(kind, { ...layout, categories: layout.categories.filter((c) => c !== gone), none: [...layout.none, ...gone.items] }, at);
+    return done.ok ? { ...done, before: layout } : done;
+  });
+}
+
+export async function restoreCategories(kind: CategoryKind, before: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
+  return manager(async () => divide(categoryKind.parse(kind), before, revision.parse(at)));
 }
 
 /* ───────────── History ───────────── */
@@ -253,8 +322,6 @@ export async function createArticle(input: { title: string; summary: string; slu
     const value = articleMetaSchema.parse({ ...meta, date, author: "צוות Electricademy" });
     const saved = await write(key, { action: "publish", value, base: null }, (await readEdits()).edits.get(key)?.revision ?? 0, userId);
     if (!saved.ok) return saved;
-    // the article's page then carries the buttons that publish it
-    (await cookies()).set(EDIT_COOKIE, "1", cookie);
     return { ok: true, href: `/articles/${slug}?edit=1` };
   });
 }
@@ -276,15 +343,6 @@ async function takeDown(slug: string, userId: string): Promise<Result<{ revision
 /* ───────────── What the owner is shown ───────────── */
 
 const cookie = { path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" } as const;
-
-export async function setEditing(on: boolean): Promise<void> {
-  if (!(await canManage())) return;
-  const jar = await cookies();
-  jar.delete(VIEW_COOKIE);
-  if (on) jar.set(EDIT_COOKIE, "1", cookie);
-  else jar.delete(EDIT_COOKIE);
-  refreshSite();
-}
 
 export async function setViewMode(mode: string | null): Promise<void> {
   if (!(await canManage())) return;

@@ -1,15 +1,17 @@
 import Image from "next/image";
-import Link from "next/link";
 import type { Metadata } from "next";
-import { Badge, buttonClass, Card } from "@electricademy/ui";
+import { Card } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
 import { countReadyLessons, FINISH_MODULE } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { CategoryChips } from "@/components/categories/CategoryChips";
 import { groupByCategory } from "@/lib/categories";
-import { getLayout } from "@/lib/categoryStore";
-import { getCourses, getTracks } from "@/lib/edits/catalog";
+import { categoryFields, getLayout } from "@/lib/categoryStore";
+import { PencilText } from "@/components/manage/PencilText";
+import { getCourses, getTracks, hasOwnTier, siteImage } from "@/lib/edits/catalog";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
+import { ManageLink } from "@/components/manage/ManageLink";
+import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { lessonCountText } from "@/lib/lessonCount";
@@ -34,14 +36,11 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const all = groupByCategory("tracks", layout, tracks).filter((g) => g.items.length > 0);
   const category = all.find((g) => g.id === search.category)?.id;
   const groups = category ? all.filter((g) => g.id === category) : all;
+  const fields = admin ? await categoryFields("tracks") : null;
   return (
     <>
-      <PageBanner title={<SiteText k="tracks.title" />} subtitle={<SiteText k="tracks.intro" />} image="/images/tracks/academic.webp" />
-      {admin && (
-        <Link href="/admin/categories" className={buttonClass("secondary", "mb-4")}>
-          עריכת קטגוריות ודף הבית
-        </Link>
-      )}
+      <PageBanner title={<SiteText k="tracks.title" />} subtitle={<SiteText k="tracks.intro" />} image={await siteImage("tracks")} imageOf={{ kind: "banner", id: "tracks" }} />
+      <div className="flex flex-wrap-reverse items-start justify-between gap-x-4">
       <CategoryChips
         label="סינון לפי מחיר"
         options={[
@@ -50,8 +49,11 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           { key: "pro", name: "Pro", href: tracksHref({ category, tier: "pro" }), active: tier === "pro" },
         ]}
       />
+      {admin && <ManageLink href="/admin/categories">ניהול קטגוריות ודף הבית</ManageLink>}
+      </div>
       <CategoryChips
         label="סינון לפי קטגוריה"
+        manage={fields && { kind: "tracks", fields, totals: Object.fromEntries(groupByCategory("tracks", layout, visible).map((g) => [g.id, g.items.length])) }}
         options={[
           { key: "all", name: "כל הקטגוריות", count: tracks.length, href: tracksHref({ tier }), active: !category },
           ...all.map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: tracksHref({ category: g.id, tier }), active: g.id === category })),
@@ -61,7 +63,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`category-${g.id}`}>
             <h2 id={`category-${g.id}`} className="mb-4 text-2xl font-black">
-              {g.name}
+              {fields?.[g.id] ? <PencilText field={fields[g.id]!}>{g.name}</PencilText> : g.name}
             </h2>
             <ul className="grid gap-4 lg:grid-cols-2">
               {g.items.map((t) => (
@@ -69,12 +71,12 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
                   <CardLink href={`/tracks/${t.slug}`} label={t.title}>
                     <Card className="flex h-full items-start gap-4 transition hover:ring-brand-400">
                       <span className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl bg-[#0d1a4a] sm:w-32">
-                        <Image src={t.image} alt="" fill sizes="128px" className="object-cover" />
+                        {t.image && <Image src={t.image} alt="" fill sizes="128px" className="object-cover" />}
                       </span>
-                      <div className="flex-1 has-[[data-inline-text]]:pe-12">
+                      <div className="flex-1 has-[[data-pencil]]:pe-8">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-lg font-bold"><EditText kind="track" id={t.slug} field="title">{t.title}</EditText></h3>
-                          {t.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}
+                          <Tags kind="track" id={t.slug} title={t.title} tier={t.tier} ownTier={hasOwnTier(t)} />
                           <HiddenBadge item={t} />
                         </div>
                         <p className="text-sm text-slate-600 dark:text-slate-400"><EditText kind="track" id={t.slug} field="description">{t.description}</EditText></p>

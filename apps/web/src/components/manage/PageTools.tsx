@@ -1,24 +1,27 @@
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { Pencil } from "lucide-react";
+import { cn } from "@electricademy/ui";
 import { itemHref } from "@/lib/edits/info";
 import { editKey } from "@/lib/edits/keys";
 import { readEdit } from "@/lib/edits/store";
-import { isEditing } from "@/lib/session";
+import { seesHidden } from "@/lib/visibility";
 import { ItemButton } from "./ItemButton";
-import { manageButtonClass } from "./styles";
+import { cornerToolClass } from "./styles";
 
-/** The edit buttons of a lesson's or an article's own page, under its title. */
-export async function PageTools({ kind, id, title, editor }: { kind: "lesson" | "article"; id: string; title: string; editor: boolean }) {
-  if (editor || !(await isEditing())) return null;
+/** What a manager does with a lesson's or an article's text: a pencil that opens the visual editor, and the settings. */
+export async function PageTools({ kind, id, title, editor, readable = true, corner = false }: { kind: "lesson" | "article"; id: string; title: string; editor: boolean; /** There is a text, and this account may open it. */ readable?: boolean; /** It stands in the sheet of a ReadingPage. */ corner?: boolean }) {
+  if (editor || !(await seesHidden())) return null;
   const draft = (await readEdit(editKey(kind, id, "body")))?.draft != null;
+  const label = draft ? "המשך עריכת הטיוטה" : "עריכת התוכן";
   return (
-    <div className="mt-3 mb-6 flex flex-wrap gap-2">
-      <Link href={`${itemHref(kind, id)}?edit=1`} className={manageButtonClass("solid")}>
-        <FileText className="size-4" aria-hidden />
-        {draft ? "המשך עריכת הטיוטה" : "עריכת התוכן"}
-      </Link>
-      <ItemButton kind={kind} id={id} title={title} label="פרסום והגדרות" />
-      {draft && <p className="w-full text-sm font-semibold text-violet-800 dark:text-violet-200">יש טיוטה שעוד לא באתר. כאן רואים את הנוסח שבאתר.</p>}
+    <div className={cn("mb-4 flex justify-end gap-1.5", corner && "lg:absolute lg:end-1 lg:top-1 lg:mb-0")}>
+      <ItemButton kind={kind} id={id} title={title} />
+      {readable && (
+        <Link href={`${itemHref(kind, id)}?edit=1`} aria-label={`${label}: ${title}`} title={label} className={cn(cornerToolClass, draft && "w-auto gap-1.5 px-2 text-sm font-bold")}>
+          {draft && "טיוטה"}
+          <Pencil className="size-4" aria-hidden />
+        </Link>
+      )}
     </div>
   );
 }

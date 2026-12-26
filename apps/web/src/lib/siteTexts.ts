@@ -50,4 +50,17 @@ export const SITE_TEXTS = {
   "owner.accessibility-email": { group: "owner", label: "מייל לפניות נגישות", text: ACCESSIBILITY_CONTACT.email },
 } as const satisfies Record<string, { group: "home" | "owner"; label: string; text: string }>;
 
+/** The pictures of the dark block at the top of the site's own pages. The key is stored with a change, so don't rename one. */
+export const SITE_IMAGES = {
+  home: { label: "דף הבית", src: "/images/hero-substation.webp", href: "/" },
+  tracks: { label: "עמוד המסלולים", src: "/images/tracks/academic.webp", href: "/tracks" },
+  simulators: { label: "עמוד הסימולטורים", src: "/images/simulators.webp", href: "/simulators" },
+  community: { label: "עמוד הקהילה", src: "/images/community.webp", href: "/community" },
+  law: { label: "חוק החשמל ותקנותיו", src: "/images/license-exam.webp", href: "/law" },
+  interpretations: { label: "פירושים לחוק החשמל", src: "/images/license-exam.webp", href: "/law/interpretations" },
+  "license-exam": { label: "בחינות הרישוי", src: "/images/license-exam.webp", href: "/license-exam" },
+} as const satisfies Record<string, { label: string; src: string; href: string }>;
+
+export type SiteImageKey = keyof typeof SITE_IMAGES;
+
 export type SiteTextKey = keyof typeof SITE_TEXTS;

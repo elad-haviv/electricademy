@@ -446,6 +446,55 @@ function forTable(n: DocNode): DocNode {
   };
 }
 
+/* ───────────── Sections ───────────── */
+
+export type SectionChange = { type: "rename"; text: string } | { type: "remove" } | { type: "move"; to: number };
+
+const plainText = (node: { value?: string; children?: unknown[] }): string => node.value ?? (node.children ?? []).map((c) => plainText(c as never)).join("");
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** The sections of a text: a main heading (h2) and what follows it up to the next one. In the order of lib/headings.ts. */
+function sectionsOf(source: string) {
+  const { children } = parse(source);
+  const heads = children.flatMap((node) => (node.type === "heading" && node.depth === 2 && oneLine(plainText(node)) ? [node] : []));
+  return heads.map((node, i) => ({
+    text: oneLine(plainText(node)),
+    plain: node.children.every((c) => c.type === "text"),
+    start: node.position!.start.offset!,
+    headEnd: node.position!.end.offset!,
+    end: heads[i + 1]?.position?.start.offset ?? source.length,
+  }));
+}
+
+/**
+ * Renames, removes or moves one section, and leaves the source of everything else as it is. `name` is the heading the
+ * owner saw at that place; null when another one stands there now.
+ */
+export function changeSection(source: string, index: number, name: string, change: SectionChange): string | null {
+  const sections = sectionsOf(source);
+  const section = sections[index];
+  if (!section || section.text !== oneLine(name)) return null;
+  const join = (parts: string[]) => `${parts.map((p) => p.trim()).filter(Boolean).join("\n\n")}\n`;
+  if (change.type === "rename") {
+    const text = oneLine(change.text);
+    if (!text) throw new DocError("אי אפשר להשאיר כותרת ריקה");
+    if (!section.plain) throw new DocError("בכותרת הזאת יש עיצוב או נוסחה. עורכים אותה בעורך התוכן.");
+    const head = stringify([{ type: "heading", depth: 2, children: [{ type: "text", value: text }] }]);
+    const made = source.slice(0, section.start) + head + source.slice(section.headEnd);
+    const after = sectionsOf(made);
+    if (after.length !== sections.length || after[index]!.text !== text || !after[index]!.plain) throw new DocError("אי אפשר לשמור את הכותרת הזאת כמו שהיא. עורכים אותה בעורך התוכן.");
+    return made;
+  }
+  const intro = source.slice(0, sections[0]!.start);
+  const parts = sections.map((s) => source.slice(s.start, s.end));
+  const [moved] = parts.splice(index, 1);
+  if (change.type === "move") {
+    if (change.to < 0 || change.to > parts.length) return null;
+    parts.splice(change.to, 0, moved!);
+  }
+  return join([intro, ...parts]);
+}
+
 /* ───────────── When the repository moved on ───────────── */
 
 export interface BodyConflict {

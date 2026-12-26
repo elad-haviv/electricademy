@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronUp } from "lucide-react";
 import { cn } from "@electricademy/ui";
-import { dropEdit, getItemInfo, keepMine, saveField, undoLast, type Result } from "@/lib/edits/actions";
-import { parseKey } from "@/lib/edits/keys";
-import { dropTexts, focusText, inlineStore, restoreTexts, savedRevision, textChangedElsewhere, textSaved, type PendingText } from "./inlineStore";
-import { call, ManageButton, StatusLine, useAction } from "./ui";
+import { dropEdit, getItemInfo, keepMine, saveField, saveNamed, undoLast, type Result } from "@/lib/edits/actions";
+import { isNamed, parseKey } from "@/lib/edits/keys";
+import { clearNotice, dropTexts, focusText, inlineStore, notify, restoreTexts, savedRevision, textChangedElsewhere, textSaved, type Notice, type PendingText } from "./inlineStore";
+import { call, ManageButton, StatusLine, useAction, type Message } from "./ui";
 import { useKeyboard } from "./useKeyboard";
 
 const count = (n: number) => (n === 1 ? "טקסט אחד" : `${n} טקסטים`);
@@ -29,22 +29,36 @@ interface Done {
   key: string;
   revision: number;
   draft: string | null;
+  /** For a text that is put back by renaming it again (isNamed). */
+  from: string;
+  text: string;
 }
 
 /**
- * Saves the short texts that were typed over in place, all together. `idle` is what the bottom of the page shows when
- * there is nothing to save.
+ * Saves the short texts that were typed over in place, all together. There only while there is something to say.
  */
-export function TextBar({ idle, pathname }: { idle: ReactNode; pathname: string }) {
+export function TextBar({ pathname }: { pathname: string }) {
   const router = useRouter();
-  const { pending, focused } = useSyncExternalStore(inlineStore.subscribe, inlineStore.get, inlineStore.getOnServer);
-  const { busy: acting, message, setMessage, act } = useAction();
+  const { pending, focused, notice } = useSyncExternalStore(inlineStore.subscribe, inlineStore.get, inlineStore.getOnServer);
+  const { busy: acting, message: said, setMessage, act } = useAction();
+  async function undoNotice(run: NonNullable<Notice["undo"]>) {
+    if (!(await act(run, "בוטל."))) return;
+    notify(null);
+    router.refresh();
+  }
+
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const keyboard = useKeyboard();
   const busy = acting || saving;
+  // what was done from the page, and what the bar itself did: the one must not hide the other, or its undo
+  const messages: Message[] = [];
+  if (notice?.path === pathname) {
+    messages.push({ text: notice.text, error: notice.error, action: notice.undo && <BarLink onClick={() => !busy && undoNotice(notice.undo!)}>ביטול</BarLink> });
+  }
   const texts = [...pending.values()];
   const dirty = texts.length > 0;
+  if (said && (!dirty || said.error)) messages.push(said);
 
   // on another page the last message says nothing any more; a save that is still running goes on
   const [page, setPage] = useState(pathname);
@@ -54,10 +68,18 @@ export function TextBar({ idle, pathname }: { idle: ReactNode; pathname: string 
     setMessage(null);
   }
 
+  // something new was done: an older message goes, unless it still offers something
+  const [told, setTold] = useState(notice);
+  if (told !== notice) {
+    setTold(notice);
+    if (notice && said && !said.action) setMessage(null);
+  }
+
   /** Saves one after the other. What fails stays typed, with the reason. */
   async function save(mode: "publish" | "draft") {
     setSaving(true);
     setMessage(null);
+    clearNotice();
     await saveAll(mode);
     setSaving(false);
   }
@@ -67,10 +89,10 @@ export function TextBar({ idle, pathname }: { idle: ReactNode; pathname: string 
       // as it is by now: typing goes on while the ones before it are saved
       const t = inlineStore.get().pending.get(key);
       if (!t) continue;
-      const r = await call(() => saveField({ key: t.key, value: t.text, revision: t.revision, mode }));
+      const r = await call(() => (isNamed(t.key) ? saveNamed({ key: t.key, name: t.from, text: t.text }) : saveField({ key: t.key, value: t.text, revision: t.revision, mode })));
       if (r.ok) {
         textSaved(key, r.revision, t.text);
-        done.push({ key, revision: r.revision, draft: mode === "publish" ? t.draft : null });
+        done.push({ key, revision: r.revision, draft: mode === "publish" ? t.draft : null, from: t.from, text: t.text });
         continue;
       }
       if (r.reason === "stale" && (await showTheirs(t))) {
@@ -98,7 +120,7 @@ export function TextBar({ idle, pathname }: { idle: ReactNode; pathname: string 
 
   async function undo(done: Done[]) {
     for (const d of done) {
-      const r = await act(() => undoLast(d.key, d.revision), "הנוסח הקודם חזר.");
+      const r = await act(() => (isNamed(d.key) ? saveNamed({ key: d.key, name: d.text, text: d.from }) : undoLast(d.key, d.revision)), "הנוסח הקודם חזר.");
       if (!r) return;
       textSaved(d.key, r.revision);
       if (d.draft === null) continue;
@@ -112,6 +134,7 @@ export function TextBar({ idle, pathname }: { idle: ReactNode; pathname: string 
   /** An action on the text the cursor is in. */
   async function onText(run: () => Promise<Result<{ revision: number }>>, text: string) {
     const id = focused!.id;
+    clearNotice();
     const r = await act(run, text);
     if (!r) return;
     textSaved(id, r.revision);
@@ -124,6 +147,7 @@ export function TextBar({ idle, pathname }: { idle: ReactNode; pathname: string 
   function cancel() {
     const dropped = new Map(pending);
     dropTexts(dropped.keys());
+    clearNotice();
     setOpen(false);
     setMessage({
       text: "השינויים בוטלו.",
@@ -157,15 +181,18 @@ export function TextBar({ idle, pathname }: { idle: ReactNode; pathname: string 
 
   const f = focused;
   const choices = !dirty && f && f.revision >= savedRevision(f.id) && (f.hasDraft || f.state === "conflict" || f.state === "active");
-  if (!dirty && !choices && !message) return idle;
+  if (!dirty && !choices && messages.length === 0) return null;
 
   let content: ReactNode;
   if (dirty) {
     const more = (
       <>
-        <ManageButton disabled={busy} onClick={() => save("draft")}>
-          שמירה כטיוטה
-        </ManageButton>
+        {/* a heading or a category has no draft of its own */}
+        {!texts.some((t) => isNamed(t.key)) && (
+          <ManageButton disabled={busy} onClick={() => save("draft")}>
+            שמירה כטיוטה
+          </ManageButton>
+        )}
         <ManageButton look="quiet" className="px-2!" disabled={busy} onClick={cancel}>
           {texts.length === 1 ? "ביטול השינוי" : "ביטול כל השינויים"}
         </ManageButton>
@@ -259,14 +286,23 @@ export function TextBar({ idle, pathname }: { idle: ReactNode; pathname: string 
       className="fixed inset-x-0 z-[35] border-t border-violet-300 bg-white px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-slate-900 shadow-lg dark:border-violet-700 dark:bg-slate-900 dark:text-slate-100"
     >
       <div className="mx-auto max-w-3xl">
-        {message && (!dirty || message.error) && (
+        {messages.length > 0 && (
           <div className="flex items-center justify-between gap-2">
-            <StatusLine message={message} />
-            {!dirty && (
-              <ManageButton look="quiet" className="px-2!" onClick={() => setMessage(null)}>
-                סגירה
-              </ManageButton>
-            )}
+            <div className="min-w-0">
+              {messages.map((m, i) => (
+                <StatusLine key={i} message={m} />
+              ))}
+            </div>
+            <ManageButton
+              look="quiet"
+              className="px-2!"
+              onClick={() => {
+                setMessage(null);
+                notify(null);
+              }}
+            >
+              סגירה
+            </ManageButton>
           </div>
         )}
         {content}

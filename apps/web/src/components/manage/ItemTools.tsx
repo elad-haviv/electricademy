@@ -1,12 +1,12 @@
 import type { EditKind } from "@/lib/edits/keys";
-import { isEditing } from "@/lib/session";
+import { seesHidden } from "@/lib/visibility";
 import { ItemButton } from "./ItemButton";
 
 /**
- * The settings button of one item (publicity, picture, order), in edit mode only. Its texts are edited in place: EditText. Put it beside a card's link and never
+ * The settings button of one item (publicity, picture, order), for the site's managers only. Its texts are edited in place: EditText. Put it beside a card's link and never
  * inside it. `title` names the item for screen readers.
  */
 export async function ItemTools({ kind, id, title, label, className }: { kind: EditKind; id: string; title: string; label?: string; className?: string }) {
-  if (!(await isEditing())) return null;
+  if (!(await seesHidden())) return null;
   return <ItemButton kind={kind} id={id} title={title} label={label} className={className} />;
 }

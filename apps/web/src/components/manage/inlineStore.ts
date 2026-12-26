@@ -1,3 +1,4 @@
+import type { Result } from "@/lib/edits/actions";
 import type { EditState } from "@/lib/edits/resolve";
 
 /** A short text as it stands on the page, for the bar that saves it. */
@@ -31,22 +32,31 @@ export interface PendingText {
   theirs?: string;
 }
 
+/** What was just done from the page itself, for the bar to say and to undo. */
+export interface Notice {
+  path: string;
+  text: string;
+  error?: boolean;
+  undo?: () => Promise<Result<{ revision: number }>>;
+}
+
 interface State {
   pending: ReadonlyMap<string, PendingText>;
   /** The text the cursor is in. */
   focused: InlineField | null;
+  notice: Notice | null;
 }
 
 /**
  * The unsaved short texts. They live outside React, so they stay while the owner goes from page to page, and every
  * place that shows the same text shows what was typed. Closing the tab loses them; the bar warns first.
  */
-let state: State = { pending: new Map(), focused: null };
+let state: State = { pending: new Map(), focused: null, notice: null };
 /** What was saved from here. Until the page catches up with the revision, a text keeps showing what was typed. */
 const saved = new Map<string, { revision: number; text?: string }>();
 const listeners = new Set<() => void>();
 
-const EMPTY: State = { pending: new Map(), focused: null };
+const EMPTY: State = { pending: new Map(), focused: null, notice: null };
 function update(next: Partial<State>) {
   state = { ...state, ...next };
   listeners.forEach((l) => l());
@@ -62,6 +72,11 @@ export const inlineStore = {
 };
 
 export const savedRevision = (key: string) => saved.get(key)?.revision ?? 0;
+export const notify = (notice: Omit<Notice, "path"> | null) => update({ notice: notice && { ...notice, path: window.location.pathname } });
+/** Before something new is said. What can still be undone stays until it is closed. */
+export const clearNotice = () => {
+  if (state.notice && !state.notice.undo) notify(null);
+};
 export const focusText = (focused: InlineField | null) => update({ focused });
 
 export function typeText(field: InlineField, text: string) {

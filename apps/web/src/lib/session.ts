@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { ANONYMOUS_ACCESS, getAccess, type Access } from "@electricademy/auth";
 import { getDb, users } from "@electricademy/db";
 import { auth } from "@/auth";
-import { EDIT_COOKIE, VIEW_COOKIE, viewMode, type ViewMode } from "./manageMode";
+import { VIEW_COOKIE, viewMode, type ViewMode } from "./manageMode";
 
 /** Who is really signed in, whatever "visitor view" says. For everything but managing the site use getSessionUser. */
 export const getSignedInUser = cache(async () => {
@@ -34,12 +34,6 @@ export const canManage = cache(async (): Promise<boolean> => {
 export const getViewMode = cache(async (): Promise<ViewMode | null> => {
   const mode = viewMode((await cookies()).get(VIEW_COOKIE)?.value);
   return mode && (await canManage()) ? mode : null;
-});
-
-/** Is the admin editing right now? Then the pages carry their edit buttons. */
-export const isEditing = cache(async (): Promise<boolean> => {
-  if ((await cookies()).get(EDIT_COOKIE)?.value !== "1") return false;
-  return (await canManage()) && !(await getViewMode());
 });
 
 /** The visitor of "visitor view" has an account with nothing in it, and nothing can be saved under it. */
