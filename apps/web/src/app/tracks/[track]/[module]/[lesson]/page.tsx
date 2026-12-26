@@ -1,4 +1,3 @@
-import { LessonQuestions } from "@/components/community/LessonQuestions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -7,6 +6,7 @@ import { can } from "@electricademy/auth";
 import { FINAL_PROJECT_TRACK, hasLesson, isLessonPublic, lessonNeighbours, lessonPath, requiredFeature, type LessonPlace, type LessonRef } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { buttonClass } from "@electricademy/ui";
+import { LessonQuestions } from "@/components/community/LessonQuestions";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx, mdxHeadings } from "@/components/Mdx";
 import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
@@ -160,8 +160,8 @@ export default async function LessonPage({ params, searchParams }: { params: Par
         )}
       </div>
 
+      {allowed && !editor && <LessonQuestions path={path} />}
       {allowed && !editor && (
-        <LessonQuestions path={path} />
         <LessonFooter
           path={path}
           written={Boolean(lesson)}

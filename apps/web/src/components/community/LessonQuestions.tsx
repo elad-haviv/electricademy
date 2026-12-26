@@ -9,7 +9,7 @@ export async function LessonQuestions({ path }: { path: string }) {
   const found = await listThreads({ lesson: path, limit: 3 }).catch(() => null);
   if (!found?.rows.length) return null;
   return (
-    <section aria-labelledby="lesson-questions" className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-slate-800/60 dark:ring-slate-700">
+    <section aria-labelledby="lesson-questions" className="mt-12 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-slate-800/60 dark:ring-slate-700">
       <h2 id="lesson-questions" className="flex items-center gap-2 font-bold">
         <MessagesSquare className="size-5" aria-hidden />
         שאלות על השיעור
