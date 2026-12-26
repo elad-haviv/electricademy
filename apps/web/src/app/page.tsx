@@ -83,11 +83,11 @@ export default async function HomePage() {
                 href="/tracks"
                 className="rounded-2xl border-2 border-white/30 bg-white/10 px-6 py-3.5 text-base font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
               >
-                לכל המסלולים
+                לכל מסלולי הלימוד
               </Link>
             </div>
             <div className="grid grid-cols-3 gap-3 border-t border-white/15 pt-5">
-              <Metric value={`${tracks.length} מסלולים`} label="ממתחילים ועד מהנדסים" />
+              <Metric value={String(tracks.length)} label="מסלולי לימוד, ממתחילים ועד מהנדסים" />
               <Metric value="22/0.4kV" label="סימולציות חיות" tone="text-sky-300" ltr />
               <Metric value="תשי״ד-1954" label="לפי חוק החשמל ותקנותיו" tone="text-spark-300" />
             </div>

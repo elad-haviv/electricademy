@@ -53,7 +53,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <SectionHeading
         level={1}
         title={`שלום, ${user.name ?? "חבר/ה"} 👋`}
-        subtitle="כאן רואים את ההתקדמות שלכם בכל המסלולים."
+        subtitle="כאן רואים את ההתקדמות שלכם בכל מסלולי הלימוד."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/dashboard/profile" className={buttonClass("secondary", "whitespace-nowrap")}>
