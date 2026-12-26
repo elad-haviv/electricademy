@@ -89,6 +89,24 @@ export const verificationTokens = pgTable(
 
 /* ───────────── Learning ───────────── */
 
+/**
+ * XP for what is not a lesson or a simulator module: one row for each time it was given, so that it is never given twice
+ * and can be taken back. Written only by apps/web/src/lib/xpStore.ts, which keeps `user.xp` in step.
+ */
+export const xpAwards = pgTable(
+  "xp_award",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** One of XP_KINDS (apps/web/src/lib/xp.ts). */
+    kind: text("kind").notNull(),
+    /** What it was given for, e.g. "license-exam:technician" or "thread:12". */
+    ref: text("ref").notNull(),
+    amount: integer("amount").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.ref] }), index("xp_award_ref_idx").on(t.kind, t.ref)],
+);
+
 /** Tracks, modules and lessons live in /content as MDX; progress references them by path. */
 export const lessonProgress = pgTable(
   "lesson_progress",
@@ -294,6 +312,8 @@ export const examComments = pgTable(
     body: text("body").notNull(),
     /** Optional "I think the answer is N" (1-4), tallied as the community's answer. */
     suggestedAnswer: integer("suggested_answer"),
+    /** Marked as the answer that helped, by whoever opened this part of the discussion or by a manager. */
+    helpedAt: timestamp("helped_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { mode: "date" }),
   },

@@ -16,7 +16,8 @@ import {
 import { getDb, quizAttempts } from "@electricademy/db";
 import { guardExamContent, logContentAbuse, requestIp, type LimitHit } from "./contentGuard";
 import { answerFor, clientKey, EXAM_SIZE, toClient, type ClientKey, type ClientQuestion } from "./licenseExam";
-import { getSessionUser } from "./session";
+import { getSessionUser, getWriter } from "./session";
+import { giveXp } from "./xpStore";
 
 /*
  * Every action here is for signed-in users, validates its input with safeParse (no parser errors reach the
@@ -104,6 +105,8 @@ export interface ExamGrade {
   keyed: number;
   correct: number;
   saved: boolean;
+  /** What this exam added: only the first one of its level with every question answered. */
+  xp: number;
 }
 
 export type GradeResult = ({ ok: true } & ExamGrade) | Failure;
@@ -139,5 +142,14 @@ export async function gradeExam(input: z.input<typeof gradeSchema>): Promise<Gra
     .values({ userId: user.id, quizKey: `license-exam:${level.data}`, score: correct, total: keyed, answers: picked })
     .then(() => true)
     .catch(() => false);
-  return { ok: true, keys, keyed, correct, saved };
+  // pass or fail: an exam that was answered to its end is what counts
+  const complete = Object.keys(picked).length === ticket.ns.length;
+  const xp =
+    saved && complete && (await getWriter())
+      ? await giveXp(getDb(), { userId: user.id, kind: "exam", ref: `license-exam:${level.data}` }).catch((error) => {
+          console.error("[license-exam] could not give the XP", error);
+          return 0;
+        })
+      : 0;
+  return { ok: true, keys, keyed, correct, saved, xp };
 }

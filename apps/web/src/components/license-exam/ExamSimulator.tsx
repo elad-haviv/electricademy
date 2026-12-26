@@ -509,7 +509,7 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
             </ul>
             {unansweredCount > 0 && (
               <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-100 dark:ring-amber-900">
-                שאלה בלי תשובה נספרת כשגויה, עדיף לנחש.
+                שאלה בלי תשובה נספרת כשגויה, עדיף לנחש. XP על בחינה מקבלים רק כשעונים על כל השאלות.
               </p>
             )}
             <div className="flex gap-2">
@@ -733,6 +733,7 @@ function Results({
             {!passed && needed > 0 && <p className="font-semibold">חסרו {needed} תשובות נכונות למעבר</p>}
           </>
         )}
+        {grade.xp > 0 && <p className="font-bold text-emerald-800 dark:text-emerald-300">קיבלתם {grade.xp} XP על השלמת הבחינה</p>}
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {grade.saved ? "הבחינה נשמרה בחשבון שלכם." : "הבחינה נשמרה בדפדפן הזה."} התשובות במפתח נוסחו בעזרת בינה מלאכותית ועוד לא נבדקו כולן.
         </p>

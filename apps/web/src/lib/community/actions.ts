@@ -12,6 +12,7 @@ import { CommunityError, readDoc } from "./doc";
 import { APPEAL_DAYS, APPEALABLE, REPORT_REASONS, type LogKind } from "./labels";
 import { sniff } from "../mediaTypes";
 import { NEWS_KINDS, type NewsKind } from "../news";
+import { syncHelpXp } from "./helpXp";
 import { checkName } from "./names";
 import { BIO_MAX, PICTURE_MAX } from "./profile";
 import { decisionView, findPeople, findSimilar } from "./store";
@@ -193,6 +194,7 @@ export async function deleteOwn(input: z.input<typeof target>): Promise<Answer<{
     else {
       await db().update(posts).set(gone).where(eq(posts.id, t.id));
       await db().update(threads).set({ acceptedPostId: null, acceptedByManager: false }).where(and(eq(threads.id, m.threadId), eq(threads.acceptedPostId, t.id)));
+      await syncHelpXp(m.threadId);
     }
     if (!before)
       await db().delete(communityLog).where(and(eq(communityLog.kind, "self-edit"), eq(communityLog.threadId, about.threadId), about.postId === null ? isNull(communityLog.postId) : eq(communityLog.postId, about.postId)));
@@ -233,6 +235,7 @@ export async function acceptAnswer(threadId: number, postId: number, on: boolean
     if ((m.thread.acceptedPostId === postId) === z.boolean().parse(on)) return { ok: true };
     const byManager = m.thread.authorId !== me.id;
     await db().update(threads).set({ acceptedPostId: on ? postId : null, acceptedByManager: on && byManager }).where(eq(threads.id, threadId));
+    await syncHelpXp(threadId);
     const about = { threadId, postId };
     if (!on) await undo(["accept"], about);
     const logId = await log({ kind: on ? "accept" : "unaccept", actorId: me.id, subjectId: m.authorId, ...about });
