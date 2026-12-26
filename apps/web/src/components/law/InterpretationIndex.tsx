@@ -52,7 +52,7 @@ export function InterpretationIndex({ groups }: { groups: InterpretationIndexGro
           </button>
           {groups.map((g) => (
             <button key={g.id} type="button" aria-pressed={cat === g.id} onClick={() => setCat(cat === g.id ? null : g.id)} className={chip(cat === g.id)}>
-              {g.title} <span className="opacity-70">({g.items.length})</span>
+              {g.title} <span className="opacity-80">({g.items.length})</span>
             </button>
           ))}
         </div>

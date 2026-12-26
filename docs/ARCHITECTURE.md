@@ -57,6 +57,10 @@ An admin changes names, summaries, order, publicity and the texts of lessons and
 - **Media library:** files are in `media_file`, in the database, so one backup holds everything. Pictures are made smaller in the browser; the server reads the type from the bytes (webp, png, jpeg, pdf, mp4). `/media/<id>` is open to anyone who has the address. A file that a page holds cannot be deleted.
 - **Notes for Claude** are in `content_request`. `CONTENT_PULL_TOKEN=... pnpm content:pull` brings the published edits and the open notes into `.content-pull/`, which git ignores. Run it before changing content.
 
+### Reading pages
+
+Articles, lessons and interpretations share `components/reading/ReadingPage.tsx`. Below `lg` it is one plain column; from `lg` up it has a navy header (with the article's picture, if any), the text on a white sheet, and a sticky side column that repeats nothing the reader must see. The contents list is built from the text's `##` headings (`lib/headings.ts`, run when the MDX is compiled) and shows from three headings up. Typography is under `.reading-sheet` in `globals.css`. Lessons of the final-project course keep their own frame (`CourseShell`). The width of the header, page and footer is the `site-width` utility.
+
 ### Categories
 Tracks and articles are divided into categories, each item in one. An admin edits the division at `/admin/categories` (404 for anyone else): names, order, which item is where, and which tracks are on the home page. It is saved in the `category_layout` table and needs no deploy.
 

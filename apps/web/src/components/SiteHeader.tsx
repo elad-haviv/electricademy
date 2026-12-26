@@ -12,7 +12,7 @@ export async function SiteHeader() {
   const manages = (await canManage()) && !(await getViewMode());
   return (
     <header data-site-chrome className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 lg:gap-6">
+      <div className="site-width mx-auto flex h-16 items-center gap-3 px-4 lg:gap-6">
         <Logo />
         <nav className="hidden flex-1 items-center gap-0.5 md:flex" aria-label="ניווט ראשי">
           {NAV_ITEMS.map((item) => (
@@ -22,10 +22,10 @@ export async function SiteHeader() {
               <span className="max-lg:hidden">{item.label}</span>
             </Link>
           ))}
-          <Link href="/law" className={buttonClass("ghost", "hidden px-3 whitespace-nowrap lg:inline-flex")}>
+          <Link href="/law" className={buttonClass("ghost", "px-3 whitespace-nowrap max-lg:hidden")}>
             חוק ותקנות
           </Link>
-          <Link href="/products" className={buttonClass("ghost", "hidden px-3 whitespace-nowrap xl:inline-flex")}>
+          <Link href="/products" className={buttonClass("ghost", "px-3 whitespace-nowrap max-xl:hidden")}>
             מוצרים
           </Link>
         </nav>

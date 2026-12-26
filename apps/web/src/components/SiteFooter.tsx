@@ -43,11 +43,11 @@ export async function SiteFooter() {
   for (const t of await getTracks()) if (!(await canView(t))) hidden.add(`/tracks/${t.slug}`);
   return (
     <footer data-site-chrome className="on-dark border-t border-slate-800 bg-slate-900 text-slate-300 md:pt-14 md:pb-10">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-xs md:hidden">
+      <div className="site-width mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-xs md:hidden">
         <LegalLinks variant="footer" />
         <p className="text-slate-400">© {new Date().getFullYear()} Electricademy</p>
       </div>
-      <div className="mx-auto hidden max-w-6xl px-4 md:block">
+      <div className="site-width mx-auto hidden px-4 md:block">
         <div className="grid gap-8 border-b border-slate-800 pb-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-3 lg:col-span-2">
             <div className="flex items-center gap-3">

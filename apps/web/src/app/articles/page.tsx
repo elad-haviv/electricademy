@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
+import { Badge, buttonClass, Card, cn, SectionHeading } from "@electricademy/ui";
 import { listArticles } from "@/lib/edits/catalog";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
@@ -54,21 +54,23 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
       />
       <div className="grid items-start gap-4 md:grid-cols-2">
         {articles.map((a) => (
-          <div key={a.slug} className="relative h-full">
+          <div key={a.slug} className={cn("relative h-full", a.image && "lg:col-span-2")}>
           <CardLink href={`/articles/${a.slug}`} label={a.title}>
-            <Card className="h-full overflow-hidden transition hover:ring-brand-400">
+            <Card className={cn("h-full overflow-hidden transition hover:ring-brand-400", a.image && "lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-8")}>
               {a.image && (
-                <div className="relative -mx-5 -mt-5 mb-4 aspect-[3/2] bg-[#0d1a4a]">
+                <div className="relative -mx-5 -mt-5 mb-4 aspect-[3/2] bg-[#0d1a4a] lg:order-last lg:-my-5 lg:ms-0">
                   <Image src={a.image} alt="" fill sizes="(min-width: 768px) 560px, 100vw" className="object-cover" />
                 </div>
               )}
+              <div className={cn(a.image && "lg:self-center lg:ps-5")}>
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <Badge tone="brand">{categoryName.get(a.slug)}</Badge>
                 {formatDate(a.date)}
                 <HiddenBadge item={a} />
               </div>
-              <h2 className="mt-2 text-lg font-bold"><EditText kind="article" id={a.slug} field="title">{a.title}</EditText></h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400"><EditText kind="article" id={a.slug} field="summary">{a.summary}</EditText></p>
+              <h2 className={cn("mt-2 text-lg font-bold", a.image && "lg:text-2xl")}><EditText kind="article" id={a.slug} field="title">{a.title}</EditText></h2>
+              <p className={cn("mt-1 text-sm text-slate-600 dark:text-slate-400", a.image && "lg:mt-2 lg:text-base")}><EditText kind="article" id={a.slug} field="summary">{a.summary}</EditText></p>
+              </div>
             </Card>
           </CardLink>
           <ItemTools kind="article" id={a.slug} title={a.title} className="absolute end-3 top-3 z-10" />
