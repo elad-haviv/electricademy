@@ -203,7 +203,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
                       חדש מכאן
                     </p>
                   )}
-                  <Message m={m} thread={t} reader={reader} />
+                  <Message m={m} thread={t} reader={reader} landed={m.id === positive(at.m)} />
                 </li>
               ))}
             </ol>

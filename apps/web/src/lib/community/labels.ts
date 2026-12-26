@@ -89,6 +89,8 @@ export function relativeDate(d: Date, now = new Date()): string {
 }
 
 export const repliesText = (n: number) => (n === 0 ? "אין תגובות" : n === 1 ? "תגובה אחת" : `${n} תגובות`);
+export const threadsText = (n: number) => (n === 1 ? "דיון אחד" : `${n} דיונים`);
+export const helpedText = (n: number) => (n === 1 ? "תשובה אחת שעזרה" : `${n} תשובות שעזרו`);
 /** "Until further notice" is kept as a date in the year 2999. */
 export const isOpenEnded = (d: Date) => d.getUTCFullYear() > 2900;
 
