@@ -23,17 +23,17 @@ function Found({ text, query }: { text: string; query: string }) {
 }
 
 /** A discussion in the list. The whole row opens it; `jump` leads to the first message that the reader has not seen. */
-export function ThreadRow({ t, query = "" }: { t: Row; query?: string }) {
+export function ThreadRow({ t, query = "", heading: Heading = "h2" }: { t: Row; query?: string; heading?: "h2" | "h3" }) {
   const fresh = t.fresh === -1 ? "חדש" : t.fresh === 1 ? "תגובה חדשה" : t.fresh > 0 ? `${t.fresh} חדשות` : null;
   return (
     <li className="relative flex gap-3 px-4 py-4 hover:bg-slate-50 lg:gap-4 lg:px-6 lg:py-5 dark:hover:bg-slate-800/50">
       <Avatar person={t.author} className="max-sm:size-9!" />
       <div className="min-w-0 flex-1">
-        <h2 className="text-base leading-6 font-bold lg:text-lg">
+        <Heading className="text-base leading-6 font-bold lg:text-lg">
           <Link href={`/community/${t.id}${t.fresh > 0 ? "?new=1#new" : ""}`} className="line-clamp-2 after:absolute after:inset-0">
             <span dir="auto">{t.title}</span>
           </Link>
-        </h2>
+        </Heading>
         {t.match && (
           <p className="relative mt-0.5 text-sm">
             <Link href={messageHref(t.id, t.match.id)} className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300">

@@ -6,6 +6,7 @@ import { Avatar, ManagerBadge } from "./Avatar";
 import { AppealForm, OriginalTools } from "./Decision";
 import { MessageBody } from "./MessageBody";
 import { MessageCard } from "./MessageCard";
+import { PersonName } from "@/components/profile/PersonName";
 import { When } from "./When";
 
 const line = "flex items-start gap-2 rounded-xl px-3 py-2 text-sm";
@@ -48,7 +49,7 @@ export function Message({ m, thread, reader }: { m: MessageView; thread: ThreadV
         <Avatar person={m.author} className="lg:size-11!" />
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <bdi className="font-bold">{m.author.name}</bdi>
+            <PersonName person={m.author} className="font-bold" />
             {m.author.manager && <ManagerBadge />}
             {m.id > 0 && m.author.id === thread.authorId && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">פתח/ה את הדיון</span>}
           </p>

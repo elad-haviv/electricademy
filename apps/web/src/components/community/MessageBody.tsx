@@ -4,6 +4,7 @@ import { Quote as QuoteIcon } from "lucide-react";
 import { cn } from "@electricademy/ui";
 import { saysThat, type Block, type Inline, type List, type MessageDoc, type Paragraph, type Quote } from "@/lib/community/doc";
 import { messageHref } from "@/lib/community/labels";
+import { profileHref } from "@/lib/community/profile";
 
 const LONG_QUOTE = 280;
 
@@ -45,7 +46,7 @@ function flow(b: Paragraph | List, context: Context): ReactNode {
 
 function inline(c: Inline, { me }: Context): ReactNode {
   if (c.type === "hardBreak") return <br />;
-  if (c.type === "mention") return <bdi className={cn("mention", c.attrs.id === me && "mention-me")}>@{c.attrs.label}</bdi>;
+  if (c.type === "mention") return <Link href={profileHref(c.attrs.id)} prefetch={false} className={cn("mention", c.attrs.id === me && "mention-me")}><bdi>@{c.attrs.label}</bdi></Link>;
   let out: ReactNode = c.text;
   for (const m of c.marks ?? [])
     out =

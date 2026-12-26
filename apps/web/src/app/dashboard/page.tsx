@@ -55,7 +55,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={`שלום, ${user.name ?? "חבר/ה"} 👋`}
         subtitle="כאן רואים את ההתקדמות שלכם בכל המסלולים."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/dashboard/profile" className={buttonClass("secondary", "whitespace-nowrap")}>
+              הפרופיל שלי
+            </Link>
             <Badge tone="brand">⚡ {profile?.xp ?? 0} XP</Badge>
             {access.plan === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge>חינם</Badge>}
           </div>

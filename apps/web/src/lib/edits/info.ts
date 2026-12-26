@@ -10,6 +10,7 @@ import { SITE_IMAGES, SITE_TEXTS, type SiteImageKey, type SiteTextKey } from "..
 import { getArticle, getCourse, getCourses, getModule, getTrack, getTracks, hasOwnTier, listArticles, listBaseArticles, withSimEdits } from "./catalog";
 import { editKey, FIELD_LABELS, FIELDS, KIND_LABELS, parseKey, PRICE_TAG, type EditField, type EditKind } from "./keys";
 import { mergeBody } from "./mdx";
+import { writerOptions } from "../writers";
 import { resolveField, type EditState } from "./resolve";
 import { listBodyEdits, readEdit, readEdits } from "./store";
 import type { ContentEdit } from "./types";
@@ -34,7 +35,7 @@ export async function baseItem(kind: EditKind, id: string): Promise<Partial<Reco
     }
     case "article": {
       const meta = (await listBaseArticles()).find((x) => x.slug === a);
-      return meta ? { title: meta.title, summary: meta.summary, author: meta.author, image: meta.image ?? null, public: meta.public === true, tags: [], body: repo.getArticle(a)?.body ?? "" } : null;
+      return meta ? { title: meta.title, summary: meta.summary, author: meta.author, writer: meta.writer ?? "", image: meta.image ?? null, public: meta.public === true, tags: [], body: repo.getArticle(a)?.body ?? "" } : null;
     }
     case "course": {
       const course = COURSES.find((x) => x.slug === a);
@@ -88,6 +89,8 @@ export interface FieldInfo {
   base: string;
   state: EditState;
   revision: number;
+  /** The values to choose from, for a field that is not typed. */
+  options?: { value: string; label: string }[];
 }
 
 export interface ItemInfo {
@@ -115,12 +118,14 @@ export async function itemInfo(kind: EditKind, id: string): Promise<ItemInfo | n
   const edit = (field: EditField) => edits.get(editKey(kind, id, field));
   const text = (v: unknown) => (typeof v === "string" ? v : "");
   const fields = (FIELDS[kind] as readonly EditField[])
-    .filter((f) => !["public", "order", "body", "created", "tier", "tags"].includes(f))
+    .filter((f) => !["public", "order", "body", "created", "tier", "tags", "author"].includes(f))
     .map((field): FieldInfo => {
       const e = edit(field);
       const { value, state } = resolveField(e, base[field]);
       return { field, label: FIELD_LABELS[field], value: text(value), draft: typeof e?.draft === "string" ? e.draft : null, base: text(base[field]), state, revision: e?.revision ?? 0 };
     });
+  const writer = fields.find((f) => f.field === "writer");
+  if (writer) writer.options = await writerOptions(writer.value);
   const [track = "", module = ""] = id.split("/");
   const order =
     kind === "track"

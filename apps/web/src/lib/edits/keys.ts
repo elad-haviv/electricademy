@@ -13,13 +13,13 @@ export const FIELDS = {
   track: ["title", "description", "audience", "image", "public", "order", "tier", "tags"],
   module: ["title", "description", "public", "order"],
   lesson: ["title", "summary", "public", "body"],
-  article: ["title", "summary", "author", "image", "public", "body", "created", "tags"],
+  article: ["title", "summary", "author", "writer", "image", "public", "body", "created", "tags"],
   course: ["title", "description", "image", "public", "tags"],
   sim: ["title", "description", "public", "tier", "tags"],
   site: ["text"],
   banner: ["image"],
 } as const satisfies Record<EditKind, readonly string[]>;
-export type EditField = "title" | "description" | "summary" | "audience" | "author" | "image" | "public" | "order" | "body" | "created" | "text" | "tier" | "tags";
+export type EditField = "title" | "description" | "summary" | "audience" | "author" | "writer" | "image" | "public" | "order" | "body" | "created" | "text" | "tier" | "tags";
 
 export interface EditKey {
   kind: EditKind;
@@ -33,6 +33,7 @@ export const FIELD_LABELS: Record<EditField, string> = {
   summary: "תקציר",
   audience: "קהל היעד",
   author: "שם הכותב",
+  writer: "כותב המאמר",
   image: "תמונת שער",
   public: "פרסום",
   order: "סדר",
@@ -104,6 +105,7 @@ export const articleMetaSchema = z.object({
   summary: line(400),
   date: z.iso.date(),
   author: line(80),
+  writer: z.string().max(64).optional(),
   category: z.string().regex(/^[a-z0-9-]{1,60}$/),
 });
 export type ArticleMeta = z.infer<typeof articleMetaSchema>;
@@ -115,6 +117,8 @@ export const VALUE_SCHEMAS: Record<Exclude<EditField, "body">, z.ZodType> = {
   summary: line(400),
   audience: line(120),
   author: line(80),
+  /** The id of a user; "" is the site's team. Whether there is such a writer is checked on saving. */
+  writer: z.string().regex(/^[a-zA-Z0-9_-]{0,64}$/),
   /** "" is no picture at all. */
   image: z.string().refine((src) => src === "" || isImageSrc(src), "אפשר לבחור רק תמונה מהספרייה או מתמונות האתר"),
   public: z.boolean(),

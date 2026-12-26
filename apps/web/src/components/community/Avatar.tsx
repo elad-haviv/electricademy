@@ -11,7 +11,10 @@ const COLOURS = [
 ];
 
 /** Initials on a colour that stays with the person. The name is always written beside it, so it is hidden from readers. */
-export function Avatar({ person, className }: { person: { id: string; name: string; manager?: boolean }; className?: string }) {
+export function Avatar({ person, className }: { person: { id: string; name: string; manager?: boolean; picture?: string | null }; className?: string }) {
+  if (person.picture)
+    // eslint-disable-next-line @next/next/no-img-element -- small already, and it must go when its owner removes it
+    return <img src={person.picture} alt="" className={cn("size-10 shrink-0 rounded-full bg-slate-100 object-cover dark:bg-slate-800", className)} />;
   const colour = [...person.id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % COLOURS.length;
   const initials = person.name.split(" ").filter(Boolean).slice(0, 2).map((w) => [...w][0]).join("");
   return (

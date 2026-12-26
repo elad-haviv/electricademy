@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Badge } from "@electricademy/ui";
 import { getArticle, listArticles } from "@/lib/edits/catalog";
+import { AboutWriter, Byline } from "@/components/profile/Byline";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { Mdx, mdxHeadings } from "@/components/Mdx";
 import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
@@ -16,7 +17,9 @@ import { readEdit } from "@/lib/edits/store";
 import { MIN_HEADINGS } from "@/lib/headings";
 import { groupByCategory } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
+import { profileHref } from "@/lib/community/profile";
 import { formatDate } from "@/lib/labels";
+import { writerOf } from "@/lib/writers";
 import { canView, seesHidden, visibleTo } from "@/lib/visibility";
 
 // Admins also see articles that are not public yet, so the page depends on who is asking.
@@ -25,7 +28,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const article = await getArticle((await params).slug);
   if (!article || !(await canView(article.meta))) return {};
-  return { title: article.meta.title, description: article.meta.summary };
+  const writer = await writerOf(article.meta);
+  return { title: article.meta.title, description: article.meta.summary, authors: writer ? { name: writer.name, url: profileHref(writer.id) } : { name: article.meta.author } };
 }
 
 export default async function ArticlePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ edit?: string }> }) {
@@ -49,7 +53,7 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
         <>
           {category && <Badge tone="brand">{category.name}</Badge>}
           <Tags kind="article" id={meta.slug} title={meta.title} />
-          {formatDate(meta.date)} · {meta.author}
+          {formatDate(meta.date)} · <Byline article={meta} link />
           <HiddenBadge item={meta} />
         </>
       }
@@ -85,6 +89,7 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
     >
       <PageTools kind="article" id={meta.slug} title={meta.title} editor={editor} corner />
       {editor ? <BodyEditorPage kind="article" id={meta.slug} /> : <Mdx source={body} />}
+      {!editor && <AboutWriter article={meta} />}
     </ReadingPage>
   );
 }

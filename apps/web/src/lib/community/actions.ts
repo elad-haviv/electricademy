@@ -4,13 +4,15 @@ import { revalidatePath } from "next/cache";
 import { and, count, eq, gt, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { can } from "@electricademy/auth";
-import { communityLog, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
+import { communityLog, notifications, posts, profilePictures, reports, threadMembers, threads, users, votes } from "@electricademy/db";
 import { COMMUNITY_TAGS } from "../labels";
 import { canManage, getCurrentAccess, getSignedInUser, getViewMode } from "../session";
 import { canViewLesson } from "../visibility";
 import { CommunityError, readDoc } from "./doc";
 import { APPEAL_DAYS, APPEALABLE, REPORT_REASONS, type LogKind } from "./labels";
+import { sniff } from "../mediaTypes";
 import { checkName } from "./names";
+import { BIO_MAX, PICTURE_MAX } from "./profile";
 import { decisionView, findPeople, findSimilar } from "./store";
 import { atomic, attempt, db } from "./tx";
 import { checkEditPace, checkMessage, checkPace, follow, log, notifyOfMessage, readTarget, targetIds, undo } from "./write";
@@ -79,6 +81,31 @@ export async function setDisplayName(typed: string): Promise<Answer> {
     if (problem) return { ok: false, reason: "name", error: problem };
     revalidatePath("/community", "layout");
     return { ok: true };
+  });
+}
+
+/** The public profile: the name, a few words and a picture. An empty name leaves an account without a profile as it is. */
+export async function saveProfile(form: FormData): Promise<Answer<{ id: string }>> {
+  return member<{ id: string }>("write", async (me) => {
+    const bio = z.string().transform((s) => s.normalize("NFC").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim()).pipe(z.string().max(BIO_MAX, `הטקסט ארוך מדי. אפשר עד ${BIO_MAX} תווים.`)).parse(form.get("bio"));
+    const file = form.get("picture");
+    let picture: { mime: string; bytes: Buffer } | null = null;
+    if (file instanceof Blob && file.size > 0) {
+      if (file.size > PICTURE_MAX) return { ok: false, error: "התמונה גדולה מדי." };
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const type = sniff(bytes);
+      if (!type?.mime.startsWith("image/")) return { ok: false, error: "הקובץ הזה לא תמונה. אפשר לבחור JPG, PNG או WebP." };
+      picture = { mime: type.mime, bytes };
+    }
+    const problem = await saveName(me, z.string().max(200).parse(form.get("name")));
+    if (problem) return { ok: false, reason: "name", error: problem };
+    const pictureId = picture ? crypto.randomUUID() : null;
+    if (picture || form.get("remove") === "1") await db().delete(profilePictures).where(eq(profilePictures.userId, me.id));
+    if (picture) await db().insert(profilePictures).values({ id: pictureId!, userId: me.id, ...picture });
+    await db().update(users).set({ bio: bio || null, ...((picture || form.get("remove") === "1") && { picture: pictureId }) }).where(eq(users.id, me.id));
+    // the name and the picture are beside everything the member wrote
+    revalidatePath("/", "layout");
+    return { ok: true, id: me.id };
   });
 }
 

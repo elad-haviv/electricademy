@@ -23,8 +23,18 @@ export interface Author {
   id: string;
   name: string;
   manager: boolean;
+  /** Address of the picture that the member chose. */
+  picture: string | null;
+  /** Has a public profile: whoever chose a name. */
+  profile: boolean;
 }
-const authorColumns = { id: users.id, name: publicName, manager: sql<boolean>`${users.role} = 'admin'` };
+export const authorColumns = {
+  id: users.id,
+  name: publicName,
+  manager: sql<boolean>`${users.role} = 'admin'`,
+  picture: sql<string | null>`'/avatars/' || ${users.picture}`,
+  profile: sql<boolean>`${users.displayName} is not null`,
+};
 
 const visiblePost = (p: typeof posts = posts) => and(isNull(p.hiddenAt), isNull(p.deletedAt));
 
@@ -79,7 +89,7 @@ const exists = sql`not (${threads.deletedAt} is not null and not exists (select 
 const announcement = sql`(${threads.tag} = 'general' and exists (select 1 from "user" u where u.id = ${threads.authorId} and u.role = 'admin'))`;
 const waiting = sql`(not ${announcement} and ${threads.pinnedAt} is null and ${threads.lockedAt} is null and ${threads.deletedAt} is null and not ${answered} and not ${solved})`;
 
-export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; page?: number; limit?: number; /** Leaves out what the reader opened. */ others?: boolean }): Promise<{ rows: ThreadRow[]; more: boolean }> {
+export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; author?: string; page?: number; limit?: number; /** Leaves out what the reader opened. */ others?: boolean }): Promise<{ rows: ThreadRow[]; more: boolean }> {
   const [all, reader] = await Promise.all([seesHidden(), getReader()]);
   const limit = o.limit ?? PAGE;
   const me = reader?.id ?? "";
@@ -87,6 +97,7 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
   if (o.tag) where.push(eq(threads.tag, o.tag));
   if (o.others) where.push(ne(threads.authorId, me));
   if (o.lesson) where.push(eq(threads.lessonPath, o.lesson));
+  if (o.author) where.push(eq(threads.authorId, o.author), isNull(threads.deletedAt));
   if (o.filter === "waiting") where.push(waiting);
   if (o.filter === "solved") where.push(solved);
   if (o.filter === "mine")
@@ -589,7 +600,7 @@ export async function listLog(o: { appeals?: boolean; limit?: number } = {}): Pr
     kind: log.kind as LogKind,
     at: log.createdAt,
     actor,
-    subject: subject?.exists ? { id: subject.id, name: subject.name, manager: subject.manager } : null,
+    subject: subject?.exists ? subject : null,
     threadId: log.threadId,
     postId: log.postId,
     title,
