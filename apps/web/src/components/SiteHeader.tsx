@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { House } from "lucide-react";
+import { House, LogOut } from "lucide-react";
 import { buttonClass } from "@electricademy/ui";
 import { signOutAction } from "@/lib/actions";
 import { canManage, getSessionUser, getViewMode } from "@/lib/session";
@@ -39,13 +39,12 @@ export async function SiteHeader() {
               <Link href="/dashboard" aria-label="האזור שלי" title="האזור שלי" className={headerIconClass}>
                 <House className="size-5" aria-hidden />
               </Link>
-              {manages ? (
-                <ManageMenu attention={await countAttention()} />
-              ) : (
-                <form action={signOutAction} className="hidden sm:block">
-                  <button className={buttonClass("ghost")}>יציאה</button>
-                </form>
-              )}
+              {manages && <ManageMenu attention={await countAttention()} />}
+              <form action={signOutAction}>
+                <button aria-label="יציאה מהחשבון" title="יציאה מהחשבון" className={headerIconClass}>
+                  <LogOut className="size-5 -scale-x-100" aria-hidden />
+                </button>
+              </form>
             </>
           ) : (
             <>

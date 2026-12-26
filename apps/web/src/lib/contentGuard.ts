@@ -47,9 +47,9 @@ export async function requestIp(): Promise<string | null> {
   });
 }
 
-/** Adds one to a fixed one-minute window; false when the window is already full. */
-async function takeToken(key: string, limit: number, now: Date): Promise<boolean> {
-  const windowStart = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+/** Adds one to a fixed window (a minute, unless said otherwise; a day at most, see prune); false when it is already full. */
+export async function takeToken(key: string, limit: number, now: Date, windowMs = 60_000): Promise<boolean> {
+  const windowStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
   const rows = await getDb()
     .insert(rateLimitCounters)
     .values({ key, windowStart, count: 1 })
