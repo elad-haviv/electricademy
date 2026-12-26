@@ -10,6 +10,7 @@ export const generateMetadata = adminMetadata("טקסטים ופרטי האתר"
 const GROUPS = {
   owner: { title: "פרטי בעל האתר", intro: "מופיעים במדיניות הפרטיות, בעמוד העוגיות ובהצהרת הנגישות. פרט שלא מולא מוצג שם בסוגריים." },
   home: { title: "טקסטים של דף הבית ועמודי הרשימות", intro: "אפשר להקליד ישר על הטקסט, אחרי לחיצה על העיפרון, כאן או בעמוד עצמו." },
+  "flow-engine": { title: "עמוד המוצר Flow Engine", intro: "הטקסטים של /products/flow-engine." },
 };
 
 export default async function SitePage() {
@@ -18,7 +19,7 @@ export default async function SitePage() {
   return (
     <div className="space-y-10">
       <SectionHeading level={1} title="טקסטים ופרטי האתר" />
-      {(["owner", "home"] as const).map((group) => (
+      {(["owner", "home", "flow-engine"] as const).map((group) => (
         <section key={group} aria-labelledby={group}>
           <h2 id={group} className="text-xl font-bold">
             {GROUPS[group].title}

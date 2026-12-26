@@ -5,22 +5,20 @@ import { useRouter } from "next/navigation";
 import type { JSONContent } from "@tiptap/core";
 import Link from "next/link";
 import { Button, cn } from "@electricademy/ui";
-import { createReply, createThread, setDisplayName, similarThreads } from "@/lib/community/actions";
+import { createReply, createThread, similarThreads } from "@/lib/community/actions";
 import { privateDetail } from "@/lib/community/doc";
 import { messageHref } from "@/lib/community/labels";
 import { COMMUNITY_TAGS } from "@/lib/labels";
 import { dropDraft, readDraft, saveDraft, type Draft } from "./drafts";
 import { onComposerRequest, type ComposerRequest } from "./events";
 import type { EditorApi } from "./MessageEditor";
-import { Editor, ErrorLine, NameField } from "./parts";
+import { Editor, ErrorLine } from "./parts";
 import { field, quietButton } from "./styles";
 import { useAct } from "./useAct";
 
 export interface Writer {
   id: string;
   name: string;
-  /** false until the member chose how they are called here. */
-  named: boolean;
 }
 
 const textOf = (n: JSONContent): string => (n.type === "quote" ? "" : (n.text ?? "") + (n.content ?? []).map(textOf).join(" "));
@@ -32,26 +30,40 @@ function useWriting(me: Writer, draftKey: string, extra?: () => Pick<Draft, "tit
   const waiting = useRef<ComposerRequest[]>([]);
   const [restored, setRestored] = useState(false);
   const [empty, setEmpty] = useState(true);
-  const [name, setName] = useState(me.named ? "" : me.name);
   /** The writer was told that a phone number or an address will be seen by everyone. */
   const [asked, setAsked] = useState<"phone" | "email" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { busy, error, setError, act } = useAct();
   const latest = useRef(extra);
+  const doc = useRef<{ json: JSONContent; empty: boolean } | null>(null);
   useEffect(() => {
     latest.current = extra;
   });
 
   function keep() {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const e = api.current;
-      if (!e) return;
-      const more = latest.current?.();
-      if (e.isEmpty() && !more?.title) dropDraft(draftKey);
-      else saveDraft(draftKey, { doc: e.json(), ...more });
-    }, 800);
+    timer.current = setTimeout(() => flush.current(), 800);
   }
+  const flush = useRef(() => {});
+  useEffect(() => {
+    flush.current = () => {
+      clearTimeout(timer.current);
+      timer.current = undefined;
+      if (!doc.current) return;
+      const more = latest.current?.();
+      if (doc.current.empty && !more?.title) dropDraft(draftKey);
+      else saveDraft(draftKey, { doc: doc.current.json, ...more });
+    };
+  });
+  // leaving at once, for the profile or by closing the tab, keeps the last words too
+  useEffect(() => {
+    const leave = () => timer.current && flush.current();
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
   function serve(r: ComposerRequest) {
     const e = api.current;
     if (!e) return void waiting.current.push(r);
@@ -61,6 +73,7 @@ function useWriting(me: Writer, draftKey: string, extra?: () => Pick<Draft, "tit
   }
   function published() {
     clearTimeout(timer.current);
+    timer.current = undefined;
     dropDraft(draftKey);
     setAsked(null);
     setRestored(false);
@@ -79,18 +92,20 @@ function useWriting(me: Writer, draftKey: string, extra?: () => Pick<Draft, "tit
     initial: draft?.doc,
     onReady: (e: EditorApi) => {
       api.current = e;
+      doc.current = { json: e.json(), empty: e.isEmpty() };
       setEmpty(e.isEmpty());
       if (draft && !e.isEmpty()) setRestored(true);
       waiting.current.splice(0).forEach(serve);
     },
-    onChange: (_: JSONContent, isEmpty: boolean) => {
+    onChange: (json: JSONContent, isEmpty: boolean) => {
+      doc.current = { json, empty: isEmpty };
       setEmpty(isEmpty);
       setAsked(null);
       if (error) setError(null);
       keep();
     },
   };
-  return { draft, api, editor, empty, name, setName, busy, error, act, serve, published, ready, asked, restored, setRestored, keep };
+  return { draft, api, editor, empty, busy, error, act, serve, published, ready, asked, restored, setRestored, keep };
 }
 type Writing = ReturnType<typeof useWriting>;
 
@@ -118,7 +133,7 @@ function Notes({ w, children }: { w: Writing; children?: ReactNode }) {
           נראה שיש כאן {w.asked === "phone" ? "מספר טלפון" : "כתובת מייל"}. ההודעה גלויה לכל מי שנכנס לאתר. אם זה בסדר, לחצו שוב על הפרסום.
         </p>
       )}
-      {w.error?.reason !== "name" && <ErrorLine error={w.error} />}
+      <ErrorLine error={w.error} />
     </>
   );
 }
@@ -133,34 +148,15 @@ const rules = (
   </span>
 );
 
-/** Below the button: who is writing, with a way to change it. */
+/** Below the button: who is writing. The name belongs to the profile, and is changed only there. */
 function WritingAs({ me }: { me: Writer }) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState(me.name);
-  const { busy, error, act } = useAct();
-  if (!me.named) return null;
-  const save = async () => {
-    if (!busy && (await act(() => setDisplayName(name)))) setOpen(false);
-  };
-  if (!open)
-    return (
-      <span>
-        כותבים בשם <bdi className="font-bold">{me.name}</bdi>.{" "}
-        <button type="button" className="min-h-11 font-semibold underline underline-offset-4 md:min-h-0" onClick={() => setOpen(true)}>
-          שינוי השם
-        </button>
-      </span>
-    );
   return (
-    <div className="basis-full space-y-2">
-      <NameField value={name} onChange={setName} error={error?.error} onEnter={save} />
-      <button type="button" disabled={busy} className={quietButton} onClick={save}>
-        שמירת השם
-      </button>
-      <button type="button" className={quietButton} onClick={() => setOpen(false)}>
-        ביטול
-      </button>
-    </div>
+    <span>
+      כותבים בשם <bdi className="font-bold">{me.name}</bdi>.{" "}
+      <Link href="/dashboard/profile" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 md:min-h-0">
+        שינוי בפרופיל
+      </Link>
+    </span>
   );
 }
 
@@ -185,7 +181,7 @@ export function ReplyForm({ threadId, me, following }: { threadId: number; me: W
 
   async function send() {
     if (w.empty || w.busy || !w.ready()) return;
-    const r = await w.act(() => createReply({ threadId, doc: w.api.current!.json(), ...(!me.named && { name: w.name }) }), false);
+    const r = await w.act(() => createReply({ threadId, doc: w.api.current!.json() }), false);
     if (!r) return;
     w.published();
     w.api.current?.clear();
@@ -203,7 +199,6 @@ export function ReplyForm({ threadId, me, following }: { threadId: number; me: W
       }}
     >
       <Editor label="התגובה שלך" placeholder="כתבו תגובה. עם @ אפשר לתייג מישהו." threadId={threadId} readOnly={w.busy} {...w.editor} onSubmit={send} />
-      {!me.named && <NameField value={w.name} onChange={w.setName} error={w.error?.reason === "name" ? w.error.error : undefined} />}
       <Notes w={w} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="submit" disabled={w.busy || w.empty} className="min-h-11 px-6! max-sm:w-full">
@@ -249,7 +244,7 @@ export function NewThreadForm({ me, lesson, tag: firstTag, title: firstTitle }: 
 
   async function send() {
     if (w.busy || !w.ready(title)) return;
-    const r = await w.act(() => createThread({ title, tag, doc: w.api.current?.json(), lessonPath: lesson?.path, ...(!me.named && { name: w.name }) }), false);
+    const r = await w.act(() => createThread({ title, tag, doc: w.api.current?.json(), lessonPath: lesson?.path }), false);
     if (!r) return;
     w.published();
     router.push(`/community/${r.id}`);
@@ -330,7 +325,6 @@ export function NewThreadForm({ me, lesson, tag: firstTag, title: firstTitle }: 
           onSubmit={send}
         />
       </div>
-      {!me.named && <NameField value={w.name} onChange={w.setName} error={w.error?.reason === "name" ? w.error.error : undefined} />}
       <Notes w={w} />
       <Button type="submit" disabled={w.busy || w.empty} className="min-h-11 px-6! max-sm:w-full">
         {w.busy ? "מפרסם…" : "פרסום הדיון"}

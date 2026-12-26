@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SITE_IMAGES, SITE_TEXTS } from "../siteTexts";
+import { SITE_IMAGES, SITE_TEXTS, type SiteTextKey } from "../siteTexts";
 
 /**
  * What the owner can change from inside the site, and the key each change is stored under:
@@ -132,6 +132,17 @@ export const VALUE_SCHEMAS: Record<Exclude<EditField, "body">, z.ZodType> = {
     .refine((t) => new Set(t).size === t.length, "התגית הזאת כבר קיימת")
     .refine((t) => !t.some(isPriceWord), "\"Pro\" ו\"חינם\" מופיעות לפי מה שהוגדר בגישה לתוכן, ואי אפשר להקליד אותן כתגית"),
 };
+
+/** The address of a link out of the site. "https://" may be left out when typing. */
+const address = line(500)
+  .transform((v) => (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(v) ? v : `https://${v}`))
+  .refine((v) => /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(v) && URL.canParse(v), "זו לא כתובת תקינה של אתר");
+
+/** What may be saved in a field. */
+export function valueSchema({ kind, id, field }: { kind: EditKind; id: string; field: Exclude<EditField, "body"> }): z.ZodType {
+  const isAddress = kind === "site" && "isAddress" in SITE_TEXTS[id as SiteTextKey];
+  return isAddress ? address : VALUE_SCHEMAS[field];
+}
 
 /** Stands in the list of tags for the one that says who may enter: "Pro" or "חינם", by the item's own access. */
 export const PRICE_TAG = "@price";

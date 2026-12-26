@@ -27,7 +27,6 @@ const trackCard = (t: Track, admin: boolean): TrackCardData => ({
   slug: t.slug,
   public: t.public,
   title: t.title,
-  audience: t.audience,
   description: t.description,
   image: t.image,
   tier: t.tier,

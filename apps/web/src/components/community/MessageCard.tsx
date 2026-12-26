@@ -166,7 +166,7 @@ export function MessageCard(m: MessageCardProps) {
             </div>
           ) : null}
           {open === "more" && (
-            <div className="flex flex-wrap items-center rounded-xl bg-slate-50 px-1 dark:bg-slate-800/60">
+            <div className="flex flex-wrap items-center rounded-xl bg-slate-100 px-1 dark:bg-slate-800/60">
               <button type="button" className={quietButton} onClick={copyLink}>
                 <Link2 className={icon} aria-hidden />
                 העתקת קישור

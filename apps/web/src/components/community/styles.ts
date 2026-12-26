@@ -6,7 +6,7 @@ export const field =
 
 /** A member's action: words with an icon, never an icon that has to be guessed. */
 export const quietButton =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-100 disabled:opacity-50 md:min-h-9 dark:text-slate-200 dark:hover:bg-slate-800";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-200/70 disabled:opacity-50 md:min-h-9 dark:text-slate-200 dark:hover:bg-slate-800";
 
 /** The same for what only managers see. */
 export const manageAction =

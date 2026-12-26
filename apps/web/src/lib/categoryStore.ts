@@ -4,17 +4,17 @@ import { and, eq } from "drizzle-orm";
 import { categoryLayouts, getDb } from "@electricademy/db";
 import type { InlineField } from "@/components/manage/inlineStore";
 import { categoryKey } from "./edits/keys";
-import { DEFAULT_LAYOUTS, layoutSchema, type CategoryKind, type CategoryLayout } from "./categories";
+import { DEFAULT_LAYOUTS, layoutSchema, type CategoryKind, type CategoryLayout, type LayoutKind } from "./categories";
 
 /** The saved division, or the default one (revision 0) when nothing was saved. Throws when the database is down. */
-export async function readLayout(kind: CategoryKind): Promise<{ layout: CategoryLayout; revision: number }> {
+export async function readLayout(kind: LayoutKind): Promise<{ layout: CategoryLayout; revision: number }> {
   const [row] = await getDb().select().from(categoryLayouts).where(eq(categoryLayouts.kind, kind)).limit(1);
   if (!row) return { layout: DEFAULT_LAYOUTS[kind], revision: 0 };
   return { layout: layoutSchema.parse(row.data), revision: row.revision };
 }
 
 /** For the pages that show the lists: they must not go down with the database. */
-export const getLayout = cache(async (kind: CategoryKind): Promise<CategoryLayout> => {
+export const getLayout = cache(async (kind: LayoutKind): Promise<CategoryLayout> => {
   try {
     return (await readLayout(kind)).layout;
   } catch (error) {
@@ -32,7 +32,7 @@ export async function categoryFields(kind: CategoryKind): Promise<Record<string,
 }
 
 /** Stores the division unless someone saved after `revision` was read. Returns the new revision, or null when refused. */
-export async function writeLayout(kind: CategoryKind, layout: CategoryLayout, revision: number): Promise<number | null> {
+export async function writeLayout(kind: LayoutKind, layout: CategoryLayout, revision: number): Promise<number | null> {
   const data = { ...layout };
   const next = revision + 1;
   const saved =

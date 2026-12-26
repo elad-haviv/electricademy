@@ -59,7 +59,7 @@ export function TitleTools({ threadId, title, tag, mine }: { threadId: number; t
   const ready = !busy && text.trim() !== title && (mine || why.reason !== null);
   const save = async () => ready && (await act(() => changeTitle(threadId, text, mine ? undefined : chosen(why)))) && setOpen(null);
   return (
-    <div>
+    <div className="mb-3">
       <div className="-ms-2.5 flex flex-wrap">
         <button type="button" className={manageAction} aria-expanded={open === "title"} onClick={() => (setText(title), setOpen(open === "title" ? null : "title"))}>
           <Pencil className="size-4" aria-hidden />

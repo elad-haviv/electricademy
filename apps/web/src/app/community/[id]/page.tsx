@@ -3,18 +3,18 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { ArrowDown, BookOpen, CheckCircle2, EyeOff, Lock, Pin } from "lucide-react";
-import { Badge, buttonClass, cn } from "@electricademy/ui";
+import { buttonClass, cn } from "@electricademy/ui";
 import { getDb, threads } from "@electricademy/db";
+import { BesideThread } from "@/components/community/BesideThread";
 import { DecisionNote, Message } from "@/components/community/Message";
 import { quietButton, sheet, withAside } from "@/components/community/styles";
 import { SuspendedNote } from "@/components/community/SuspendedNote";
 import { FollowButton, MarkRead, TitleTools, WriteButton } from "@/components/community/ThreadTools";
 import { When } from "@/components/community/When";
 import { ReplyForm } from "@/components/community/WriteForm";
-import { AsideLinks, asideLinkClass } from "@/components/reading/ReadingPage";
 import { lessonTitle } from "@/lib/community/lesson";
 import { because, messageHref, repliesText, shortDate } from "@/lib/community/labels";
-import { findSimilar, getReader, getThread } from "@/lib/community/store";
+import { findBeside, getReader, getThread } from "@/lib/community/store";
 import { COMMUNITY_TAGS } from "@/lib/labels";
 import { getSessionUser } from "@/lib/session";
 import { seesHidden } from "@/lib/visibility";
@@ -70,13 +70,14 @@ export default async function ThreadPage({ params, searchParams }: Props) {
   const t = at.new && first.firstNew && !first.replies.some((r) => r.id === first.firstNew) ? await getThread(id, { message: first.firstNew }) : first;
   if (!t || t === "hidden") notFound();
 
-  const [lesson, similar, signedIn] = await Promise.all([t.lessonPath ? lessonTitle(t.lessonPath) : null, findSimilar(t.title, t.id), getSessionUser()]);
+  const [lesson, beside, signedIn] = await Promise.all([t.lessonPath ? lessonTitle(t.lessonPath) : null, findBeside(t), getSessionUser()]);
   const manages = reader?.manages ?? false;
   const context = { threadId: t.id, quotes: t.quotes, me: reader?.id };
   const canReply = reader && !reader.suspended && (!t.locked || manages);
+  const more = <BesideThread {...beside} tag={t.tag} topic={COMMUNITY_TAGS[t.tag] ?? t.tag} />;
   const pageHref = (p: number) => (p > 1 ? `/community/${id}?page=${p}` : `/community/${id}`);
   const pager = t.pages > 1 && (
-    <nav aria-label="עמודי הדיון" className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm lg:px-8 dark:border-slate-800">
+    <nav aria-label="עמודי הדיון" className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 py-3 text-sm lg:px-8 dark:border-slate-800">
       {t.page > 1 ? (
         <Link href={pageHref(t.page - 1)} className={buttonClass("secondary", "min-h-11")}>
           → תגובות קודמות
@@ -101,11 +102,17 @@ export default async function ThreadPage({ params, searchParams }: Props) {
     <>
       {back}
       <div className={cn("mt-1", withAside)}>
-        <div className={cn(sheet, "min-w-0 max-lg:-mx-4 max-lg:rounded-none max-lg:ring-0")}>
-          <header className="px-4 pt-5 lg:px-8 lg:pt-8">
-            <div className="flex flex-wrap items-center gap-2 text-[13px]">
-              <Link href={`/community?tag=${t.tag}`} className="hover:underline">
-                <Badge tone="brand">{COMMUNITY_TAGS[t.tag] ?? t.tag}</Badge>
+        <div className="min-w-0">
+          <Message
+            m={t.opening}
+            thread={t}
+            reader={reader}
+            opening={{
+              head: (
+                <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-brand-100">
+              <Link href={`/community?tag=${t.tag}`} className="inline-flex min-h-6 items-center rounded-full bg-white/10 px-3 font-semibold text-brand-100 hover:underline">
+                {COMMUNITY_TAGS[t.tag] ?? t.tag}
               </Link>
               {t.pinned && (
                 <span className="inline-flex items-center gap-1 font-semibold">
@@ -120,17 +127,17 @@ export default async function ThreadPage({ params, searchParams }: Props) {
                 </span>
               )}
               {t.accepted && !t.accepted.risk && (
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-800 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-300">
                   <CheckCircle2 className="size-3.5" aria-hidden />
                   נפתר
                 </span>
               )}
             </div>
-            <h1 className="mt-2 text-2xl leading-tight font-extrabold text-balance lg:text-3xl" dir="auto">
+            <h1 className="mt-2 text-2xl leading-tight text-white font-extrabold text-balance lg:text-3xl" dir="auto">
               {t.title}
             </h1>
             {t.changes.map((c) => (
-              <p key={c.kind} className="mt-1 text-[13px] text-slate-600 dark:text-slate-400">
+              <p key={c.kind} className="mt-1 text-[13px] text-brand-100">
                 {c.kind === "retitle" ? `הכותרת שונתה על ידי מנהל האתר${c.reason ? `, ${because(c.reason)}` : ""}` : `הועבר על ידי מנהל האתר${c.from ? ` מהנושא "${COMMUNITY_TAGS[c.from] ?? c.from}"` : " מנושא אחר"}`} · <span className="[unicode-bidi:isolate]">{shortDate(c.at)}</span>
                 {c.kind === "retitle" && c.from && (
                   <span className="block">
@@ -144,18 +151,19 @@ export default async function ThreadPage({ params, searchParams }: Props) {
                 <BookOpen className="size-4 shrink-0" aria-hidden />
                 <span>
                   מתוך השיעור{" "}
-                  <Link href={`/tracks/${lesson.path}`} className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300">
+                  <Link href={`/tracks/${lesson.path}`} className="font-semibold text-brand-200 underline underline-offset-4">
                     {lesson.title}
                   </Link>
                 </span>
               </p>
             )}
-            {manages && <TitleTools threadId={t.id} title={t.title} tag={t.tag} mine={t.opening.mine} />}
-          </header>
-
-          <Message m={t.opening} thread={t} reader={reader} />
+                </>
+              ),
+              tools: manages && <TitleTools threadId={t.id} title={t.title} tag={t.tag} mine={t.opening.mine} />,
+              after: t.accepted && (
+                <>
           {t.accepted?.risk && (
-            <p className="mx-4 mb-5 flex flex-wrap items-center gap-x-2 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-950 ring-1 ring-amber-300 lg:ms-22 lg:me-8 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800">
+            <p className="mx-4 mb-5 flex flex-wrap items-center gap-x-2 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-950 ring-1 ring-amber-300 lg:mx-8 lg:mb-8 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800">
               {t.accepted.risk === "warned" ? "לתשובה שסומנה נוספה אזהרת בטיחות. קראו אותה לפני שפועלים." : "דווח שהתשובה שסומנה אולי מסוכנת. אל תפעלו לפיה עד שנבדוק."}
               <Link href={messageHref(t.id, t.accepted.id)} className="inline-flex min-h-11 items-center underline underline-offset-4 md:min-h-8">
                 לתשובה
@@ -163,7 +171,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             </p>
           )}
           {t.accepted && !t.accepted.risk && (
-            <div className="mx-4 mb-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950 ring-1 ring-emerald-200 lg:ms-22 lg:me-8 dark:bg-emerald-950/40 dark:text-emerald-100 dark:ring-emerald-900">
+            <div className="mx-4 mb-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950 ring-1 ring-emerald-200 lg:mx-8 lg:mb-8 dark:bg-emerald-950/40 dark:text-emerald-100 dark:ring-emerald-900">
               <p className="flex flex-wrap items-center gap-x-2 font-bold">
                 <CheckCircle2 className="size-4" aria-hidden />
                 <span>
@@ -179,9 +187,13 @@ export default async function ThreadPage({ params, searchParams }: Props) {
               </Link>
             </div>
           )}
+                </>
+              ),
+            }}
+          />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2 lg:px-8 dark:border-slate-800">
-            <h2 className="text-lg font-bold">{repliesText(t.replyCount)}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pt-7 pb-2 lg:px-8 dark:border-slate-700">
+            <h2 className="text-xl font-bold">{repliesText(t.replyCount)}</h2>
             <div className="-me-2.5 flex flex-wrap">
               {t.replies.length > 5 && (
                 <Link href={messageHref(t.id, t.lastId)} className={quietButton}>
@@ -195,24 +207,24 @@ export default async function ThreadPage({ params, searchParams }: Props) {
           </div>
           {t.page > 1 && pager}
           {t.replies.length > 0 ? (
-            <ol className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            <ol className="replies divide-y divide-slate-200 dark:divide-slate-800">
               {t.replies.map((m) => (
-                <li key={m.id}>
+                <li key={m.id} className="has-[[data-box]]:border-transparent [&:has(+li_[data-box])]:border-transparent">
                   {m.id === t.firstNew && (
-                    <p id="new" className="scroll-mt-24 bg-brand-50 px-4 py-1.5 text-sm font-bold text-brand-800 lg:px-8 dark:bg-brand-950 dark:text-brand-200">
+                    <p id="new" className="mt-3 scroll-mt-24 rounded-lg bg-brand-100 px-3 py-1.5 text-sm font-bold text-brand-800 lg:px-8 dark:bg-brand-950 dark:text-brand-200">
                       חדש מכאן
                     </p>
                   )}
-                  <Message m={m} thread={t} reader={reader} />
+                  <Message m={m} thread={t} reader={reader} landed={m.id === positive(at.m)} />
                 </li>
               ))}
             </ol>
           ) : (
-            !t.locked && <p className="px-4 pb-4 text-slate-700 lg:px-8 dark:text-slate-300">עוד אין תשובה. יודעים? גם כיוון חלקי עוזר.</p>
+            !t.locked && <p className="py-5 text-slate-700 lg:px-8 dark:text-slate-300">עוד אין תשובה. יודעים? גם כיוון חלקי עוזר.</p>
           )}
           {pager}
 
-          <section id="reply" aria-label="כתיבת תגובה" className="scroll-mt-24 space-y-4 border-t border-slate-200 px-4 py-6 lg:px-8 lg:py-8 dark:border-slate-800">
+          <section id="reply" aria-label="כתיבת תגובה" className="scroll-mt-24 space-y-4 border-t border-slate-300 py-6 lg:px-8 dark:border-slate-700">
             {t.locked && (
               <div className="rounded-xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-900">
                 <p className="flex items-center gap-2 font-bold">
@@ -227,14 +239,14 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             {canReply ? (
               <>
                 <h2 className="text-lg font-bold">התגובה שלך</h2>
-                <ReplyForm threadId={t.id} me={{ id: reader.id, name: reader.name, named: reader.chosen !== null }} following={t.following} />
+                <ReplyForm threadId={t.id} me={{ id: reader.id, name: reader.name }} following={t.following} />
               </>
             ) : reader?.suspended ? (
               <SuspendedNote reader={reader} />
             ) : (
               !reader &&
               !t.locked && (
-                <div className="space-y-3 rounded-2xl p-5 text-center ring-1 ring-control dark:ring-control-dark">
+                <div className="space-y-3 rounded-2xl bg-white p-5 text-center ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
                   <p className="text-lg font-bold">יש לכם תשובה או שאלת המשך?</p>
                   {signedIn ? (
                     <p>כאן מופיע לחבר קהילה טופס התגובה.</p>
@@ -248,6 +260,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             )}
             <p className="text-sm text-slate-700 lg:hidden dark:text-slate-300">התשובות כאן הן ללימוד. הן לא מחליפות חשמלאי בעל רישיון מתאים.</p>
           </section>
+          <div className="space-y-6 border-t border-slate-300 pt-6 text-sm lg:hidden dark:border-slate-700">{more}</div>
         </div>
 
         <aside aria-label="על הדיון" className="hidden space-y-8 text-sm lg:sticky lg:top-24 lg:block lg:self-start">
@@ -260,17 +273,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             <dt className="text-slate-600 dark:text-slate-400">תגובות</dt>
             <dd>{t.replyCount}</dd>
           </dl>
-          {similar.length > 0 && (
-            <AsideLinks title="דיונים דומים">
-              {similar.map((s) => (
-                <li key={s.id}>
-                  <Link href={`/community/${s.id}`} className={asideLinkClass}>
-                    {s.title}
-                  </Link>
-                </li>
-              ))}
-            </AsideLinks>
-          )}
+          {more}
           <p className="leading-6 text-slate-700 dark:text-slate-300">
             התשובות כאן הן ללימוד. הן לא מחליפות חשמלאי בעל רישיון מתאים.{" "}
             <Link href="/community/rules" className="font-semibold underline underline-offset-4">

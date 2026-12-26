@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRange, sniff } from "../mediaTypes";
 import { SITE_TEXTS } from "../siteTexts";
-import { categoryKey, editKey, headingKey, isImageSrc, isNamed, parseCategoryKey, parseHeadingKey, parseKey, PRICE_TAG, VALUE_SCHEMAS } from "./keys";
+import { categoryKey, editKey, headingKey, isImageSrc, isNamed, parseCategoryKey, parseHeadingKey, parseKey, PRICE_TAG, VALUE_SCHEMAS, valueSchema } from "./keys";
 import { applyOrder, resolveField } from "./resolve";
 
 describe("an owner's change over the repository", () => {
@@ -45,6 +45,13 @@ describe("keys and values", () => {
     expect(isImageSrc("/images/tracks/basics.webp")).toBe(true);
     expect(isImageSrc("/media/3b241101-e2bb-4255-8caf-4136c566a962")).toBe(true);
     for (const bad of ["https://x.example/a.png", "//x.example/a.png", "/images/../../x.png", "/api/x.png", "javascript:alert(1)"]) expect(isImageSrc(bad), bad).toBe(false);
+  });
+  it("takes only the address of a website where a link needs one", () => {
+    const address = valueSchema({ kind: "site", id: "flow-engine.app-url", field: "text" });
+    expect(address.parse(SITE_TEXTS["flow-engine.app-url"].text)).toBe(SITE_TEXTS["flow-engine.app-url"].text);
+    expect(address.parse(" flow.example.com/app ")).toBe("https://flow.example.com/app");
+    for (const bad of ["", "javascript:alert(1)", "data:text/html,x", "mailto:a@b.co", "https://", "כתובת חדשה"]) expect(address.safeParse(bad).success, bad).toBe(false);
+    expect(valueSchema({ kind: "site", id: "flow-engine.title", field: "text" })).toBe(VALUE_SCHEMAS.text);
   });
   it("refuses an empty name and cleans spaces", () => {
     expect(VALUE_SCHEMAS.title.safeParse("  ").success).toBe(false);

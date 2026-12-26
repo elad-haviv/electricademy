@@ -1,10 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { communityLog, getDb, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
 import { getSignedInUser, getViewMode, getWriter } from "../session";
 import { canViewLesson, seesHidden } from "../visibility";
 import { quotesOf, readDoc, saysThat, snippet, type MessageDoc } from "./doc";
+import { RESERVED } from "./names";
 import { db } from "./tx";
 import { APPEAL_DAYS, APPEALABLE, messageHref, type Filter, type LogKind, type NoticeKind, type Reason, type ReportReason } from "./labels";
 
@@ -15,9 +16,10 @@ export const REPLIES_PAGE = 50;
 
 /**
  * The name shown in the community: the one the member chose. Until they choose one, the first word of the account's
- * name only: accounts come from Google with a full name, and some members are minors.
+ * name only: accounts come from Google with a full name, and some members are minors. Nobody is asked for a name in order
+ * to write, so an account that is called like the site's team is shown without its name.
  */
-export const publicName = sql<string>`coalesce(${users.displayName}, case when ${users.role} = 'admin' then ${users.name} else nullif(split_part(trim(${users.name}), ' ', 1), '') end, 'משתמש')`;
+export const publicName = sql<string>`coalesce(${users.displayName}, case when ${users.role} = 'admin' then ${users.name} when ${users.name} ~* ${sql.raw(`'${RESERVED.source}'`)} then null else nullif(split_part(trim(${users.name}), ' ', 1), '') end, 'משתמש')`;
 
 export interface Author {
   id: string;
@@ -89,7 +91,7 @@ const exists = sql`not (${threads.deletedAt} is not null and not exists (select 
 const announcement = sql`(${threads.tag} = 'general' and exists (select 1 from "user" u where u.id = ${threads.authorId} and u.role = 'admin'))`;
 const waiting = sql`(not ${announcement} and ${threads.pinnedAt} is null and ${threads.lockedAt} is null and ${threads.deletedAt} is null and not ${answered} and not ${solved})`;
 
-export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; author?: string; page?: number; limit?: number; /** Leaves out what the reader opened. */ others?: boolean }): Promise<{ rows: ThreadRow[]; more: boolean }> {
+export async function listThreads(o: { tag?: string; filter?: Filter; query?: string; lesson?: string; /** For a profile: what this person opened and everyone sees, the newest first. */ author?: string; page?: number; limit?: number; /** Leaves out what the reader opened. */ others?: boolean }): Promise<{ rows: ThreadRow[]; more: boolean }> {
   const [all, reader] = await Promise.all([seesHidden(), getReader()]);
   const limit = o.limit ?? PAGE;
   const me = reader?.id ?? "";
@@ -97,7 +99,7 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
   if (o.tag) where.push(eq(threads.tag, o.tag));
   if (o.others) where.push(ne(threads.authorId, me));
   if (o.lesson) where.push(eq(threads.lessonPath, o.lesson));
-  if (o.author) where.push(eq(threads.authorId, o.author), isNull(threads.deletedAt));
+  if (o.author) where.push(openedBy(o.author));
   if (o.filter === "waiting") where.push(waiting);
   if (o.filter === "solved") where.push(solved);
   if (o.filter === "mine")
@@ -131,7 +133,7 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
     .from(threads)
     .innerJoin(users, eq(users.id, threads.authorId))
     .where(and(...where))
-    .orderBy(...(q ? [] : [sql`${threads.pinnedAt} desc nulls last`]), desc(threads.lastActivityAt), desc(threads.id))
+    .orderBy(...(o.author ? [desc(threads.createdAt)] : [...(q ? [] : [sql`${threads.pinnedAt} desc nulls last`]), desc(threads.lastActivityAt)]), desc(threads.id))
     .limit(limit + 1)
     .offset(((o.page ?? 1) - 1) * limit);
 
@@ -149,6 +151,49 @@ export async function listThreads(o: { tag?: string; filter?: Filter; query?: st
   };
 }
 
+/* ───────────── What one person wrote, as everyone sees it: managers too see no hidden message on a profile ───────────── */
+
+const openedBy = (author: string) => and(eq(threads.authorId, author), isNull(threads.hiddenAt), isNull(threads.deletedAt));
+const repliedBy = (author: string) => and(eq(posts.authorId, author), visiblePost(), isNull(threads.hiddenAt));
+/** The asker marked this reply as the one that helped. */
+const helped = sql<boolean>`(${threads.acceptedPostId} = ${posts.id} and ${solved})`;
+
+export interface ReplyRow {
+  id: number;
+  threadId: number;
+  title: string;
+  excerpt: string;
+  createdAt: Date;
+  helped: boolean;
+  /** A manager added a safety warning to it. */
+  warned: boolean;
+}
+
+export async function listReplies(author: string, o: { page?: number; limit: number }): Promise<ReplyRow[]> {
+  const rows = await getDb()
+    .select({ id: posts.id, threadId: threads.id, title: threads.title, excerpt: sql<string>`left(${posts.body}, 400)`, createdAt: posts.createdAt, helped, warned: sql<boolean>`exists (select 1 from community_log l where l.post_id = ${posts.id} and l.kind = 'warn' and l.undone_at is null)` })
+    .from(posts)
+    .innerJoin(threads, eq(threads.id, posts.threadId))
+    .where(repliedBy(author))
+    .orderBy(desc(posts.createdAt), desc(posts.id))
+    .limit(o.limit)
+    .offset(((o.page ?? 1) - 1) * o.limit);
+  return rows.map((r) => ({ ...r, excerpt: r.excerpt.replace(/\s+/g, " ") }));
+}
+
+/** `helped` leaves out answers to one's own question. */
+export async function countWritten(author: string): Promise<{ threads: number; replies: number; helped: number }> {
+  const [opened, [row]] = await Promise.all([
+    getDb().$count(threads, openedBy(author)),
+    getDb()
+      .select({ replies: count(), helped: sql<number>`(count(*) filter (where ${helped} and ${threads.authorId} <> ${posts.authorId}))::int` })
+      .from(posts)
+      .innerJoin(threads, eq(threads.id, posts.threadId))
+      .where(repliedBy(author)),
+  ]);
+  return { threads: opened, replies: row?.replies ?? 0, helped: row?.helped ?? 0 };
+}
+
 export async function countTags(): Promise<Record<string, number>> {
   const all = await seesHidden();
   const rows = await getDb()
@@ -160,12 +205,39 @@ export async function countTags(): Promise<Record<string, number>> {
 }
 
 /** Earlier discussions with the words of a title, for "maybe it was already answered". */
-export async function findSimilar(title: string, except?: number): Promise<{ id: number; title: string; replies: number }[]> {
+export interface ThreadLink {
+  id: number;
+  title: string;
+  replies: number;
+  createdAt: Date;
+}
+const linkColumns = { id: threads.id, title: threads.title, createdAt: threads.createdAt, replies: sql<number>`(select count(*)::int from post p where p.thread_id = ${threadId} and ${live})` };
+
+/** The newest discussions of a topic, or of the whole community. */
+export async function findNewest(o: { tag?: string; except: number[]; limit: number }): Promise<ThreadLink[]> {
+  return getDb()
+    .select(linkColumns)
+    .from(threads)
+    .where(and(isNull(threads.hiddenAt), exists, o.tag ? eq(threads.tag, o.tag) : undefined, notInArray(threads.id, o.except)))
+    .orderBy(desc(threads.createdAt), desc(threads.id))
+    .limit(o.limit);
+}
+
+/** Beside a discussion: what is like it, and what is new in its topic. A topic with nothing else shows what is new in all of them. */
+export async function findBeside(thread: { id: number; title: string; tag: string }): Promise<{ similar: ThreadLink[]; newest: ThreadLink[]; everywhere: boolean }> {
+  const similar = await findSimilar(thread.title, thread.id);
+  const except = [thread.id, ...similar.map((s) => s.id)];
+  const newest = await findNewest({ tag: thread.tag, except, limit: 5 });
+  if (newest.length) return { similar, newest, everywhere: false };
+  return { similar, newest: await findNewest({ except, limit: 5 }), everywhere: true };
+}
+
+export async function findSimilar(title: string, except?: number): Promise<ThreadLink[]> {
   const words = [...new Set(title.match(/[\p{L}\p{N}]{3,}/gu) ?? [])].slice(0, 8);
   if (!words.length) return [];
   const score = sql.join(words.map((w) => sql`(case when ${threads.title} ilike ${like(w)} then 1 else 0 end)`), sql` + `);
   return getDb()
-    .select({ id: threads.id, title: threads.title, replies: sql<number>`(select count(*)::int from post p where p.thread_id = ${threadId} and ${live})` })
+    .select(linkColumns)
     .from(threads)
     .where(and(isNull(threads.hiddenAt), exists, except ? ne(threads.id, except) : undefined, sql`(${score}) >= ${Math.min(2, words.length)}`))
     .orderBy(sql`(${score}) desc`, desc(threads.lastActivityAt))

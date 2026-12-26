@@ -30,6 +30,10 @@ export default async function ProductsPage() {
                 <Link href="/license-exam" className={buttonClass("primary")}>
                   לסימולטור
                 </Link>
+              ) : p.slug === "blue-grid" ? (
+                <Link href="/products/flow-engine" className={buttonClass("primary")}>
+                  לעמוד המוצר
+                </Link>
               ) : p.url ? (
                 <a href={p.url} target="_blank" rel="noopener" className={buttonClass("primary")}>
                   למוצר ↗

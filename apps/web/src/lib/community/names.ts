@@ -1,5 +1,7 @@
-/** The name a member chose for the community. Browser-safe. */
-const RESERVED = /צוות|מנהל|הנהל|מנחה|admin|moderator|electricademy|אלקטריקדמי/i;
+/** The name a member chose, in their profile. Browser-safe. */
+
+/** Names that would look like the site's team. */
+export const RESERVED = /צוות|מנהל|הנהל|מנחה|admin|moderator|electricademy|אלקטריקדמי/i;
 
 /** The name as it is saved, or what is wrong with it. Two names that differ only in case are the same (a unique index). */
 export function checkName(typed: string, manager = false): { name: string } | { error: string } {

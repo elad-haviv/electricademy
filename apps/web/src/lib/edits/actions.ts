@@ -6,13 +6,14 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { contentRequests, getDb, givePro, revokePro } from "@electricademy/db";
 import { VIEW_COOKIE, viewMode } from "../manageMode";
-import { layoutSchema, type CategoryKind, type CategoryLayout } from "../categories";
+import { layoutSchema, type CategoryKind, type CategoryLayout, type LayoutKind } from "../categories";
 import { readLayout, writeLayout } from "../categoryStore";
+import { applyListChange, listChangeSchema, type ListChange } from "../levels";
 import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem, type SitePicture } from "../media";
 import { canManage } from "../session";
 import { isWriter } from "../writers";
 import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
-import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
+import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, valueSchema, type EditKind } from "./keys";
 import { resolveField } from "./resolve";
 import { manager, STALE, type Result } from "./manager";
 import { changeSection, fromDoc, mergeBody, type DocNode, type SectionChange } from "./mdx";
@@ -47,7 +48,7 @@ export async function saveField(input: { key: string; value: unknown; revision: 
     if (!key || key.field === "body" || key.field === "public" || key.field === "created") return { ok: false, error: "אי אפשר לערוך את השדה הזה" };
     const base = await baseItem(key.kind, key.id);
     if (!base || base[key.field] === undefined) return { ok: false, error: "הפריט לא נמצא" };
-    const value = VALUE_SCHEMAS[key.field].parse(p.value);
+    const value = valueSchema({ kind: key.kind, id: key.id, field: key.field }).parse(p.value);
     if (key.field === "writer" && value && !(await isWriter(String(value)))) return { ok: false, error: "אין משתמש כזה שיכול להיות כותב" };
     return write(p.key, { action: p.mode, value, base: base[key.field] ?? null, draftDone: true }, p.revision, userId);
   });
@@ -210,7 +211,7 @@ export async function resolveConflicts(input: { kind: "lesson" | "article"; id: 
 
 /* ───────────── Categories ───────────── */
 
-async function divide(kind: CategoryKind, next: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
+async function divide(kind: LayoutKind, next: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
   const saved = await writeLayout(kind, layoutSchema.parse(next), at);
   if (saved === null) return STALE;
   refreshSite();
@@ -241,6 +242,31 @@ export async function removeCategory(kind: CategoryKind, id: string, name: strin
 
 export async function restoreCategories(kind: CategoryKind, before: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
   return manager(async () => divide(categoryKind.parse(kind), before, revision.parse(at)));
+}
+
+/* ───────────── The lists that tracks are divided by ───────────── */
+
+const trackList = z.enum(["levels", "tracks"]);
+
+/**
+ * One change to the levels, or to the categories of the tracks: to the list itself or to where one track is. It is made
+ * to the list as it is now. `before` puts it back.
+ */
+export async function changeList(list: "levels" | "tracks", input: ListChange): Promise<Result<{ revision: number; before: CategoryLayout }>> {
+  return manager(async () => {
+    const kind = trackList.parse(list);
+    const change = listChangeSchema.parse(input);
+    if ("slug" in change && change.slug !== undefined && !(await baseItem("track", change.slug))) return { ok: false, error: "המסלול לא נמצא" };
+    const { layout, revision: at } = await readLayout(kind);
+    const next = applyListChange(layout, change, `c-${crypto.randomUUID().slice(0, 8)}`, kind === "levels" ? "רמה" : "קטגוריה");
+    if (typeof next === "string") return { ok: false, error: next };
+    const done = await divide(kind, next, at);
+    return done.ok ? { ...done, before: layout } : done;
+  });
+}
+
+export async function restoreList(list: "levels" | "tracks", before: CategoryLayout, at: number): Promise<Result<{ revision: number }>> {
+  return manager(async () => divide(trackList.parse(list), before, revision.parse(at)));
 }
 
 /* ───────────── History ───────────── */

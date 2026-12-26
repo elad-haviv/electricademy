@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, ChevronLeft, Clipboard, Check, Activity, PenTool, Play, RotateCcw, Settings, TriangleAlert, Zap } from "lucide-react";
+import { Bell, ChevronLeft, Clipboard, Check, Activity, Lock, Play, RotateCcw, TriangleAlert, Zap } from "lucide-react";
 import {
   amps,
   BREAKERS,
@@ -24,12 +24,12 @@ import {
 
 /*
  * A pocket version of Flow Engine (formerly Blue Grid), in its dark theme: the IEC symbols and
- * voltage-level colours of its canvas, the mode switch and the frame that takes the mode's colour,
+ * voltage-level colours of its canvas, the mode switch and the frame that shows the network's state,
  * the device card and the switching log. As in the app, a click selects a device and shows its card;
  * the card's button (or a double click) operates it. Red marks a fault and nothing else.
+ * Only the simulation is here: the edit mode is shown locked.
  */
 
-type Mode = "edit" | "sim";
 type CompId = "grid" | "tx" | "bus" | BreakerId | LoadId;
 
 // The app's live colours by voltage level, and its fault token.
@@ -48,16 +48,12 @@ const STATE: Record<BreakerState, { name: string; tone: string; action: string }
 const isBreaker = (id: CompId): id is BreakerId => id in BREAKERS;
 const feederOf = (id: CompId) => FEEDERS.find((f) => f.load === id || f.breaker === id);
 
-function describe(id: CompId): { name: string; type: string; rows: [string, string][] } {
-  if (id === "grid") return { name: "רשת חשמל", type: "רשת חשמל", rows: [["מתח נקוב", "22 kV"], ["הספק קצר", "250 MVA"], ["תדר", "50 Hz"]] };
-  if (id === "tx") return { name: "T1", type: "שנאי", rows: [["הספק", "630 kVA"], ["יחס", "22/0.4 kV"], ["uk", "6%"], ["קבוצת חיבור", "Dyn11"]] };
-  if (id === "bus") return { name: "לוח חלוקה ראשי", type: "פס צבירה", rows: [["מתח נקוב", "400 V"], ["זרם נקוב", "1250 A"]] };
-  if (isBreaker(id)) {
-    const b = BREAKERS[id];
-    return { name: b.label, type: "מפסק זרם", rows: [["זרם נקוב", `${b.rating} A`], ["כושר ניתוק", `${b.icu} kA`], ["עקום ניתוק", "C"]] };
-  }
-  const f = feederOf(id)!;
-  return { name: f.name, type: "עומס", rows: [["הספק", `${f.kva} kVA`], ["cos φ", String(f.pf)], ["מתח נקוב", "400 V"]] };
+function describe(id: CompId): { name: string; type: string } {
+  if (id === "grid") return { name: "רשת חשמל", type: "רשת חשמל" };
+  if (id === "tx") return { name: "T1", type: "שנאי" };
+  if (id === "bus") return { name: "לוח חלוקה ראשי", type: "פס צבירה" };
+  if (isBreaker(id)) return { name: BREAKERS[id].label, type: "מפסק זרם" };
+  return { name: feederOf(id)!.name, type: "עומס" };
 }
 
 interface LogEntry {
@@ -66,13 +62,15 @@ interface LogEntry {
   text: string;
 }
 
-export function FlowEngineWidget() {
-  const [mode, setMode] = useState<Mode>("sim");
+const PAGE = "/products/flow-engine";
+const LOGO_BOX = "flex h-11 min-w-0 items-center gap-2 justify-self-start rounded-2xl border border-slate-800 bg-slate-900/90 px-2.5";
+
+/** `onOwnPage`: on the page of Flow Engine itself, where the links to that page are left out. */
+export function FlowEngineWidget({ onOwnPage = false }: { onOwnPage?: boolean }) {
   const [net, setNet] = useState(INITIAL);
   const [selected, setSelected] = useState<CompId>("q2");
   const [log, setLog] = useState<LogEntry[]>([]);
 
-  const sim = mode === "sim";
   const live = busLive(net);
   const alerts = net.faults.length + Object.values(net.breakers).filter((s) => s === "trip").length;
 
@@ -107,7 +105,7 @@ export function FlowEngineWidget() {
     "aria-pressed": selected === id,
     onClick: () => setSelected(id),
     onDoubleClick: () => {
-      if (sim && isBreaker(id)) switchBreaker(id);
+      if (isBreaker(id)) switchBreaker(id);
     },
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -120,17 +118,17 @@ export function FlowEngineWidget() {
   const hit = (id: CompId, x: number, y: number, w: number, h: number) => (
     <rect className="hit" x={x} y={y} width={w} height={h} rx="2" fill="transparent" stroke={selected === id ? SELECT : "transparent"} strokeWidth="1.5" strokeDasharray="4" />
   );
-  /** A cable: grey-white in edit mode or when dead, solid when live, and moving dashes when current flows. */
+  /** A cable: grey-white when dead, solid when live, and moving dashes when current flows. */
   const wire = (x: number, y1: number, y2: number, on: boolean, flowing: boolean, color = LV) => (
     <line
       x1={x}
       x2={x}
       y1={y1}
       y2={y2}
-      stroke={sim && on ? color : IDLE}
-      strokeWidth={sim && on ? 3 : 1.5}
-      strokeDasharray={sim && flowing ? "10 5" : undefined}
-      className={sim && flowing ? "animate-wire-flow" : undefined}
+      stroke={on ? color : IDLE}
+      strokeWidth={on ? 3 : 1.5}
+      strokeDasharray={flowing ? "10 5" : undefined}
+      className={flowing ? "animate-wire-flow" : undefined}
     />
   );
   const port = (x: number, y: number, color: string) => <circle cx={x} cy={y} r="3.5" fill={color} />;
@@ -150,15 +148,15 @@ export function FlowEngineWidget() {
   const drawBreaker = (id: BreakerId, x: number, y: number, supplied: boolean) => {
     const state = net.breakers[id];
     const b = BREAKERS[id];
-    const trip = sim && state === "trip";
-    const color = !sim ? IDLE : trip ? FAULT : supplied ? LV : IDLE;
+    const trip = state === "trip";
+    const color = trip ? FAULT : supplied ? LV : IDLE;
     return (
       <g key={id}>
         <g {...device(id, `מפסק זרם ${b.label}, ${b.rating}A: ${STATE[state].name}`)}>
           {hit(id, x - 15, y - 5, 34, 50)}
-          <BreakerSymbol x={x - 10} y={y} state={state} color={color} width={sim && supplied && !trip ? 2.5 : 1.75} />
+          <BreakerSymbol x={x - 10} y={y} state={state} color={color} width={supplied && !trip ? 2.5 : 1.75} />
           {port(x, y, color)}
-          {port(x, y + 40, sim && !(supplied && state === "closed") && !trip ? IDLE : color)}
+          {port(x, y + 40, !(supplied && state === "closed") && !trip ? IDLE : color)}
         </g>
         {label(x + 21, y + 21, b.label, `${b.rating}A`)}
         {trip && (
@@ -171,49 +169,39 @@ export function FlowEngineWidget() {
   };
 
   const flowing = live && totalFlow(net).s > 0;
-  const mvColor = sim ? MV : IDLE;
-  const lvColor = sim ? LV : IDLE;
-  const w = sim ? 2.5 : 1.75;
-  const frame = !sim ? "border-blue-900" : alerts ? "border-red-900" : "border-emerald-900";
+  const w = 2.5;
+  const frame = alerts ? "border-red-900" : "border-emerald-900";
 
   return (
     <div className={`on-dark overflow-hidden rounded-2xl border-[3px] ${frame} bg-slate-950 text-slate-100 shadow-2xl transition-colors`}>
       {/* The app's floating bars: identity, mode switch, actions */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 p-2">
-        <div className="flex h-11 min-w-0 items-center gap-2 justify-self-start rounded-2xl border border-slate-800 bg-slate-900/90 px-2.5">
-          <FlowEngineMark className="size-6 shrink-0" />
-          <span dir="ltr" className="hidden text-sm font-bold tracking-tight whitespace-nowrap min-[420px]:inline">
-            Flow <span className="text-blue-400">Engine</span>
-          </span>
-        </div>
+        {onOwnPage ? (
+          <div className={LOGO_BOX}>
+            <Logo />
+          </div>
+        ) : (
+          <Link href={PAGE} aria-label="Flow Engine: לעמוד המוצר" className={`${LOGO_BOX} transition-colors hover:border-slate-600 hover:bg-slate-800`}>
+            <Logo />
+          </Link>
+        )}
 
-        <div role="radiogroup" aria-label="מצב עבודה" className="relative grid h-11 w-48 grid-cols-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-1">
-          <span
-            aria-hidden
-            className={`absolute inset-y-1 start-1 w-[calc(50%-4px)] rounded-xl transition-transform duration-300 ${sim ? "-translate-x-full bg-green-400/15" : "bg-blue-400/15"}`}
-          />
+        <div role="radiogroup" aria-label="מצב עבודה" className="grid h-11 w-48 grid-cols-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-1">
+          {/* aria-disabled and not disabled, so that the keyboard and the tooltip still reach the reason */}
           <button
             type="button"
             role="radio"
-            aria-checked={!sim}
-            onClick={() => {
-              // As in the app, leaving the simulation wipes its state.
-              setMode("edit");
-              reset();
-            }}
-            className={`relative flex items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition-colors ${!sim ? "text-blue-300" : "text-slate-400 hover:text-slate-200"}`}
+            aria-checked={false}
+            aria-disabled
+            aria-label="עריכה, נעול בהדגמה"
+            title="העריכה זמינה באפליקציה המלאה"
+            className="flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl text-sm font-bold text-slate-500"
           >
-            <PenTool className="size-3.5" aria-hidden />
+            <Lock className="size-3.5" aria-hidden />
             עריכה
           </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={sim}
-            onClick={() => setMode("sim")}
-            className={`relative flex items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition-colors ${sim ? "text-green-300" : "text-slate-400 hover:text-slate-200"}`}
-          >
-            <Play className={`size-3.5 ${sim ? "fill-current" : ""}`} aria-hidden />
+          <button type="button" role="radio" aria-checked className="flex items-center justify-center gap-1.5 rounded-xl bg-green-400/15 text-sm font-bold text-green-300">
+            <Play className="size-3.5 fill-current" aria-hidden />
             סימולציה
           </button>
         </div>
@@ -232,7 +220,7 @@ export function FlowEngineWidget() {
       {/* Canvas */}
       <div className="relative bg-[linear-gradient(rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.06)_1px,transparent_1px)] bg-[size:20px_20px]">
         <p className="px-3 pt-1 text-xs text-slate-400">
-          {sim ? "לחצו על רכיב כדי לראות את הנתונים שלו ולהפעיל אותו" : "מצב עריכה: לחצו על רכיב כדי לראות את המאפיינים שלו"}
+          לחצו על רכיב כדי לראות את הנתונים שלו ולהפעיל אותו
         </p>
         <svg viewBox="96 6 408 306" className="h-auto w-full select-none [direction:ltr]" role="group" aria-label="תרשים חד־קווי של רשת חלוקה לדוגמה">
           {/* Cables first, the devices over them */}
@@ -252,22 +240,22 @@ export function FlowEngineWidget() {
 
           <g {...device("grid", "רשת חשמל 22kV")}>
             {hit("grid", 280, 9, 40, 46)}
-            <circle cx="300" cy="27" r="15" fill="#1e293b" stroke={mvColor} strokeWidth={w} />
-            <path d="M291.6,27 q4.2,-8.4 8.4,0 q4.2,8.4 8.4,0" fill="none" stroke={mvColor} strokeWidth={w} />
-            <line x1="300" x2="300" y1="42" y2="50" stroke={mvColor} strokeWidth={w} />
-            {port(300, 50, mvColor)}
+            <circle cx="300" cy="27" r="15" fill="#1e293b" stroke={MV} strokeWidth={w} />
+            <path d="M291.6,27 q4.2,-8.4 8.4,0 q4.2,8.4 8.4,0" fill="none" stroke={MV} strokeWidth={w} />
+            <line x1="300" x2="300" y1="42" y2="50" stroke={MV} strokeWidth={w} />
+            {port(300, 50, MV)}
           </g>
           {label(328, 26, "רשת חשמל", "22kV")}
 
           <g {...device("tx", "שנאי T1, 630kVA")}>
             {hit("tx", 280, 57, 40, 58)}
-            <g fill="none" stroke={mvColor} strokeWidth={w}>
+            <g fill="none" stroke={MV} strokeWidth={w}>
               <circle cx="300" cy="78.5" r="11.2" />
               <circle cx="300" cy="93.5" r="11.2" />
               <path d="M300,60 V67 M300,105 V112" />
             </g>
-            {port(300, 60, mvColor)}
-            {port(300, 112, lvColor)}
+            {port(300, 60, MV)}
+            {port(300, 112, LV)}
           </g>
           {label(328, 83, "T1", "630kVA")}
 
@@ -275,21 +263,21 @@ export function FlowEngineWidget() {
 
           <g {...device("bus", "לוח חלוקה ראשי, פס צבירה 400V")}>
             {hit("bus", 105, 171, 390, 18)}
-            <rect x="110" y="178" width="380" height="4" rx="1" fill={sim && live ? LV : IDLE} />
+            <rect x="110" y="178" width="380" height="4" rx="1" fill={live ? LV : IDLE} />
           </g>
           {label(488, 167, "לוח חלוקה ראשי", null, "end")}
 
           {FEEDERS.map((f, i) => {
             const x = 160 + i * 140;
             const on = feederLive(net, f);
-            const faulted = sim && net.faults.includes(f.load);
-            const color = faulted ? FAULT : sim && on ? LV : IDLE;
+            const faulted = net.faults.includes(f.load);
+            const color = faulted ? FAULT : on ? LV : IDLE;
             return (
               <g key={f.load}>
                 {drawBreaker(f.breaker, x, 196, live)}
                 <g {...device(f.load, `עומס ${f.name}, ${f.kva}kVA${faulted ? ": קצר" : ""}`)}>
                   {hit(f.load, x - 18, 241, 36, 42)}
-                  <LoadSymbol x={x - 10} y={246} color={color} width={sim && on ? 2.5 : 1.75} />
+                  <LoadSymbol x={x - 10} y={246} color={color} width={on ? 2.5 : 1.75} />
                   {port(x, 246, color)}
                   {faulted && <path d="M2,-9 L-7,2 L-1,2 L-2,9 L7,-2 L1,-2 Z" transform={`translate(${x + 13},265)`} fill="#facc15" stroke={FAULT} strokeWidth="1.5" strokeLinejoin="round" />}
                 </g>
@@ -298,62 +286,60 @@ export function FlowEngineWidget() {
             );
           })}
         </svg>
-        {sim && (
-          <span
-            className={`absolute end-3 top-8 flex items-center gap-1.5 rounded-full border bg-slate-900/90 px-3 py-1.5 text-xs font-bold ${alerts ? "border-red-800 text-red-300" : "border-slate-700 text-slate-200"}`}
-          >
-            <Bell className="size-3.5" aria-hidden />
-            {alerts ? "תקלה" : "תקין"}
-          </span>
-        )}
+        <span
+          className={`absolute end-3 top-8 flex items-center gap-1.5 rounded-full border bg-slate-900/90 px-3 py-1.5 text-xs font-bold ${alerts ? "border-red-800 text-red-300" : "border-slate-700 text-slate-200"}`}
+        >
+          <Bell className="size-3.5" aria-hidden />
+          {alerts ? "תקלה" : "תקין"}
+        </span>
       </div>
 
       {/* The app's side panels, under the canvas */}
       <div className="grid gap-2 p-2 sm:grid-cols-2">
-        <section className={`rounded-2xl border border-slate-800 bg-slate-900/90 p-3 sm:order-2 ${sim ? "sm:min-h-[14.5rem]" : "sm:col-span-2"}`}>
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-3 sm:order-2 sm:min-h-[14.5rem]">
           <h2 className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-white">
-            {sim ? <Activity className="size-4 text-blue-400" aria-hidden /> : <Settings className="size-4 text-blue-400" aria-hidden />}
-            {sim ? "מצב סימולציה" : "מאפייני בחירה"}
+            <Activity className="size-4 text-blue-400" aria-hidden />
+            מצב סימולציה
           </h2>
-          {sim ? <SimCard id={selected} net={net} onOperate={switchBreaker} onFault={setFault} /> : <EditCard id={selected} />}
+          <SimCard id={selected} net={net} onOperate={switchBreaker} onFault={setFault} />
         </section>
 
-        {sim && (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-3" aria-live="polite">
-            <h2 className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-white">
-              <Clipboard className="size-4 text-blue-400" aria-hidden />
-              יומן מיתוגים
-            </h2>
-            {log.length === 0 ? (
-              <p className="px-4 py-5 text-center text-xs leading-relaxed text-slate-400">היומן ריק. בצעו פעולת מיתוג כדי להוסיף שורה.</p>
-            ) : (
-              <ol className="max-h-48 space-y-1.5 overflow-y-auto" tabIndex={0} aria-label="שורות היומן">
-                {log.map((e) => (
-                  <li key={e.id} className="rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5">
-                    <span className="flex items-center justify-between">
-                      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-blue-700 px-1 text-[11px] font-bold text-white">{e.id}</span>
-                      <span dir="ltr" className="font-mono text-[11px] text-slate-300">
-                        {e.time}
-                      </span>
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-3" aria-live="polite">
+          <h2 className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-white">
+            <Clipboard className="size-4 text-blue-400" aria-hidden />
+            יומן מיתוגים
+          </h2>
+          {log.length === 0 ? (
+            <p className="px-4 py-5 text-center text-xs leading-relaxed text-slate-400">היומן ריק. בצעו פעולת מיתוג כדי להוסיף שורה.</p>
+          ) : (
+            <ol className="max-h-48 space-y-1.5 overflow-y-auto" tabIndex={0} aria-label="שורות היומן">
+              {log.map((e) => (
+                <li key={e.id} className="rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5">
+                  <span className="flex items-center justify-between">
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-blue-700 px-1 text-[11px] font-bold text-white">{e.id}</span>
+                    <span dir="ltr" className="font-mono text-[11px] text-slate-300">
+                      {e.time}
                     </span>
-                    <span className="mt-1 block text-xs font-bold">{e.text}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        )}
+                  </span>
+                  <span className="mt-1 block text-xs font-bold">{e.text}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       </div>
 
-      <Link
-        href="/products#blue-grid"
-        className="flex items-center justify-center gap-1 border-t border-slate-800 px-3 py-2.5 text-center text-xs font-bold text-blue-300 transition-colors hover:text-blue-200"
-      >
-        <span>
-          <bdi>Flow Engine</bdi> המלא: 40 רכיבים, זרמי קצר, סלקטיביות ופקודות מיתוג
-        </span>
-        <ChevronLeft className="size-3.5 shrink-0" aria-hidden />
-      </Link>
+      {!onOwnPage && (
+        <Link
+          href={PAGE}
+          className="flex items-center justify-center gap-1 border-t border-slate-800 px-3 py-2.5 text-center text-xs font-bold text-blue-300 transition-colors hover:text-blue-200"
+        >
+          <span>
+            <bdi>Flow Engine</bdi> המלא: 40 רכיבים, זרמי קצר, סלקטיביות ופקודות מיתוג
+          </span>
+          <ChevronLeft className="size-3.5 shrink-0" aria-hidden />
+        </Link>
+      )}
     </div>
   );
 }
@@ -487,24 +473,6 @@ function SimCard({ id, net, onOperate, onFault }: { id: CompId; net: typeof INIT
   );
 }
 
-function EditCard({ id }: { id: CompId }) {
-  return (
-    <div className="grid items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
-      <CardHead id={id} />
-      <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-        {describe(id).rows.map(([k, v]) => (
-          <div key={k} className="rounded-xl border border-slate-700 px-2 py-1.5">
-            <dt className="text-[11px] text-slate-400">{k}</dt>
-            <dd dir="ltr" className="text-end text-sm font-bold text-white">
-              {v}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
 function Alert({ title, onRepair, children }: { title: string; onRepair?: () => void; children: React.ReactNode }) {
   return (
     <div role="status" className="rounded-xl border border-red-900 bg-red-950/60 p-2.5 text-xs font-semibold text-red-300">
@@ -594,7 +562,18 @@ function CompSymbol({ id }: { id: CompId }) {
   );
 }
 
-function FlowEngineMark({ className }: { className?: string }) {
+function Logo() {
+  return (
+    <>
+      <FlowEngineMark className="size-6 shrink-0" />
+      <span dir="ltr" className="hidden text-sm font-bold tracking-tight whitespace-nowrap min-[420px]:inline">
+        Flow <span className="text-blue-400">Engine</span>
+      </span>
+    </>
+  );
+}
+
+export function FlowEngineMark({ className }: { className?: string }) {
   return (
     <svg viewBox="3 2 18 20" className={className} aria-hidden>
       <g transform="translate(24 0) scale(-1 1)">

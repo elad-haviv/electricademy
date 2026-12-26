@@ -63,6 +63,7 @@ const PAGES = [
   ["login", "/login"],
   ["pricing", "/pricing"],
   ["products", "/products"],
+  ["flow-engine", "/products/flow-engine"],
   ["accessibility", "/accessibility"],
   ["license-exam", "/license-exam"],
   ["not-found", "/no-such-page"],

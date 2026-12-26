@@ -71,9 +71,16 @@ Tracks and articles are divided into categories, each item in one. An admin edit
 - **A new track** must be added to the defaults in `lib/categories.ts`; a test checks it. In a division that was already saved, a new track or article goes to its default category, or to "נושאים נוספים" if that category was deleted.
 - A category whose items are all hidden from the visitor is not shown.
 
+### Levels
+Each track has one level of difficulty from an ordered list, the easiest first. `<TrackLevel>` shows it; for the managers it opens the list (`components/manage/ListMenu.tsx`), where a level is chosen, added, renamed, moved or deleted. `/tracks` filters by category, level and price and sorts, each from a menu: `ListMenu` with the same tools for the managers in the categories and the levels, `FilterSelect` for everything else.
+
+- The list is stored like a division into categories, as the row of kind `levels` in `category_layout`. The defaults are in `lib/levels.ts`, and a new track must be added there too (a test checks it).
+- `changeList` applies one change to the list as it is now. Tracks of a deleted level stay, with no level.
+- `audience`, whom a track is for, is a separate free text. The home page shows only the level.
+
 ### Profiles and writers
 
-One public profile per user, at `/u/<user id>`, edited at `/dashboard/profile`: the name they chose (`user.display_name`, the same one as in the community), a few words, a picture, their articles and their latest public messages. An account that has not chosen a name has no profile, and the Google name and picture are never shown on one. Pictures are cut to a small square in the browser and kept in `profile_picture`, served at `/avatars/<id>`. A manager can take the picture and the words off (`clearProfile`), with a reason and a notification.
+One public profile per user, at `/u/<user id>`, edited at `/dashboard/profile`: the name they chose (`user.display_name`, the same one as in the community), a few words, a picture, their articles, the discussions they opened and their latest replies, with the full lists at `?show=threads|replies|articles&page=`. The lists hold only what everyone sees, for managers too. An account that has not chosen a name has no profile, and the Google name and picture are never shown on one. Pictures are cut to a small square in the browser and kept in `profile_picture`, served at `/avatars/<id>`. A manager can take the picture and the words off (`clearProfile`), with a reason and a notification.
 
 An article's `writer` is a user id: set by itself when an article is created on the site, `writer:` in the frontmatter of one in the repository, and changed by a manager in the article's settings. Until the writer has chosen a name, the article is signed with its `author` text. Show it with `Byline`, never `author` directly.
 
@@ -86,7 +93,7 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 - **Community:** `thread` (optionally linked to a lesson), `post`, `vote` (thanks), `report`, `thread_member` (following and last read), `community_log` (every decision of a manager, and the texts before edits), `notification`. See "Community".
 - **Commerce:** `subscription`, `entitlement`, `product`, `waitlist`.
 - **Simulators:** `simulator` (the registry), `sim_session` (progress events from sim-sdk).
-- **Categories:** `category_layout` (see "Categories").
+- **Categories and levels:** `category_layout` (see "Categories" and "Levels").
 - **License-exam content protection:** `exam_content_access`, `rate_limit_counter`, `content_abuse_event` (see "Content protection" below).
 
 `getDb()` creates the connection lazily, so `next build` doesn't need a database. Pages that query the DB are marked `dynamic = "force-dynamic"`.
@@ -96,8 +103,9 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 `/community`, `/community/<id>`, `/community/new`, `/community/rules`, `/notifications`, and for managers `/admin/community`. Code: `lib/community/` and `components/community/`.
 
 - **Messages** are a small JSON document (`doc.ts`), written with Tiptap and shown as React elements, never as HTML. `cleanDoc` rebuilds it on the server on every save. `body` holds the same message as plain text, for search and excerpts; a message from before the editor has only that.
+- **The discussion page:** the opening message is a sheet with a navy head (`Opening` in `Message.tsx`); the replies stand on the page itself, without a sheet. Beside them, `findBeside` gives what is like the discussion and what is new in its topic.
 - **Quotes** cannot be changed by the person who quotes. The server checks the words against the quoted message, and a quote is shown only while the message still says them, so what was removed or hidden does not live on in quotes.
-- **Names:** always through `publicName` (`store.ts`): the chosen `user.display_name`, otherwise the first word of the account's name. Full names from Google are never shown.
+- **Names:** always through `publicName` (`store.ts`): the chosen `user.display_name`, otherwise the first word of the account's name (a manager's in full, and "משתמש" for an account called like the team). Writing never asks for a name: the forms show it, with a link to the profile, the only place where it is changed.
 - **What managers do is open.** Edit, hide, new title, move and lock are shown to everyone with a reason from a fixed list; the manager's explanation, the original text and the earlier title are shown only to the author and the managers. The author is notified and can appeal once within 30 days. Only spam disappears without a mark. Everything is a row in `community_log`, written in the same transaction as the change.
 - **Reading** goes through `store.ts`, which leaves out what the reader may not see. **Writing** goes through server actions in `actions.ts` (members) and `manage.ts` (managers). Inside an action use `db()` from `tx.ts`, not `getDb()`: a second connection from inside a transaction can block the pool.
 - An answer with a safety warning, or with an open report of dangerous advice, is not promoted as "the answer that helped".
