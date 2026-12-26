@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { cn } from "@electricademy/ui";
 import { ImageTools, type ImageOf } from "@/components/manage/ImageTools";
+import { asideColumn, asideGrid, besideAside } from "./columns";
 
 /**
  * The page of a text to read: an article, a lesson, an interpretation. On phones and tablets it is one plain column.
@@ -52,17 +53,17 @@ export function ReadingPage({
         )}
       </header>
 
-      <div className={cn("mt-8", Boolean(aside) && "lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_17rem] min-[90rem]:grid-cols-[minmax(0,1fr)_19rem] min-[90rem]:gap-12")}>
+      <div className={cn("mt-8", Boolean(aside) && asideGrid)}>
         {/* Before the text in the document, so the keyboard and a screen reader meet the contents first. */}
         {aside && (
           <div
             data-reading-aside
-            className="hidden space-y-8 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto lg:p-1"
+            className={asideColumn}
           >
             {aside}
           </div>
         )}
-        <div className="reading-sheet relative min-w-0 lg:col-start-1 lg:row-start-1 lg:rounded-3xl lg:bg-white lg:p-10 lg:ring-1 lg:ring-slate-200 min-[90rem]:p-12 dark:lg:bg-slate-900 dark:lg:ring-slate-800">
+        <div className={cn(besideAside, "reading-sheet relative lg:rounded-3xl lg:bg-white lg:p-10 lg:ring-1 lg:ring-slate-200 min-[90rem]:p-12 dark:lg:bg-slate-900 dark:lg:ring-slate-800")}>
           {children}
         </div>
       </div>
