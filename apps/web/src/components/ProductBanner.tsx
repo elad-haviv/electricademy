@@ -2,6 +2,9 @@ import Link from "next/link";
 import { inArray } from "drizzle-orm";
 import { getDb, products } from "@electricademy/db";
 
+/** The products that have a page of their own. */
+const PAGES: Record<string, string> = { "license-exam": "/license-exam", "blue-grid": "/products/flow-engine" };
+
 /** Contextual promotion of our products inside lessons/articles. */
 export async function ProductBanner({ slugs }: { slugs: string[] }) {
   if (slugs.length === 0) return null;
@@ -12,7 +15,7 @@ export async function ProductBanner({ slugs }: { slugs: string[] }) {
       {rows.map((p) => (
         <Link
           key={p.slug}
-          href={p.slug === "license-exam" ? "/license-exam" : `/products#${p.slug}`}
+          href={PAGES[p.slug] ?? `/products#${p.slug}`}
           className="flex items-center gap-4 rounded-2xl bg-gradient-to-l from-brand-600 to-brand-800 p-5 text-white shadow-sm transition hover:shadow-md"
         >
           <span className="text-3xl" aria-hidden>
