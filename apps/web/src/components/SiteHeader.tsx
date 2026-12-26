@@ -3,6 +3,7 @@ import { buttonClass } from "@electricademy/ui";
 import { signOutAction } from "@/lib/actions";
 import { canManage, getSessionUser, getViewMode, isEditing } from "@/lib/session";
 import { countAttention } from "@/lib/edits/info";
+import { Bell } from "./community/Bell";
 import { ManageMenu } from "./manage/ManageBar";
 import { NAV_ITEMS } from "./nav";
 import { Logo } from "./Logo";
@@ -29,9 +30,10 @@ export async function SiteHeader() {
             מוצרים
           </Link>
         </nav>
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2 max-sm:gap-1">
           {user ? (
             <>
+              <Bell />
               <Link href="/dashboard" className={buttonClass("secondary", "whitespace-nowrap")}>
                 האזור שלי
               </Link>

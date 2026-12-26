@@ -1,0 +1,304 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { and, count, eq, gt, gte, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { can } from "@electricademy/auth";
+import { communityLog, getDb, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
+import { COMMUNITY_TAGS } from "../labels";
+import { canManage, getCurrentAccess, getSignedInUser, getViewMode } from "../session";
+import { canViewLesson } from "../visibility";
+import { CommunityError, readDoc } from "./doc";
+import { APPEAL_DAYS, APPEALABLE, REPORT_REASONS, type LogKind } from "./labels";
+import { checkName } from "./names";
+import { decisionView, findPeople, findSimilar } from "./store";
+import { atomic, checkMessage, checkPace, db, follow, log, notifyOfMessage, readTarget, targetIds, undo } from "./write";
+
+/**
+ * What members do in the community. Each function is reachable by a direct POST, so each one checks by itself who is
+ * asking (`member`) and what was sent. What managers do is in ./manage.
+ */
+
+export type Answer<T = object> = ({ ok: true } & T) | { ok: false; error: string; reason?: "signed-out" | "name" };
+
+interface Me {
+  id: string;
+  manages: boolean;
+  displayName: string | null;
+}
+
+async function member<T extends object = object>(needs: "read" | "write", run: (me: Me) => Promise<Answer<T>>): Promise<Answer<T>> {
+  try {
+    const user = await getSignedInUser();
+    if (!user) return { ok: false, reason: "signed-out", error: "צריך להתחבר שוב. הטקסט שכתבתם נשמר כאן." };
+    if (await getViewMode()) return { ok: false, error: "בתצוגת מבקר שום דבר לא נשמר." };
+    const [row] = await db().select({ displayName: users.displayName, suspendedUntil: users.suspendedUntil }).from(users).where(eq(users.id, user.id)).limit(1);
+    if (!row) return { ok: false, reason: "signed-out", error: "צריך להתחבר שוב. הטקסט שכתבתם נשמר כאן." };
+    if (needs === "write") {
+      if (!can(await getCurrentAccess(), "community.post")) return { ok: false, error: "אין הרשאה לכתוב בקהילה." };
+      if (row.suspendedUntil && row.suspendedUntil > new Date()) return { ok: false, error: "הכתיבה בקהילה הושעתה. הפרטים נמצאים בהתראות." };
+    }
+    const me = { id: user.id, manages: await canManage(), displayName: row.displayName };
+    return await atomic(() => run(me));
+  } catch (error) {
+    if (error instanceof CommunityError) return { ok: false, error: error.message };
+    if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? "קלט לא תקין" };
+    console.error("[community] action failed", error);
+    return { ok: false, error: "משהו השתבש, ולא נשמר דבר. הטקסט נשאר כאן, ואפשר לנסות שוב." };
+  }
+}
+
+const id = z.number().int().positive().max(2_147_483_647);
+const target = z.object({ type: z.enum(["thread", "post"]), id });
+const refresh = (threadId: number) => {
+  revalidatePath("/community");
+  revalidatePath(`/community/${threadId}`);
+};
+
+/* ───────────── Name ───────────── */
+
+/** Outside the action's transaction: a name that is taken would end it. */
+async function saveName(me: Me, typed: string): Promise<string | null> {
+  const checked = checkName(typed, me.manages);
+  if ("error" in checked) return checked.error;
+  if (checked.name === me.displayName) return null;
+  try {
+    await getDb().update(users).set({ displayName: checked.name }).where(eq(users.id, me.id));
+    return null;
+  } catch (error) {
+    const code = (error as { code?: string }).code ?? (error as { cause?: { code?: string } }).cause?.code;
+    if (code === "23505") return "השם הזה כבר תפוס. נסו להוסיף אות או מספר.";
+    throw error;
+  }
+}
+
+export async function setDisplayName(typed: string): Promise<Answer> {
+  return member<object>("write", async (me) => {
+    const problem = await saveName(me, z.string().max(200).parse(typed));
+    if (problem) return { ok: false, reason: "name", error: problem };
+    revalidatePath("/community", "layout");
+    return { ok: true };
+  });
+}
+
+/** Nobody writes before choosing how they are called here: an account's name is a full name from Google. */
+async function needName(me: Me, typed: string | undefined): Promise<Answer | null> {
+  if (me.displayName) return null;
+  const problem = typed === undefined ? "בחרו איך יקראו לכם בקהילה." : await saveName(me, typed);
+  return problem ? { ok: false, reason: "name", error: problem } : null;
+}
+
+/* ───────────── Writing ───────────── */
+
+const name = z.string().max(200).optional();
+const title = z.string().trim().min(5, "הכותרת קצרה מדי. כתבו לפחות 5 תווים.").max(200, "הכותרת ארוכה מדי.");
+const newThread = z.object({ title, tag: z.enum(Object.keys(COMMUNITY_TAGS) as [string, ...string[]], "בחרו נושא"), doc: z.unknown(), lessonPath: z.string().max(300).optional(), name });
+
+export async function createThread(input: z.input<typeof newThread>): Promise<Answer<{ id: number }>> {
+  return member("write", async (me) => {
+    const p = newThread.parse(input);
+    const message = await checkMessage(p.doc, null, null, 10);
+    if (!me.manages) await checkPace(me.id, message, "thread");
+    const unnamed = await needName(me, p.name);
+    if (unnamed && !unnamed.ok) return unnamed;
+    const lessonPath = p.lessonPath && (await canViewLesson(p.lessonPath)) ? p.lessonPath : null;
+    const [thread] = await db().insert(threads).values({ title: p.title, tag: p.tag, body: message.text, doc: message.doc, lessonPath, authorId: me.id }).returning({ id: threads.id });
+    await follow(me.id, thread!.id);
+    await notifyOfMessage({ threadId: thread!.id, postId: null, actorId: me.id, ...message, isNewThread: true });
+    refresh(thread!.id);
+    return { ok: true, id: thread!.id };
+  });
+}
+
+const newReply = z.object({ threadId: id, doc: z.unknown(), name });
+
+export async function createReply(input: z.input<typeof newReply>): Promise<Answer<{ id: number }>> {
+  return member("write", async (me) => {
+    const p = newReply.parse(input);
+    const [thread] = await db().select({ hiddenAt: threads.hiddenAt, lockedAt: threads.lockedAt }).from(threads).where(eq(threads.id, p.threadId)).limit(1);
+    if (!thread || (thread.hiddenAt && !me.manages)) return { ok: false, error: "הדיון לא נמצא." };
+    if (thread.lockedAt && !me.manages) return { ok: false, error: "הדיון נעול לתגובות חדשות." };
+    const message = await checkMessage(p.doc, p.threadId);
+    if (!me.manages) await checkPace(me.id, message, "reply");
+    const unnamed = await needName(me, p.name);
+    if (unnamed && !unnamed.ok) return unnamed;
+    const [post] = await db().insert(posts).values({ threadId: p.threadId, authorId: me.id, body: message.text, doc: message.doc }).returning({ id: posts.id });
+    await db().update(threads).set({ lastActivityAt: new Date() }).where(eq(threads.id, p.threadId));
+    await follow(me.id, p.threadId, true, post!.id);
+    await notifyOfMessage({ threadId: p.threadId, postId: post!.id, actorId: me.id, ...message });
+    refresh(p.threadId);
+    return { ok: true, id: post!.id };
+  });
+}
+
+/** For a few minutes a typing mistake is corrected without a mark, as long as nobody has answered. */
+const QUIET_MS = 5 * 60_000;
+
+const ownEdit = z.object({ target, doc: z.unknown(), was: z.string().max(20_000), title: title.optional() });
+
+export async function editOwn(input: z.input<typeof ownEdit>): Promise<Answer> {
+  return member<object>("write", async (me) => {
+    const p = ownEdit.parse(input);
+    const m = await readTarget(p.target);
+    if (!m || m.authorId !== me.id || m.deletedAt) return { ok: false, error: "ההודעה לא נמצאה." };
+    if (m.hiddenAt || (m.thread.hiddenAt && !me.manages)) return { ok: false, error: "ההודעה הוסתרה, ולכן אי אפשר לערוך אותה. אפשר לערער על ההחלטה." };
+    if (m.body !== p.was) return { ok: false, error: "ההודעה השתנתה בינתיים. רעננו את העמוד ונסו שוב." };
+    const about = targetIds(p.target, m.threadId);
+    const [byManager] = await db()
+      .select({ reason: communityLog.reason })
+      .from(communityLog)
+      .where(and(eq(communityLog.kind, "edit"), eq(communityLog.threadId, about.threadId), about.postId === null ? isNull(communityLog.postId) : eq(communityLog.postId, about.postId), isNull(communityLog.undoneAt)))
+      .limit(1);
+    if (byManager && byManager.reason !== "technical" && !me.manages) return { ok: false, error: "מנהל האתר ערך את ההודעה הזאת. כדי לשנות אותה אפשר לערער, או לכתוב תגובה חדשה." };
+    const message = await checkMessage(p.doc, m.threadId, readDoc(m), p.target.type === "thread" ? 10 : 2);
+    const answered = await db().$count(posts, and(eq(posts.threadId, m.threadId), gt(posts.id, about.postId ?? 0), isNull(posts.deletedAt)));
+    const reported = await db().$count(reports, and(eq(reports.targetType, p.target.type), eq(reports.targetId, p.target.id)));
+    const quiet = !m.editedAt && !answered && !reported && Date.now() - m.createdAt.getTime() < QUIET_MS;
+    const next = { body: message.text, doc: message.doc, editedAt: quiet ? null : new Date() };
+    if (p.target.type === "thread") {
+      const newTitle = p.title ?? m.thread.title;
+      const [renamed] = await db().select({ id: communityLog.id }).from(communityLog).where(and(eq(communityLog.kind, "retitle"), eq(communityLog.threadId, m.threadId), isNull(communityLog.undoneAt))).limit(1);
+      if (renamed && newTitle !== m.thread.title && !me.manages) return { ok: false, error: "מנהל האתר שינה את הכותרת, ולכן אי אפשר לשנות אותה." };
+      await db().update(threads).set({ ...next, title: newTitle }).where(eq(threads.id, p.target.id));
+    } else await db().update(posts).set(next).where(eq(posts.id, p.target.id));
+    // every version is kept for the managers, so that a report meets the text that was reported
+    await log({ kind: "self-edit", actorId: me.id, subjectId: me.id, ...about, before: { body: m.body, doc: m.doc } });
+    refresh(m.threadId);
+    return { ok: true };
+  });
+}
+
+export async function deleteOwn(input: z.input<typeof target>): Promise<Answer<{ gone: boolean }>> {
+  return member("read", async (me) => {
+    const t = target.parse(input);
+    const m = await readTarget(t);
+    if (!m || m.authorId !== me.id || m.deletedAt) throw new CommunityError("ההודעה לא נמצאה.");
+    const about = targetIds(t, m.threadId);
+    const reported = await db().$count(reports, and(eq(reports.targetType, t.type), eq(reports.targetId, t.id), eq(reports.resolved, false)));
+    // kept only while someone still has to look at it
+    const before = reported || m.hiddenAt ? { body: m.body, doc: m.doc } : null;
+    const gone = { body: "", doc: null, deletedAt: new Date() };
+    const alone = t.type === "thread" && (await db().$count(posts, and(eq(posts.threadId, t.id), isNull(posts.deletedAt)))) === 0;
+    if (t.type === "thread") await db().update(threads).set({ ...gone, ...(alone && { title: "דיון שנמחק" }) }).where(eq(threads.id, t.id));
+    else {
+      await db().update(posts).set(gone).where(eq(posts.id, t.id));
+      await db().update(threads).set({ acceptedPostId: null, acceptedByManager: false }).where(and(eq(threads.id, m.threadId), eq(threads.acceptedPostId, t.id)));
+    }
+    if (!before)
+      await db().delete(communityLog).where(and(eq(communityLog.kind, "self-edit"), eq(communityLog.threadId, about.threadId), about.postId === null ? isNull(communityLog.postId) : eq(communityLog.postId, about.postId)));
+    await log({ kind: "self-delete", actorId: me.id, subjectId: me.id, ...about, before });
+    refresh(m.threadId);
+    return { ok: true, gone: alone };
+  });
+}
+
+/* ───────────── Reacting ───────────── */
+
+/** A message that this member may see and react to. */
+async function shown(me: Me, input: z.input<typeof target>) {
+  const t = target.parse(input);
+  const m = await readTarget(t);
+  if (!m || m.deletedAt || m.hiddenAt || (m.thread.hiddenAt && !me.manages)) throw new CommunityError("ההודעה לא נמצאה.");
+  return { t, m };
+}
+
+export async function toggleThanks(input: z.input<typeof target>, on: boolean): Promise<Answer> {
+  return member<object>("write", async (me) => {
+    const { t, m } = await shown(me, input);
+    if (m.authorId === me.id) return { ok: false, error: "אי אפשר להודות לעצמך." };
+    const key = { userId: me.id, targetType: t.type, targetId: t.id };
+    if (on) await db().insert(votes).values({ ...key, value: 1 }).onConflictDoNothing();
+    else await db().delete(votes).where(and(eq(votes.userId, me.id), eq(votes.targetType, t.type), eq(votes.targetId, t.id)));
+    refresh(m.threadId);
+    return { ok: true };
+  });
+}
+
+/** The asker, or a manager, marks the reply that helped, or takes the mark off. */
+export async function acceptAnswer(threadId: number, postId: number, on: boolean): Promise<Answer> {
+  return member<object>("write", async (me) => {
+    const { m } = await shown(me, { type: "post", id: postId });
+    if (m.threadId !== threadId || (m.thread.authorId !== me.id && !me.manages)) return { ok: false, error: "רק מי שפתח את הדיון יכול לסמן את התשובה שעזרה." };
+    const byManager = m.thread.authorId !== me.id;
+    await db().update(threads).set({ acceptedPostId: on ? postId : null, acceptedByManager: on && byManager }).where(eq(threads.id, threadId));
+    const about = { threadId, postId };
+    if (!on) await undo(["accept"], about);
+    const logId = await log({ kind: on ? "accept" : "unaccept", actorId: me.id, subjectId: m.authorId, ...about });
+    if (on && m.authorId !== me.id) await db().insert(notifications).values({ userId: m.authorId, kind: "accepted", ...about, actorId: me.id, logId });
+    refresh(threadId);
+    return { ok: true };
+  });
+}
+
+const report = z.object({ target, reason: z.enum(Object.keys(REPORT_REASONS) as [keyof typeof REPORT_REASONS], "בחרו סיבה"), detail: z.string().trim().max(1_000).optional() });
+
+export async function reportMessage(input: z.input<typeof report>): Promise<Answer> {
+  return member<object>("write", async (me) => {
+    const p = report.parse(input);
+    if (p.reason === "other" && !p.detail) return { ok: false, error: "כתבו בכמה מילים מה הבעיה." };
+    const { m } = await shown(me, p.target);
+    if (m.authorId === me.id) return { ok: false, error: "אי אפשר לדווח על הודעה שלך. אפשר לערוך או למחוק אותה." };
+    const [today] = await db().select({ n: count() }).from(reports).where(and(eq(reports.reporterId, me.id), gte(reports.createdAt, new Date(Date.now() - 86_400_000))));
+    if (today!.n >= 10) return { ok: false, error: "הגעתם למספר הדיווחים המרבי ליום." };
+    await db().insert(reports).values({ reporterId: me.id, targetType: p.target.type, targetId: p.target.id, reason: p.reason, detail: p.detail || null }).onConflictDoNothing();
+    refresh(m.threadId);
+    return { ok: true };
+  });
+}
+
+/* ───────────── Reading ───────────── */
+
+export async function markRead(threadId: number, lastId: number): Promise<Answer> {
+  return member<object>("read", async (me) => {
+    const [thread, last] = [id.parse(threadId), z.number().int().min(0).parse(lastId)];
+    const [found] = await db().select({ hiddenAt: threads.hiddenAt, authorId: threads.authorId }).from(threads).where(eq(threads.id, thread)).limit(1);
+    if (!found || (found.hiddenAt && !me.manages && found.authorId !== me.id)) return { ok: false, error: "הדיון לא נמצא." };
+    await db()
+      .insert(threadMembers)
+      .values({ userId: me.id, threadId: thread, lastReadPostId: last })
+      .onConflictDoUpdate({ target: [threadMembers.userId, threadMembers.threadId], set: { lastReadPostId: sql`greatest(${threadMembers.lastReadPostId}, ${last})` } });
+    await db().update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.userId, me.id), eq(notifications.threadId, thread), isNull(notifications.readAt)));
+    return { ok: true };
+  });
+}
+
+export async function markAllRead(): Promise<Answer> {
+  return member<object>("read", async (me) => {
+    await db().update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.userId, me.id), isNull(notifications.readAt)));
+    revalidatePath("/notifications");
+    return { ok: true };
+  });
+}
+
+export async function setFollowing(threadId: number, on: boolean): Promise<Answer> {
+  return member<object>("read", async (me) => {
+    const { m } = await shown(me, { type: "thread", id: threadId }).catch(() => ({ m: null }));
+    if (!m) return { ok: false, error: "הדיון לא נמצא." };
+    await follow(me.id, m.threadId, z.boolean().parse(on));
+    revalidatePath(`/community/${m.threadId}`);
+    return { ok: true };
+  });
+}
+
+export async function searchPeople(query: string, threadId: number | null): Promise<Answer<{ people: { id: string; name: string; here: boolean; manager: boolean }[] }>> {
+  return member("write", async (me) => ({ ok: true, people: await findPeople(z.string().max(40).parse(query).trim(), id.nullable().parse(threadId), me.id) }));
+}
+
+export async function similarThreads(typed: string): Promise<{ id: number; title: string; replies: number }[]> {
+  return findSimilar(z.string().max(200).catch("").parse(typed)).catch(() => []);
+}
+
+/* ───────────── Appeals ───────────── */
+
+export async function appeal(logId: number, text: string): Promise<Answer> {
+  return member<object>("read", async (me) => {
+    const words = z.string().trim().min(5, "כתבו בכמה מילים למה ההחלטה לא נכונה.").max(1_000, "אפשר עד 1,000 תווים.").parse(text);
+    const [row] = await db().select().from(communityLog).where(and(eq(communityLog.id, id.parse(logId)), eq(communityLog.subjectId, me.id))).limit(1);
+    if (!row || !APPEALABLE.includes(row.kind as LogKind)) return { ok: false, error: "ההחלטה לא נמצאה." };
+    if (!decisionView(row)!.canAppeal) return { ok: false, error: `אפשר לערער פעם אחת, ובתוך ${APPEAL_DAYS} ימים.` };
+    await db().update(communityLog).set({ appeal: words, appealedAt: new Date() }).where(and(eq(communityLog.id, row.id), isNull(communityLog.appeal)));
+    if (row.threadId) refresh(row.threadId);
+    revalidatePath("/notifications");
+    return { ok: true };
+  });
+}

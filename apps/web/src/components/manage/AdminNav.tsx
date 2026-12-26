@@ -7,6 +7,7 @@ import { cn } from "@electricademy/ui";
 
 const PAGES = [
   ["/admin", "סקירה ותוכן"],
+  ["/admin/community", "קהילה"],
   ["/admin/media", "ספריית מדיה"],
   ["/admin/notes", "הערות ל-Claude"],
   ["/admin/history", "היסטוריה"],

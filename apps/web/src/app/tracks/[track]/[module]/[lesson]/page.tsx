@@ -1,3 +1,4 @@
+import { LessonQuestions } from "@/components/community/LessonQuestions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -160,6 +161,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
       </div>
 
       {allowed && !editor && (
+        <LessonQuestions path={path} />
         <LessonFooter
           path={path}
           written={Boolean(lesson)}

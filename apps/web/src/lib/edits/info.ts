@@ -1,4 +1,5 @@
 import "server-only";
+import { countCommunityWork } from "../community/store";
 import { cache } from "react";
 import { countDistinct, like } from "drizzle-orm";
 import * as repo from "@electricademy/content";
@@ -244,7 +245,10 @@ export async function listAttention(): Promise<Attention[]> {
 }
 
 /** How many things wait for an answer of the owner, for the dot on the menu. A draft waits quietly. */
-export const countAttention = cache(async () => (await listAttention().catch(() => [])).filter((a) => a.kind !== "draft").length);
+export const countAttention = cache(async () => {
+  const [items, community] = await Promise.all([listAttention().catch(() => []), countCommunityWork().catch(() => 0)]);
+  return items.filter((a) => a.kind !== "draft").length + community;
+});
 
 export interface ContentRow {
   kind: EditKind;

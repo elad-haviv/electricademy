@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   customType,
@@ -33,8 +34,12 @@ export const users = pgTable("user", {
   level: text("level"),
   bio: text("bio"),
   xp: integer("xp").notNull().default(0),
+  /** The name shown in the community, chosen by the member. null = not chosen yet (lib/community/names.ts). */
+  displayName: text("display_name"),
+  /** Until then the member may read and not write in the community; set by a manager. */
+  suspendedUntil: timestamp("suspended_until", { mode: "date" }),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("user_display_name_idx").on(sql`lower(${t.displayName})`)]);
 
 export const accounts = pgTable(
   "account",
@@ -131,24 +136,38 @@ export const quizAttempts = pgTable("quiz_attempt", {
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 
-/* ───────────── Community ───────────── */
+/* ───────────── Community (docs/ARCHITECTURE.md, "Community") ───────────── */
 
 export const threads = pgTable(
   "thread",
   {
     id: serial("id").primaryKey(),
     title: text("title").notNull(),
+    /** The words of `doc`, without its quotes: for search, excerpts and checking quotes. */
     body: text("body").notNull(),
+    /** The text with its formatting; the shape is owned by the web app (lib/community/doc.ts). null = plain text from before. */
+    doc: jsonb("doc").$type<unknown>(),
     tag: text("tag").notNull(),
     authorId: text("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     /** Optional link to the lesson the discussion is about. */
     lessonPath: text("lesson_path"),
     acceptedPostId: integer("accepted_post_id"),
-    /** Hidden by an admin: nobody else sees it. */
+    /** The answer was marked by a manager and not by the asker. */
+    acceptedByManager: boolean("accepted_by_manager").notNull().default(false),
+    /** Hidden by a manager: only managers and the author see it. */
     hiddenAt: timestamp("hidden_at", { mode: "date" }),
+    pinnedAt: timestamp("pinned_at", { mode: "date" }),
+    /** Closed to new replies by a manager. */
+    lockedAt: timestamp("locked_at", { mode: "date" }),
+    /** The opening text was deleted by its author; the replies stay. */
+    deletedAt: timestamp("deleted_at", { mode: "date" }),
+    /** Edited by its author. A manager's edit is in community_log. */
+    editedAt: timestamp("edited_at", { mode: "date" }),
+    /** The last new message; what the list is sorted by. */
+    lastActivityAt: timestamp("last_activity_at", { mode: "date" }).notNull().defaultNow(),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
-  (t) => [index("thread_tag_idx").on(t.tag), index("thread_created_idx").on(t.createdAt)],
+  (t) => [index("thread_tag_idx").on(t.tag), index("thread_created_idx").on(t.createdAt), index("thread_activity_idx").on(t.lastActivityAt), index("thread_lesson_idx").on(t.lessonPath)],
 );
 
 export const posts = pgTable(
@@ -158,11 +177,81 @@ export const posts = pgTable(
     threadId: integer("thread_id").notNull().references(() => threads.id, { onDelete: "cascade" }),
     authorId: text("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
-    /** Hidden by an admin: nobody else sees it. */
+    doc: jsonb("doc").$type<unknown>(),
+    /** Hidden by a manager: only managers and the author see it. */
     hiddenAt: timestamp("hidden_at", { mode: "date" }),
+    deletedAt: timestamp("deleted_at", { mode: "date" }),
+    editedAt: timestamp("edited_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
-  (t) => [index("post_thread_idx").on(t.threadId)],
+  (t) => [index("post_thread_idx").on(t.threadId), index("post_author_idx").on(t.authorId)],
+);
+
+/** What a member has read of a discussion, and whether they follow it. */
+export const threadMembers = pgTable(
+  "thread_member",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    threadId: integer("thread_id").notNull().references(() => threads.id, { onDelete: "cascade" }),
+    /** 0 = only the opening message. */
+    lastReadPostId: integer("last_read_post_id").notNull().default(0),
+    following: boolean("following").notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.threadId] }), index("thread_member_thread_idx").on(t.threadId)],
+);
+
+/**
+ * Everything a manager did in the community, and every earlier version of an edited message. The public notices
+ * ("edited by a manager, because...") are read from here, so an action cannot be done without its notice.
+ * Rows are only added; undoing an action adds a row and sets `undoneAt` on the first one.
+ */
+export const communityLog = pgTable(
+  "community_log",
+  {
+    id: serial("id").primaryKey(),
+    threadId: integer("thread_id").references(() => threads.id, { onDelete: "cascade" }),
+    /** null = the thread itself (its title, topic or opening message). */
+    postId: integer("post_id").references(() => posts.id, { onDelete: "cascade" }),
+    /** Kinds: lib/community/labels.ts, LOG_KINDS. */
+    kind: text("kind").notNull(),
+    actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
+    /** Whose message or account it was. */
+    subjectId: text("subject_id").references(() => users.id, { onDelete: "cascade" }),
+    /** One of REASONS; its wording is public. */
+    reason: text("reason"),
+    /** An explanation for the author only. */
+    note: text("note"),
+    /** Before and after, for the author and the managers only: a removed text may be private or dangerous. */
+    before: jsonb("before").$type<unknown>(),
+    after: jsonb("after").$type<unknown>(),
+    undoneAt: timestamp("undone_at", { mode: "date" }),
+    appeal: text("appeal"),
+    appealedAt: timestamp("appealed_at", { mode: "date" }),
+    appealAccepted: boolean("appeal_accepted"),
+    appealAnswer: text("appeal_answer"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("community_log_thread_idx").on(t.threadId), index("community_log_created_idx").on(t.createdAt), index("community_log_subject_idx").on(t.subjectId)],
+);
+
+/** Notifications inside the site. */
+export const notifications = pgTable(
+  "notification",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** Kinds: lib/community/labels.ts, NOTICE_KINDS. */
+    kind: text("kind").notNull(),
+    threadId: integer("thread_id").references(() => threads.id, { onDelete: "cascade" }),
+    postId: integer("post_id").references(() => posts.id, { onDelete: "cascade" }),
+    logId: integer("log_id").references(() => communityLog.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
+    /** How many new messages one unread notification stands for. */
+    count: integer("count").notNull().default(1),
+    readAt: timestamp("read_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("notification_user_idx").on(t.userId, t.readAt)],
 );
 
 /** Discussion under a licensing-exam bank question (/license-exam/q/<n>). */
@@ -204,10 +293,12 @@ export const reports = pgTable("report", {
   reporterId: text("reporter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   targetType: voteTargetEnum("target_type").notNull(),
   targetId: integer("target_id").notNull(),
+  /** One of REPORT_REASONS (lib/community/labels.ts). */
   reason: text("reason").notNull(),
+  detail: text("detail"),
   resolved: boolean("resolved").notNull().default(false),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("report_open_idx").on(t.reporterId, t.targetType, t.targetId).where(sql`not ${t.resolved}`)]);
 
 /* ───────────── Commerce ───────────── */
 
