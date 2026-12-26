@@ -76,7 +76,7 @@ Each track has one level of difficulty from an ordered list, the easiest first. 
 
 - The list is stored like a division into categories, as the row of kind `levels` in `category_layout`. The defaults are in `lib/levels.ts`, and a new track must be added there too (a test checks it).
 - `changeList` applies one change to the list as it is now. Tracks of a deleted level stay, with no level.
-- `audience`, whom a track is for, is a separate free text. The home page shows only the level.
+- `audience`, whom a track is for, is a separate free text. It shows on the track's own page; the card (`components/tracks/TrackCard.tsx`, the same one on the home page and on `/tracks`) shows only the level.
 
 ### Profiles and writers
 

@@ -1,24 +1,18 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Card } from "@electricademy/ui";
 import { PageBanner } from "@/components/PageBanner";
-import { countReadyLessons, FINISH_MODULE, type Track } from "@electricademy/content";
+import { type Track } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { FilterSelect } from "@/components/categories/FilterSelect";
 import { groupByCategory, OTHER_ID } from "@/lib/categories";
 import { categoryFields, getLayout } from "@/lib/categoryStore";
 import { getLevels } from "@/lib/levelStore";
+import { TrackCard, trackGrid } from "@/components/tracks/TrackCard";
 import { ListMenu } from "@/components/manage/ListMenu";
-import { TrackLevel } from "@/components/manage/TrackLevel";
 import { PencilText } from "@/components/manage/PencilText";
-import { getCourses, getTracks, hasOwnTier, siteImage } from "@/lib/edits/catalog";
-import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
+import { getCourses, getTracks, siteImage } from "@/lib/edits/catalog";
+import { SiteText } from "@/components/manage/EditText";
 import { ManageLink } from "@/components/manage/ManageLink";
-import { Tags } from "@/components/manage/Tags";
-import { ItemTools } from "@/components/manage/ItemTools";
-import { HiddenBadge } from "@/components/HiddenBadge";
-import { lessonCountText } from "@/lib/lessonCount";
 import { seesHidden, visibleTo } from "@/lib/visibility";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
@@ -109,29 +103,10 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             <h2 id={`group-${g.id}`} className="mb-4 text-2xl font-black">
               {!sort && fields?.[g.id] ? <PencilText field={fields[g.id]!}>{g.name}</PencilText> : g.name}
             </h2>
-            <ul className="grid gap-4 lg:grid-cols-2">
+            <ul className={trackGrid}>
               {g.items.map((t) => (
-                <li key={t.slug} className="relative">
-                  <CardLink href={`/tracks/${t.slug}`} label={t.title}>
-                    <Card className="flex h-full items-start gap-4 transition hover:ring-brand-400">
-                      <span className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl bg-[#0d1a4a] sm:w-32">
-                        {t.image && <Image src={t.image} alt="" fill sizes="128px" className="object-cover" />}
-                      </span>
-                      <div className="flex-1 has-[[data-pencil]]:pe-8">
-                        <p className="text-xs font-bold text-slate-600 dark:text-slate-400"><TrackLevel slug={t.slug} title={t.title} /></p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-lg font-bold"><EditText kind="track" id={t.slug} field="title">{t.title}</EditText></h3>
-                          <Tags kind="track" id={t.slug} title={t.title} tier={t.tier} ownTier={hasOwnTier(t)} />
-                          <HiddenBadge item={t} />
-                        </div>
-                        <p className="text-sm text-slate-600 dark:text-slate-400"><EditText kind="track" id={t.slug} field="description">{t.description}</EditText></p>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          {t.course ? `${t.modules.filter((m) => m.slug !== FINISH_MODULE).length} פרקים` : `${t.modules.length} מודולים`} · {lessonCountText(t.modules.reduce((n, m) => n + m.lessons.length, 0), countReadyLessons(t, admin))} · <EditText kind="track" id={t.slug} field="audience">{t.audience}</EditText>
-                        </p>
-                      </div>
-                    </Card>
-                  </CardLink>
-                  <ItemTools kind="track" id={t.slug} title={t.title} className="absolute end-3 top-3 z-10" />
+                <li key={t.slug} className="grid">
+                  <TrackCard track={t} />
                 </li>
               ))}
             </ul>
