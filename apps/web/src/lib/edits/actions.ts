@@ -8,7 +8,7 @@ import { contentRequests, getDb, givePro, revokePro } from "@electricademy/db";
 import { VIEW_COOKIE, viewMode } from "../manageMode";
 import { layoutSchema, type CategoryKind, type CategoryLayout } from "../categories";
 import { readLayout, writeLayout } from "../categoryStore";
-import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem } from "../media";
+import { listMedia, listSitePictures, mediaUsage, removeMedia, setMediaAlt, type MediaItem, type SitePicture } from "../media";
 import { canManage, getSignedInUser } from "../session";
 import { baseItem, editorState, itemInfo as readItemInfo, publicPartner, twinOf, type ItemInfo } from "./info";
 import { articleMetaSchema, EDIT_KINDS, editKey, FIELDS, parseCategoryKey, parseHeadingKey, parseKey, VALUE_SCHEMAS, type EditKind } from "./keys";
@@ -397,7 +397,7 @@ export async function setPro(email: string, on: boolean): Promise<Result> {
 
 const mediaId = z.uuid();
 
-export async function getLibrary(): Promise<Result<{ items: MediaItem[]; site: { src: string; name: string }[] }>> {
+export async function getLibrary(): Promise<Result<{ items: MediaItem[]; site: SitePicture[] }>> {
   return manager(async () => ({ ok: true, items: await listMedia(), site: await listSitePictures() }));
 }
 

@@ -2,12 +2,16 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { desc, eq, sql } from "drizzle-orm";
+import { LEGISLATION, readLegislationFigures } from "@electricademy/content";
 import { getDb, mediaFiles } from "@electricademy/db";
+import { AGL_IMAGES } from "@/components/airfield/images";
 import { listArticles, getTracks } from "./edits/catalog";
 import { itemHref, itemTitle, repositoryTexts } from "./edits/info";
 import { parseKey } from "./edits/keys";
 import { editsHolding } from "./edits/store";
 import { sniff } from "./mediaTypes";
+import { COURSES } from "./courses";
+import { SITE_IMAGES } from "./siteTexts";
 
 /** The media library: files the owner uploaded, kept in the database (table media_file). */
 export interface MediaItem {
@@ -93,22 +97,68 @@ export async function removeMedia(id: string): Promise<{ used: { title: string; 
   return null;
 }
 
-const FOLDERS: Record<string, string> = { airfield: "תאורת שדות תעופה", articles: "מאמרים", courses: "קורסים", labs: "מעבדות", legislation: "חוק ותקנות", tracks: "מסלולים" };
+/** One of the site's own pictures. */
+export interface SitePicture {
+  src: string;
+  name: string;
+  /** What it shows, where the site says so. */
+  alt: string;
+  group: string;
+}
 
-/** The site's own pictures, from public/images. They come with the code: they can be picked and not changed. */
-export async function listSitePictures(): Promise<{ src: string; name: string }[]> {
+/** Folders of public/images, in the order the library shows them. */
+const FOLDERS: Record<string, string> = { "": "באנרים", tracks: "מסלולים", courses: "קורסים", articles: "מאמרים", airfield: "תאורת שדות תעופה", labs: "סימולטורים", legislation: "חוק ותקנות" };
+const OTHER = "אחר";
+
+/** Pictures whose name on the site is not written beside them in the content. */
+const NAMES: Record<string, string> = {
+  "articles/floating-supply-path": "זינה צפה: המעגל שנסגר דרך הקיבוליות",
+  "articles/insulation-monitor-hakel": "משגוח בידוד בלוח (Mattesák, Wikimedia Commons, CC BY-SA 4.0)",
+  "labs/agl-find-short": "תאורת מסלול: מציאת הקצר",
+  "labs/agl-series": "תאורת מסלול: מעגל טורי",
+  "labs/genset-explorer": "גנרטור דיזל בתלת־ממד",
+  "labs/genset-simulator": "סימולטור גנרטור ו־ATS",
+  "labs/hv-edu-lineup": "לוח מתח גבוה SM6",
+  "labs/hv-edu-units": "יחידות תפקוד SM6",
+  "labs/ladder-editor": "עורך הסולם",
+  "labs/ladder-simulation": "סימולציה של תוכנית סולם",
+  "labs/protect-rcd": "מפסק מגן",
+  "labs/protect-tn": "איפוס (TN)",
+};
+
+/**
+ * The site's own pictures: everything in public/images, so a picture that is added there is in the library too. They
+ * come with the code: they can be picked and not changed. The photos inside the high-voltage course and the figures of
+ * the licence exams are not here, because their addresses are open only to whoever may see them.
+ */
+export async function listSitePictures(): Promise<SitePicture[]> {
   const root = path.join(process.cwd(), "public", "images");
   const base = fs.existsSync(root) ? root : path.join(process.cwd(), "apps", "web", "public", "images");
-  const covers = new Map<string, string>();
-  for (const t of await getTracks()) if (t.image) covers.set(t.image, t.title);
-  for (const a of await listArticles()) if (a.image) covers.set(a.image, a.title);
+  const names = new Map<string, string>();
+  for (const t of await getTracks()) if (t.image) names.set(t.image, t.title);
+  for (const c of COURSES) if (c.image) names.set(c.image, c.title);
+  for (const a of await listArticles()) if (a.image) names.set(a.image, a.title);
+  for (const b of Object.values(SITE_IMAGES)) if (!names.has(b.src)) names.set(b.src, b.label);
+  for (const [k, name] of Object.entries(NAMES)) names.set(`/images/${k}.webp`, name);
+  const alts = new Map<string, string>();
+  for (const [name, image] of Object.entries(AGL_IMAGES)) alts.set(`/images/airfield/${name}.webp`, image.alt);
+  for (const { slug } of LEGISLATION) {
+    const { images = [], omitted = [] } = readLegislationFigures(slug);
+    for (const f of [...images, ...omitted.flat()]) if (f) alts.set(`/images/legislation/${f.src}`, f.alt);
+  }
   try {
+    const order = Object.values(FOLDERS);
     return fs
       .readdirSync(base, { recursive: true, withFileTypes: true })
-      .filter((e) => e.isFile() && /\.(webp|png|jpe?g)$/.test(e.name))
-      .map((e) => `/images/${path.relative(base, path.join(e.parentPath, e.name)).split(path.sep).join("/")}`)
+      .filter((e) => e.isFile() && /\.(webp|png|jpe?g|svg)$/.test(e.name))
+      .map((e) => path.relative(base, path.join(e.parentPath, e.name)).split(path.sep).join("/"))
       .sort()
-      .map((src) => ({ src, name: covers.get(src) ?? `${FOLDERS[src.split("/")[2] ?? ""] ?? "האתר"}: ${src.split("/").at(-1)}` }));
+      .map((file): SitePicture => {
+        const src = `/images/${file}`;
+        const alt = alts.get(src) ?? "";
+        return { src, alt, name: names.get(src) ?? (alt || file.split("/").at(-1)!), group: FOLDERS[file.includes("/") ? file.split("/")[0]! : ""] ?? OTHER };
+      })
+      .sort((a, b) => (order.indexOf(a.group) + 1 || 99) - (order.indexOf(b.group) + 1 || 99));
   } catch (error) {
     console.error("[media] could not list the site's pictures", error);
     return [];

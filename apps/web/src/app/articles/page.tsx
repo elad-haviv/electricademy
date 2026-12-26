@@ -25,6 +25,14 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   const selected = groups.find((g) => g.id === search.category);
   // the newest first, in a category too
   const articles = selected ? all.filter((a) => selected.items.includes(a)) : all;
+  // an article with a picture takes a whole row; one that is left with no neighbour does too, so that no hole stays beside it
+  const alone = new Set(
+    articles.filter((a, i) => {
+      if (a.image || (i > 0 && !articles[i - 1]!.image)) return false;
+      const next = articles.findIndex((b, j) => j > i && b.image);
+      return ((next < 0 ? articles.length : next) - i) % 2 === 1;
+    }),
+  );
   const categoryName = new Map(groups.flatMap((g) => g.items.map((a) => [a.slug, g.name])));
   return (
     <>
@@ -38,23 +46,26 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           </a>
         }
       />
-      {admin && (
-        <div className="flex flex-wrap items-start justify-between gap-x-4">
-          <NewArticle categories={layout.categories.map((c) => ({ id: c.id, name: c.name }))} />
-          <ManageLink href="/admin/categories?kind=articles">ניהול קטגוריות</ManageLink>
-        </div>
-      )}
-      <CategoryChips
-        label="סינון לפי קטגוריה"
-        manage={admin ? { kind: "articles", fields: await categoryFields("articles") } : null}
-        options={[
-          { key: "all", name: "כל המאמרים", count: all.length, href: "/articles", active: !selected },
-          ...groups.map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: `/articles?category=${g.id}`, active: g === selected })),
-        ]}
-      />
+      {/* the owner's buttons at the left end of the categories' row, above it when there is no room */}
+      <div className="flex flex-wrap-reverse items-start justify-between gap-x-4">
+        <CategoryChips
+          label="סינון לפי קטגוריה"
+          manage={admin ? { kind: "articles", fields: await categoryFields("articles") } : null}
+          options={[
+            { key: "all", name: "כל המאמרים", count: all.length, href: "/articles", active: !selected },
+            ...groups.map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: `/articles?category=${g.id}`, active: g === selected })),
+          ]}
+        />
+        {admin && (
+          <div className="ms-auto mb-4 flex flex-wrap gap-2">
+            <NewArticle categories={layout.categories.map((c) => ({ id: c.id, name: c.name }))} />
+            <ManageLink href="/admin/categories?kind=articles">ניהול קטגוריות</ManageLink>
+          </div>
+        )}
+      </div>
       <div className="grid items-start gap-4 md:grid-cols-2">
         {articles.map((a) => (
-          <div key={a.slug} className={cn("relative h-full", a.image && "lg:col-span-2")}>
+          <div key={a.slug} className={cn("relative h-full", (a.image || alone.has(a)) && "lg:col-span-2")}>
           <CardLink href={`/articles/${a.slug}`} label={a.title}>
             <Card className={cn("h-full overflow-hidden transition hover:ring-brand-400", a.image && "lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-8")}>
               {a.image && (
