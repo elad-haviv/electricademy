@@ -12,6 +12,8 @@ export const REASONS = {
   other: "סיבה אחרת",
 } as const;
 export type Reason = keyof typeof REASONS;
+/** How a reason is told to everyone. */
+export const because = (r: Reason | null) => (r === null ? "" : r === "other" ? "ההסבר נמסר לכותב" : `הסיבה: ${REASONS[r]}`);
 export const isReason = (v: unknown): v is Reason => typeof v === "string" && Object.hasOwn(REASONS, v);
 
 /** Reasons that only fit a change of wording: nothing is hidden and nobody is suspended for them. */

@@ -18,6 +18,7 @@ export const MAX_TEXT = 10_000;
 const MAX_NODES = 2_000;
 const MAX_DEPTH = 6;
 export const MAX_MENTIONS = 5;
+export const MAX_QUOTES = 10;
 
 /** Marks that turn the direction of what follows can fake a text; the page sets directions by itself. */
 const plain = (s: string) => s.replace(/[\u202A-\u202E\u2066-\u2069\u0000-\u0008\u000B-\u001F]/g, "");
@@ -80,7 +81,7 @@ export function cleanDoc(raw: unknown): MessageDoc {
     if (n.type === "quote") {
       count(1);
       const { post, text } = n.attrs ?? {};
-      if (!Number.isInteger(post) || (post as number) < 0 || typeof text !== "string" || !text.trim()) return [];
+      if (!Number.isInteger(post) || (post as number) < 0 || typeof text !== "string") return [];
       // the name is filled in from the quoted message, never from the sender
       return [{ type: "quote", attrs: { post: post as number, name: "", text: plain(text).trim() } }];
     }
@@ -157,6 +158,7 @@ export function snippet(text: string, query: string, around = 70): string {
   const flat = words(text);
   const at = flat.toLowerCase().indexOf(query.toLowerCase());
   if (at < 0) return flat.slice(0, around * 2);
-  const from = Math.max(0, at - around);
+  // from the start of a word
+  const from = at <= around ? 0 : Math.min(at, flat.indexOf(" ", at - around) + 1);
   return `${from > 0 ? "…" : ""}${flat.slice(from, at + query.length + around)}${at + query.length + around < flat.length ? "…" : ""}`;
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { communityLog, posts, profilePictures, threads, users } from "@electricademy/db";
 import type { Result } from "../edits/actions";
@@ -9,7 +9,8 @@ import { COMMUNITY_TAGS } from "../labels";
 import { canManage, getSignedInUser } from "../session";
 import { CommunityError, readDoc, type MessageDoc } from "./doc";
 import { EDIT_ONLY, isReason, SUSPENSIONS, type LogKind, type Reason } from "./labels";
-import { atomic, checkMessage, closeReports, db, log, notify, readTarget, targetIds, undo, type Target } from "./write";
+import { atomic, db } from "./tx";
+import { checkMessage, closeReports, log, notify, readTarget, targetIds, undo, type Target } from "./write";
 
 /**
  * What managers do in the community. Every action writes to community_log, which the public notices are read from, and
@@ -41,10 +42,11 @@ const why = z
   .refine((w) => w.reason !== "other" || w.note, "כשהסיבה היא \"סיבה אחרת\" צריך לכתוב הסבר לכותב.");
 type Why = z.input<typeof why>;
 
-async function found(input: z.input<typeof target>) {
+/** `text`: the action needs the text itself. A discussion whose opening was deleted goes on, and is still managed. */
+async function found(input: z.input<typeof target>, text = false) {
   const t: Target = target.parse(input);
   const m = await readTarget(t);
-  if (!m || m.deletedAt) throw new CommunityError("ההודעה לא נמצאה. אולי הכותב מחק אותה.");
+  if (!m || (m.deletedAt && (text || t.type === "post"))) throw new CommunityError("ההודעה לא נמצאה. אולי הכותב מחק אותה.");
   return { t, m, about: targetIds(t, m.threadId) };
 }
 
@@ -87,9 +89,9 @@ async function unhide(me: string, t: Target, authorId: string, about: { threadId
 
 export async function editMessage(input: z.input<typeof target>, edit: { doc: unknown; was: string }, reason: Why): Promise<Result> {
   return manager(async (me) => {
-    const { t, m, about } = await found(input);
+    const { t, m, about } = await found(input, true);
     const w = why.parse(reason);
-    if (m.body !== edit.was) return { ok: false, error: "הכותב שינה את ההודעה בינתיים. רעננו את העמוד ונסו שוב." };
+    if (m.body !== edit.was) return { ok: false, error: "ההודעה השתנתה בינתיים. העתיקו את מה שכתבתם, רעננו את העמוד ונסו שוב." };
     const message = await checkMessage(edit.doc, m.threadId, readDoc(m), 1);
     const table = t.type === "thread" ? threads : posts;
     await db().update(table).set({ body: message.text, doc: message.doc }).where(eq(table.id, t.id));
@@ -99,11 +101,11 @@ export async function editMessage(input: z.input<typeof target>, edit: { doc: un
   });
 }
 
-/** Brings back the text from before a manager's edit. */
+/** Brings back the text from before the managers' edits. */
 export async function restoreOriginal(logId: number): Promise<Result> {
   return manager(async (me) => {
-    await restore(me, await readLog(logId));
-    return { ok: true };
+    const problem = await restore(me, await readLog(logId));
+    return problem ? { ok: false, error: problem } : { ok: true };
   });
 }
 
@@ -115,14 +117,22 @@ async function readLog(logId: number): Promise<LogRow> {
 }
 const logTarget = (row: LogRow): Target => ({ type: row.postId ? "post" : "thread", id: row.postId ?? row.threadId! });
 
-async function restore(me: string, row: LogRow) {
-  const before = row.before as { body?: string; doc?: MessageDoc | null } | null;
-  if (row.kind !== "edit" || before?.body === undefined) throw new CommunityError("אין נוסח מקורי לחזור אליו.");
-  const { t, m, about } = await found(logTarget(row));
+type Version = { body?: string; doc?: MessageDoc | null } | null;
+const sameMessage = (about: { threadId: number | null; postId: number | null }) => and(eq(communityLog.threadId, about.threadId!), about.postId === null ? isNull(communityLog.postId) : eq(communityLog.postId, about.postId));
+
+/** After several edits the original is what was there before the first. Returns why it cannot be brought back. */
+async function restore(me: string, row: LogRow): Promise<string | null> {
+  if (row.kind !== "edit") return "אין נוסח מקורי לחזור אליו.";
+  const { t, m, about } = await found(logTarget(row), true);
+  const edits = await db().select().from(communityLog).where(and(eq(communityLog.kind, "edit"), sameMessage(about), isNull(communityLog.undoneAt))).orderBy(asc(communityLog.id));
+  const before = edits[0]?.before as Version | undefined;
+  if (before?.body === undefined) return "אין נוסח מקורי לחזור אליו.";
+  if ((edits.at(-1)!.after as Version)?.body !== m.body) return "הכותב ערך את ההודעה אחרי העריכה של המנהל, ולכן החזרת המקור תמחק את מה שכתב. אפשר לערוך את ההודעה.";
   const table = t.type === "thread" ? threads : posts;
   await db().update(table).set({ body: before.body, doc: before.doc ?? null }).where(eq(table.id, t.id));
   await undo(["edit"], about);
   await decide(me, "restore", { subjectId: m.authorId, ...about });
+  return null;
 }
 
 /** Erases the kept original for good, for example when it holds someone's private details. The line in the log stays. */
@@ -130,7 +140,8 @@ export async function purgeOriginal(logId: number): Promise<Result> {
   return manager(async (me) => {
     const row = await readLog(logId);
     if (row.kind !== "edit") return { ok: false, error: "אין כאן נוסח מקורי למחיקה." };
-    await db().update(communityLog).set({ before: null }).where(eq(communityLog.id, row.id));
+    // every kept version of the message, or the text would stay in another line
+    await db().update(communityLog).set({ before: null, after: null }).where(and(inArray(communityLog.kind, ["edit", "self-edit"]), sameMessage(row)));
     await log({ kind: "purge", actorId: me, subjectId: row.subjectId, threadId: row.threadId, postId: row.postId });
     return { ok: true };
   });
@@ -139,7 +150,7 @@ export async function purgeOriginal(logId: number): Promise<Result> {
 /** A safety warning above a message that stays on the site. An empty text takes it off. */
 export async function warnMessage(input: z.input<typeof target>, text: string): Promise<Result> {
   return manager(async (me) => {
-    const { t, m, about } = await found(input);
+    const { t, m, about } = await found(input, true);
     const words = z.string().trim().max(500, "אפשר עד 500 תווים.").parse(text);
     await undo(["warn"], about);
     await decide(me, words ? "warn" : "unwarn", { subjectId: m.authorId, ...about, after: words ? { text: words } : undefined });
@@ -162,16 +173,17 @@ export async function dismissReports(input: z.input<typeof target>): Promise<Res
 
 /* ───────────── Discussions ───────────── */
 
-export async function changeTitle(threadId: number, typed: string): Promise<Result> {
+export async function changeTitle(threadId: number, typed: string, reason?: Why): Promise<Result> {
   return manager(async (me) => {
     const { m } = await found({ type: "thread", id: threadId });
     const title = z.string().trim().min(5, "הכותרת קצרה מדי.").max(200, "הכותרת ארוכה מדי.").parse(typed);
     if (title === m.thread.title) return { ok: true };
-    await db().update(threads).set({ title }).where(eq(threads.id, threadId));
     // on a manager's own discussion this is an author's edit
-    if (m.authorId !== me) {
+    const w = m.authorId === me ? undefined : why.parse(reason ?? {});
+    await db().update(threads).set({ title }).where(eq(threads.id, threadId));
+    if (w) {
       await undo(["retitle"], { threadId, postId: null });
-      await decide(me, "retitle", { subjectId: m.authorId, threadId, postId: null, before: { title: m.thread.title }, after: { title } });
+      await decide(me, "retitle", { subjectId: m.authorId, threadId, postId: null, why: w, before: { title: m.thread.title }, after: { title } });
     }
     return { ok: true };
   });
@@ -285,6 +297,7 @@ export async function answerAppeal(logId: number, accept: boolean, answer: strin
     if (!accept && !words) return { ok: false, error: "כשדוחים ערעור צריך להסביר למה." };
     if (accept && !row.undoneAt) {
       if (row.kind === "suspend") await unsuspend(me, row.subjectId!);
+      // when there is no original any more, the answer is all that is left to give
       else if (row.kind === "edit") await restore(me, row);
       else {
         const { t, m, about } = await found(logTarget(row));

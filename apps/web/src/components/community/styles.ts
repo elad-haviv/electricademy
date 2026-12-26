@@ -10,7 +10,7 @@ export const quietButton =
 
 /** The same for what only managers see. */
 export const manageAction =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap text-violet-800 hover:bg-violet-100 disabled:opacity-50 md:min-h-9 dark:text-violet-200 dark:hover:bg-violet-900";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-violet-800 max-sm:gap-1 max-sm:text-[13px] sm:px-2.5 max-sm:[&_svg]:hidden hover:bg-violet-100 disabled:opacity-50 md:min-h-9 dark:text-violet-200 dark:hover:bg-violet-900";
 
 /** The page's side column, as on the reading pages. */
 export const withAside = "lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_17rem] min-[90rem]:grid-cols-[minmax(0,1fr)_19rem] min-[90rem]:gap-12";

@@ -14,7 +14,7 @@ export async function SiteHeader() {
   return (
     <header data-site-chrome className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
       <div className="site-width mx-auto flex h-16 items-center gap-3 px-4 lg:gap-6">
-        <Logo />
+        <Logo user={manages ? "manager" : user ? "member" : null} />
         <nav className="hidden flex-1 items-center gap-0.5 md:flex" aria-label="ניווט ראשי">
           {NAV_ITEMS.map((item) => (
             <Link key={item.href} href={item.href} className={buttonClass("ghost", "px-3 whitespace-nowrap md:max-lg:px-1.5!")}>
@@ -47,7 +47,7 @@ export async function SiteHeader() {
             </>
           ) : (
             <>
-              <Link href="/pricing" className={buttonClass("ghost", "hidden sm:inline-flex")}>
+              <Link href="/pricing" className={buttonClass("ghost", "max-sm:hidden!")}>
                 מחירים
               </Link>
               <Link href="/login" className={buttonClass("primary")}>

@@ -82,7 +82,7 @@ export function Panel({ title, manage = false, children }: { title: string; mana
 }
 
 /** How the member will be called here. Shown until they have chosen. */
-export function NameField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+export function NameField({ value, onChange, error, onEnter }: { value: string; onChange: (v: string) => void; error?: string; /** Instead of sending the message around it. */ onEnter?: () => void }) {
   const id = useId();
   return (
     <div className="space-y-1 text-sm">
@@ -95,6 +95,11 @@ export function NameField({ value, onChange, error }: { value: string; onChange:
         maxLength={30}
         autoComplete="off"
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || !onEnter) return;
+          e.preventDefault();
+          onEnter();
+        }}
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-help`}
         className={cn(field, "w-full max-w-xs")}

@@ -1,6 +1,6 @@
 import { CheckCircle2, EyeOff, Pencil, TriangleAlert } from "lucide-react";
 import { cn } from "@electricademy/ui";
-import { messageHref, REASONS, shortDate } from "@/lib/community/labels";
+import { because, messageHref, shortDate } from "@/lib/community/labels";
 import type { DecisionView, MessageView, Reader, ThreadView } from "@/lib/community/store";
 import { Avatar, ManagerBadge } from "./Avatar";
 import { AppealForm, OriginalTools } from "./Decision";
@@ -18,21 +18,27 @@ export function Message({ m, thread, reader }: { m: MessageView; thread: ThreadV
   const place = "scroll-mt-24 px-4 py-5 lg:px-8 lg:py-6";
   if (m.state === "deleted" || !m.author)
     return (
-      <div id={anchor} className={cn(place, "flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400")}>
-        <EyeOff className="size-4 shrink-0" aria-hidden />
-        <p>
-          {m.state === "deleted" ? (m.id ? "התגובה נמחקה על ידי הכותב." : "הטקסט שפתח את הדיון נמחק על ידי הכותב.") : `התגובה הוסתרה על ידי מנהל האתר.${m.hidden?.reason ? ` הסיבה: ${REASONS[m.hidden.reason]}.` : ""}`}
+      <div id={anchor} className={cn(place, "text-sm text-slate-600 dark:text-slate-400")}>
+        <p className="flex items-center gap-2">
+          <EyeOff className="size-4 shrink-0" aria-hidden />
+          {m.state === "deleted" ? (m.id ? "התגובה נמחקה על ידי הכותב." : "הטקסט שפתח את הדיון נמחק על ידי הכותב.") : `התגובה הוסתרה על ידי מנהל האתר.${m.hidden?.reason ? ` ${because(m.hidden.reason)}.` : ""}`}
         </p>
+        {m.id === 0 && m.author && reader?.manages && (
+          <MessageCard threadId={thread.id} id={0} deleted author={m.author} mine={m.mine} signedIn={false} canWrite={false} manages locked={thread.locked !== null} hidden={thread.hidden} thanks={0} thanked={false} text="" doc={null} canAccept={false} accepted={false} answered pinned={thread.pinned} warning={null} reports={m.reports} notices={null}>
+            {null}
+          </MessageCard>
+        )}
       </div>
     );
 
   const manages = reader?.manages ?? false;
   const accepted = thread.accepted?.id === m.id;
+  const good = accepted && !thread.accepted!.risk;
   const context = { threadId: thread.id, quotes: thread.quotes, me: reader?.id };
   return (
-    <article id={anchor} aria-label={`${m.id ? "תגובה" : "ההודעה הראשונה"} של ${m.author.name}`} className={cn(place, "message-target transition-colors", accepted && "border-s-4 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40", m.state === "hidden" && "bg-violet-50/70 dark:bg-violet-950/30")}>
+    <article id={anchor} aria-label={`${m.id ? "תגובה" : "ההודעה הראשונה"} של ${m.author.name}`} className={cn(place, "message-target transition-colors", good && "border-s-4 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40", m.state === "hidden" && "bg-violet-50/70 dark:bg-violet-950/30")}>
       {accepted && (
-        <p className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-emerald-900 dark:text-emerald-200">
+        <p className={cn("mb-3 flex flex-wrap items-center gap-x-2 text-sm", good && "text-emerald-900 dark:text-emerald-200")}>
           <CheckCircle2 className="size-5 shrink-0" aria-hidden />
           <b>התשובה שעזרה</b>
           <span>{thread.accepted!.byManager ? "סומנה על ידי מנהל האתר." : "סומנה על ידי מי ששאל. זו לא בדיקה מקצועית."}</span>
@@ -90,7 +96,7 @@ export function Message({ m, thread, reader }: { m: MessageView; thread: ThreadV
           text={m.text}
           doc={m.mine || manages ? m.doc : null}
           title={m.id === 0 ? thread.title : undefined}
-          canAccept={m.id > 0 && reader !== null && !reader.suspended && (reader.id === thread.authorId || manages)}
+          canAccept={m.id > 0 && (accepted || m.author.id !== thread.authorId) && reader !== null && !reader.suspended && (reader.id === thread.authorId || manages)}
           accepted={accepted}
           answered={thread.replyCount > 0}
           pinned={thread.pinned}
@@ -102,7 +108,7 @@ export function Message({ m, thread, reader }: { m: MessageView; thread: ThreadV
                 <p className={cn(line, grey, "mt-3")}>
                   <Pencil className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>
-                    <b>נערך על ידי מנהל האתר</b> · <span className="[unicode-bidi:isolate]">{shortDate(m.edited.at)}</span> · הסיבה: {REASONS[m.edited.reason]}
+                    <b>נערך על ידי מנהל האתר</b> · <span className="[unicode-bidi:isolate]">{shortDate(m.edited.at)}</span> · {because(m.edited.reason)}
                   </span>
                 </p>
               )}
@@ -111,7 +117,7 @@ export function Message({ m, thread, reader }: { m: MessageView; thread: ThreadV
                   <EyeOff className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>
                     <b>{m.id ? "ההודעה מוסתרת מהמבקרים" : "הדיון מוסתר מהמבקרים"}</b>
-                    {m.hidden?.reason && ` · הסיבה: ${REASONS[m.hidden.reason]}`}
+                    {m.hidden?.reason && ` · ${because(m.hidden.reason)}`}
                   </span>
                 </p>
               )}

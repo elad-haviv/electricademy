@@ -16,7 +16,7 @@ const PAGES = [
   ["/admin/users", "משתמשים"],
 ] as const;
 
-export function AdminNav() {
+export function AdminNav({ community = 0 }: { /** How much waits in the community. */ community?: number }) {
   const pathname = usePathname();
   const active = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -37,6 +37,12 @@ export function AdminNav() {
               )}
             >
               {name}
+              {href === "/admin/community" && community > 0 && (
+                <span className="ms-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-violet-700 px-1 text-xs text-white dark:bg-violet-300 dark:text-slate-950">
+                  {community}
+                  <span className="sr-only"> מחכים לבדיקה</span>
+                </span>
+              )}
             </Link>
           </li>
         ))}

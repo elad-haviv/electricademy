@@ -9,7 +9,7 @@ import { COMMUNITY_TAGS } from "@/lib/labels";
 import { manageButtonClass } from "@/components/manage/styles";
 import { refreshBell } from "./Bell";
 import { askComposer } from "./events";
-import { ErrorLine } from "./parts";
+import { chosen, ErrorLine, noWhy, WhyFields, type Why } from "./parts";
 import { field, manageAction, quietButton } from "./styles";
 import { useAct } from "./useAct";
 
@@ -24,7 +24,14 @@ export function FollowButton({ threadId, on }: { threadId: number; on: boolean }
   );
 }
 
-export function WriteButton() {
+export function WriteButton({ small = false }: { small?: boolean }) {
+  if (small)
+    return (
+      <button type="button" className={cn(quietButton, "lg:hidden")} onClick={() => askComposer({ type: "focus" })}>
+        <MessageSquarePlus className="size-4" aria-hidden />
+        כתיבת תגובה
+      </button>
+    );
   return (
     <Button className="w-full" onClick={() => askComposer({ type: "focus" })}>
       <MessageSquarePlus className="size-4" aria-hidden />
@@ -47,8 +54,10 @@ export function MarkRead({ threadId, lastId }: { threadId: number; lastId: numbe
 export function TitleTools({ threadId, title, tag, mine }: { threadId: number; title: string; tag: string; mine: boolean }) {
   const [open, setOpen] = useState<"title" | "tag" | null>(null);
   const [text, setText] = useState(title);
+  const [why, setWhy] = useState<Why>(noWhy);
   const { busy, error, act } = useAct();
-  const save = async () => (await act(() => changeTitle(threadId, text))) && setOpen(null);
+  const ready = !busy && text.trim() !== title && (mine || why.reason !== null);
+  const save = async () => ready && (await act(() => changeTitle(threadId, text, mine ? undefined : chosen(why)))) && setOpen(null);
   return (
     <div>
       <div className="-ms-2.5 flex flex-wrap">
@@ -64,7 +73,7 @@ export function TitleTools({ threadId, title, tag, mine }: { threadId: number; t
       {open && (
         <div className="space-y-2 rounded-xl bg-violet-50 p-3 text-sm ring-1 ring-violet-200 dark:bg-violet-950/60 dark:ring-violet-800">
           {open === "title" ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="space-y-3">
               <input
                 aria-label="כותרת הדיון"
                 maxLength={200}
@@ -74,9 +83,10 @@ export function TitleTools({ threadId, title, tag, mine }: { threadId: number; t
                   if (e.key === "Enter") void save();
                   if (e.key === "Escape") setOpen(null);
                 }}
-                className={cn(field, "min-w-0 flex-1 basis-64")}
+                className={cn(field, "w-full")}
               />
-              <button type="button" disabled={busy || text.trim() === title} className={manageButtonClass("solid")} onClick={save}>
+              {!mine && <WhyFields forEdit value={why} onChange={setWhy} />}
+              <button type="button" disabled={!ready} className={manageButtonClass("solid")} onClick={save}>
                 שמירה
               </button>
               <button type="button" className={manageButtonClass("quiet")} onClick={() => setOpen(null)}>

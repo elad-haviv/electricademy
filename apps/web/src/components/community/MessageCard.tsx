@@ -27,6 +27,8 @@ export interface MessageCardProps {
   manages: boolean;
   locked: boolean;
   hidden: boolean;
+  /** The opening text was deleted by its author; the discussion is still managed. */
+  deleted?: boolean;
   thanks: number;
   thanked: boolean;
   text: string;
@@ -151,7 +153,7 @@ export function MessageCard(m: MessageCardProps) {
                 </>
               )}
               {m.canAccept && !m.hidden && (
-                <button type="button" className={cn(quietButton, "text-emerald-800! dark:text-emerald-300!")} aria-pressed={m.accepted} disabled={busy} onClick={() => act(() => acceptAnswer(m.threadId, m.id, !m.accepted))}>
+                <button type="button" className={cn(quietButton, m.accepted && "text-emerald-800! dark:text-emerald-300!")} aria-pressed={m.accepted} disabled={busy} onClick={() => act(() => acceptAnswer(m.threadId, m.id, !m.accepted))}>
                   <CheckCircle2 className={icon} aria-hidden />
                   {m.accepted ? "ביטול הסימון" : m.manages ? "סימון כתשובה שעזרה" : "זה עזר לי"}
                 </button>
@@ -209,13 +211,13 @@ export function MessageCard(m: MessageCardProps) {
             </div>
           )}
           <div role="group" aria-label={`כלי ניהול להודעה של ${m.author.name}`} className="flex flex-wrap items-center rounded-xl bg-violet-50 px-1 dark:bg-violet-950/60">
-            <span className="inline-flex items-center gap-1 px-2 text-xs font-bold text-violet-800 dark:text-violet-200">
+            <span className="inline-flex items-center gap-1 ps-2 text-xs font-bold text-violet-800 sm:pe-2 dark:text-violet-200">
               <Shield className="size-4" aria-hidden />
-              ניהול
+              <span className="max-sm:sr-only">ניהול</span>
             </span>
             {manageTools && (
               <>
-                {!m.hidden && (
+                {!m.hidden && !m.deleted && (
                   <button type="button" className={manageAction} onClick={() => show("manage-edit")}>
                     <Pencil className={icon} aria-hidden />
                     עריכה
@@ -232,10 +234,11 @@ export function MessageCard(m: MessageCardProps) {
                     {m.id ? "הסתרה" : "הסתרת הדיון"}
                   </button>
                 )}
-                {!m.hidden && (
+                {!m.hidden && !m.deleted && (
                   <button type="button" className={manageAction} aria-expanded={open === "warn"} onClick={() => show("warn")}>
                     <ShieldAlert className={icon} aria-hidden />
-                    אזהרת בטיחות
+                    <span className="sm:hidden">אזהרה</span>
+                    <span className="max-sm:hidden">אזהרת בטיחות</span>
                   </button>
                 )}
               </>
@@ -262,7 +265,8 @@ export function MessageCard(m: MessageCardProps) {
             {manageTools && !m.author.manager && (
               <button type="button" className={manageAction} aria-expanded={open === "suspend"} onClick={() => show("suspend")}>
                 <UserX className={icon} aria-hidden />
-                השעיית הכותב
+                <span className="sm:hidden">השעיה</span>
+                <span className="max-sm:hidden">השעיית הכותב</span>
               </button>
             )}
           </div>
@@ -404,12 +408,14 @@ function EditBox({ asManager, onClose, onDone, ...m }: MessageCardProps & { asMa
   const api = useRef<EditorApi | null>(null);
   const [why, setWhy] = useState<Why>(noWhy);
   const [title, setTitle] = useState(m.title ?? "");
+  // what the message said when the editing began, whatever the page shows by now
+  const [was] = useState(m.text);
   const { busy, error, act } = useAct();
   const target = { type: m.id ? ("post" as const) : ("thread" as const), id: m.id || m.threadId };
   async function save() {
     if (!api.current || (asManager && !why.reason)) return;
     const doc = api.current.json();
-    const r = await act<{ ok: true } | { ok: false; error: string; reason?: string }>(() => (asManager ? editMessage(target, { doc, was: m.text }, chosen(why)) : editOwn({ target, doc, was: m.text, ...(m.id === 0 && { title }) })));
+    const r = await act<{ ok: true } | { ok: false; error: string; reason?: string }>(() => (asManager ? editMessage(target, { doc, was }, chosen(why)) : editOwn({ target, doc, was, ...(m.id === 0 && { title }) })));
     if (!r) return;
     onDone(asManager ? "העריכה נשמרה, ומתחת להודעה מופיע שמנהל האתר ערך אותה. הכותב קיבל התראה." : "ההודעה עודכנה.");
     onClose();
@@ -429,7 +435,7 @@ function EditBox({ asManager, onClose, onDone, ...m }: MessageCardProps & { asMa
           <input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} className={cn(field, "w-full")} />
         </label>
       )}
-      <Editor label="עריכת ההודעה" initial={m.doc ?? undefined} threadId={m.threadId} autoFocus onReady={(e) => (api.current = e)} onSubmit={save} />
+      <Editor label="עריכת ההודעה" initial={m.doc ?? undefined} threadId={m.threadId} autoFocus readOnly={busy} onReady={(e) => (api.current = e)} onSubmit={save} />
       {asManager && <WhyFields forEdit value={why} onChange={setWhy} />}
       <ErrorLine error={error} />
       <div className="flex flex-wrap gap-2">
