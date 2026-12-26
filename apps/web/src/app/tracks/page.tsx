@@ -40,7 +40,8 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const tier = search.tier === "free" || search.tier === "pro" ? search.tier : undefined;
   const level = levels.find((l) => l.id === search.level)?.id;
   const sort = SORTS.find((o) => o.key === search.sort)?.key;
-  const categories = groupByCategory("tracks", layout, visible).filter((g) => g.items.length > 0);
+  // the owner sees a category that is still empty; it is there to be filled
+  const categories = groupByCategory("tracks", layout, visible).filter((g) => admin || g.items.length > 0);
   const category = categories.find((g) => g.id === search.category)?.id;
   const href = (change: Search) => {
     const query = new URLSearchParams(Object.entries({ category, tier, level, sort, ...change }).filter((e): e is [string, string] => Boolean(e[1]))).toString();
@@ -97,7 +98,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         manage={fields && { kind: "tracks", fields, totals: Object.fromEntries(categories.map((g) => [g.id, g.items.length])) }}
         options={[
           { key: "all", name: "כל הקטגוריות", count: byCategory.reduce((n, g) => n + g.items.length, 0), href: href({ category: undefined }), active: !category },
-          ...byCategory.filter((g) => g.items.length > 0 || g.id === category).map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: href({ category: g.id }), active: g.id === category })),
+          ...byCategory.filter((g, i) => g.items.length > 0 || g.id === category || categories[i]!.items.length === 0).map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: href({ category: g.id }), active: g.id === category })),
         ]}
       />
       <nav aria-labelledby="sort-label" className="flex flex-wrap items-center gap-x-4 text-sm">
@@ -114,7 +115,9 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           </Link>
         ))}
       </nav>
-      {groups.length === 0 && (
+      {groups.length === 0 && categories.find((g) => g.id === category)?.items.length === 0 ? (
+        <p className="mt-8">עוד אין מסלולים בקטגוריה הזאת. משייכים אליה מסלול דרך &quot;ניהול קטגוריות&quot;.</p>
+      ) : groups.length === 0 && (
         <p className="mt-8">
           אין מסלולים שמתאימים לכל הסינונים יחד. <Link href="/tracks" className="font-bold text-brand-700 underline dark:text-brand-300">לכל המסלולים</Link>
         </p>
