@@ -11,6 +11,7 @@ import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { CardLink, EditText } from "@/components/manage/EditText";
+import { TrackLevel } from "@/components/manage/TrackLevel";
 import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
@@ -186,6 +187,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
         imageOf={{ kind: "track", id: track.slug }}
         eyebrow={
           <span className="flex flex-wrap items-center gap-2 text-sm text-brand-200">
+            <TrackLevel slug={track.slug} title={track.title} after=" ·" />
             <EditText kind="track" id={track.slug} field="audience">{track.audience}</EditText>
             <Tags kind="track" id={track.slug} title={track.title} tier={track.tier} ownTier={hasOwnTier(track)} price={course ? "קורס בתשלום" : undefined} />
             <HiddenBadge item={track} />

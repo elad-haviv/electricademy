@@ -268,7 +268,7 @@ export const TRACKS: Track[] = [
     slug: "basics",
     public: true,
     title: "יסודות החשמל",
-    audience: "מתחילים מאפס",
+    audience: "בלי צורך ברקע קודם",
     description: "מתח, זרם, התנגדות והספק. 20 פרקים קצרים, בלי ידע קודם, על דירה אחת שמלווה את כל הקורס.",
     icon: "⚡",
     image: "/images/tracks/basics.webp",
