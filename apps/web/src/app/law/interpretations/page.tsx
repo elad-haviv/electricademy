@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { INTERPRETATION_CATEGORIES, INTERPRETATIONS_IEC_URL, INTERPRETATIONS_SOURCE_URL, listInterpretations, type InterpretationCategory } from "@electricademy/content";
+import { siteImage } from "@/lib/edits/catalog";
 import { PageBanner } from "@/components/PageBanner";
 import { InterpretationIndex, type InterpretationIndexGroup } from "@/components/law/InterpretationIndex";
 import { hebrewDate, regulationLabels } from "@/lib/interpretations";
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   description: "ספריית הפירושים של מינהל החשמל וועדת הפירושים לחוק החשמל ולתקנות החשמל, לפי קטגוריות: הארקות, לוחות, מוליכים וכבלים, מעגלים, מקורות זינה, מתקנים מיוחדים ורישוי.",
 };
 
-export default function InterpretationsPage() {
+export default async function InterpretationsPage() {
   const all = listInterpretations();
   const groups: InterpretationIndexGroup[] = (Object.keys(INTERPRETATION_CATEGORIES) as InterpretationCategory[])
     .map((id) => ({
@@ -30,7 +31,7 @@ export default function InterpretationsPage() {
       <PageBanner
         title="פירושים לחוק החשמל"
         subtitle="החלטות ועדת הפירושים ופירושי מינהל החשמל לחוק ולתקנות, לפי נושאים, עם קישור לתקנה שעליה הם חלים."
-        image="/images/license-exam.webp"
+        image={await siteImage("interpretations")} imageOf={{ kind: "banner", id: "interpretations" }}
         eyebrow={<span className="text-sm font-bold text-spark-300">ספרייה מקצועית</span>}
       />
       <InterpretationIndex groups={groups} />

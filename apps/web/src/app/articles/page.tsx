@@ -1,15 +1,16 @@
 import Image from "next/image";
-import Link from "next/link";
 import type { Metadata } from "next";
-import { Badge, buttonClass, Card, cn, SectionHeading } from "@electricademy/ui";
+import { Badge, Card, cn, SectionHeading } from "@electricademy/ui";
 import { listArticles } from "@/lib/edits/catalog";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
+import { ManageLink } from "@/components/manage/ManageLink";
+import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { NewArticle } from "@/components/manage/NewArticle";
 import { CategoryChips } from "@/components/categories/CategoryChips";
 import { groupByCategory } from "@/lib/categories";
-import { getLayout } from "@/lib/categoryStore";
+import { categoryFields, getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
 import { seesHidden, visibleTo } from "@/lib/visibility";
 
@@ -38,15 +39,14 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         }
       />
       {admin && (
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-x-4">
           <NewArticle categories={layout.categories.map((c) => ({ id: c.id, name: c.name }))} />
-          <Link href="/admin/categories?kind=articles" className={buttonClass("secondary")}>
-            עריכת קטגוריות
-          </Link>
+          <ManageLink href="/admin/categories?kind=articles">ניהול קטגוריות</ManageLink>
         </div>
       )}
       <CategoryChips
         label="סינון לפי קטגוריה"
+        manage={admin ? { kind: "articles", fields: await categoryFields("articles") } : null}
         options={[
           { key: "all", name: "כל המאמרים", count: all.length, href: "/articles", active: !selected },
           ...groups.map((g) => ({ key: g.id, name: g.name, count: g.items.length, href: `/articles?category=${g.id}`, active: g === selected })),
@@ -63,8 +63,9 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
                 </div>
               )}
               <div className={cn(a.image && "lg:self-center lg:ps-5")}>
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 has-[[data-tag-tool]]:pe-8 dark:text-slate-400">
                 <Badge tone="brand">{categoryName.get(a.slug)}</Badge>
+                <Tags kind="article" id={a.slug} title={a.title} />
                 {formatDate(a.date)}
                 <HiddenBadge item={a} />
               </div>

@@ -7,7 +7,7 @@ import { getDb, posts, threads, users } from "@electricademy/db";
 import { HideButton } from "@/components/manage/HideButton";
 import { ReplyForm } from "@/components/forms";
 import { COMMUNITY_TAGS, formatDate } from "@/lib/labels";
-import { getSessionUser, isEditing } from "@/lib/session";
+import { getSessionUser } from "@/lib/session";
 import { canViewLesson, seesHidden } from "@/lib/visibility";
 
 // Reads the database / session on every request.
@@ -49,7 +49,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
     getSessionUser(),
   ]);
 
-  const editing = await isEditing();
+  const editing = await seesHidden();
   const t = thread.thread;
   const lessonPath = t.lessonPath && (await canViewLesson(t.lessonPath)) ? t.lessonPath : null;
   return (

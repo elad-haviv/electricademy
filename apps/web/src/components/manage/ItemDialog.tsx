@@ -99,7 +99,7 @@ function Publicity({ info, onSaved }: { info: ItemInfo; onSaved: () => void }) {
           {p.warning && <p className="rounded-xl bg-amber-100 p-3 text-sm font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-100">{p.warning}</p>}
           <div className="flex flex-wrap gap-2">
             <ManageButton look="solid" disabled={busy} onClick={change} data-autofocus>
-              {busy ? "שומר..." : `${p.value ? "הסתרת" : "פרסום"} ${{ track: "המסלול", module: "המודול", lesson: "השיעור", article: "המאמר", course: "הקורס", sim: "הסימולטור", site: "" }[info.kind]}`}
+              {busy ? "שומר..." : `${p.value ? "הסתרת" : "פרסום"} ${{ track: "המסלול", module: "המודול", lesson: "השיעור", article: "המאמר", course: "הקורס", sim: "הסימולטור", site: "", banner: "" }[info.kind]}`}
             </ManageButton>
             <ManageButton onClick={() => setAsking(false)}>לא עכשיו</ManageButton>
           </div>

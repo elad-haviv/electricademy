@@ -1,24 +1,25 @@
 import { z } from "zod";
-import { SITE_TEXTS } from "../siteTexts";
+import { SITE_IMAGES, SITE_TEXTS } from "../siteTexts";
 
 /**
  * What the owner can change from inside the site, and the key each change is stored under:
  * "<kind>:<id>#<field>", e.g. "lesson:basics/circuits/ohms-law#title". Browser-safe.
  * See docs/ARCHITECTURE.md, "Editing from the site".
  */
-export const EDIT_KINDS = ["track", "module", "lesson", "article", "course", "sim", "site"] as const;
+export const EDIT_KINDS = ["track", "module", "lesson", "article", "course", "sim", "site", "banner"] as const;
 export type EditKind = (typeof EDIT_KINDS)[number];
 
 export const FIELDS = {
-  track: ["title", "description", "audience", "image", "public", "order"],
+  track: ["title", "description", "audience", "image", "public", "order", "tier", "tags"],
   module: ["title", "description", "public", "order"],
   lesson: ["title", "summary", "public", "body"],
-  article: ["title", "summary", "author", "image", "public", "body", "created"],
-  course: ["title", "description", "public"],
-  sim: ["title", "description", "public"],
+  article: ["title", "summary", "author", "image", "public", "body", "created", "tags"],
+  course: ["title", "description", "image", "public", "tags"],
+  sim: ["title", "description", "public", "tier", "tags"],
   site: ["text"],
+  banner: ["image"],
 } as const satisfies Record<EditKind, readonly string[]>;
-export type EditField = "title" | "description" | "summary" | "audience" | "author" | "image" | "public" | "order" | "body" | "created" | "text";
+export type EditField = "title" | "description" | "summary" | "audience" | "author" | "image" | "public" | "order" | "body" | "created" | "text" | "tier" | "tags";
 
 export interface EditKey {
   kind: EditKind;
@@ -38,6 +39,8 @@ export const FIELD_LABELS: Record<EditField, string> = {
   body: "תוכן",
   created: "מאמר חדש",
   text: "טקסט",
+  tier: "גישה",
+  tags: "תגיות",
 };
 
 export const KIND_LABELS: Record<EditKind, string> = {
@@ -48,11 +51,31 @@ export const KIND_LABELS: Record<EditKind, string> = {
   course: "קורס",
   sim: "סימולטור",
   site: "טקסט באתר",
+  banner: "תמונה של עמוד",
 };
 
 export const editKey = (kind: EditKind, id: string, field: EditField) => `${kind}:${id}#${field}`;
 
-const SEGMENTS: Record<EditKind, number> = { track: 1, module: 2, lesson: 3, article: 1, course: 1, sim: 1, site: 1 };
+/** A heading of a text, by its place there. Not a stored edit: it is saved into the text itself (saveHeading). */
+export const headingKey = (kind: "lesson" | "article", id: string, index: number) => `${kind}:${id}#heading/${index}`;
+
+export function parseHeadingKey(key: string): { kind: "lesson" | "article"; id: string; index: number } | null {
+  const m = /^(lesson|article):([a-zA-Z0-9./-]{1,200})#heading\/(\d{1,3})$/.exec(key);
+  return m && { kind: m[1] as "lesson" | "article", id: m[2]!, index: Number(m[3]) };
+}
+
+/** The name of a category, by its id. Saved into the division (lib/categoryStore.ts). */
+export const categoryKey = (kind: "tracks" | "articles", id: string) => `category:${kind}/${id}`;
+
+export function parseCategoryKey(key: string): { kind: "tracks" | "articles"; id: string } | null {
+  const m = /^category:(tracks|articles)\/([a-z0-9-]{1,100})$/.exec(key);
+  return m && { kind: m[1] as "tracks" | "articles", id: m[2]! };
+}
+
+/** Texts that are part of something larger: saved by what they said before (saveNamed), and with no draft of their own. */
+export const isNamed = (key: string) => parseHeadingKey(key) !== null || parseCategoryKey(key) !== null;
+
+const SEGMENTS: Record<EditKind, number> = { track: 1, module: 2, lesson: 3, article: 1, course: 1, sim: 1, site: 1, banner: 1 };
 
 /** The parts of a key, or null when nothing on the site has such a key. */
 export function parseKey(key: string): EditKey | null {
@@ -61,6 +84,7 @@ export function parseKey(key: string): EditKey | null {
   const [, kind, id, field] = m as unknown as [string, EditKind, string, EditField];
   if (!EDIT_KINDS.includes(kind) || !(FIELDS[kind] as readonly string[]).includes(field)) return null;
   if (kind === "site") return Object.hasOwn(SITE_TEXTS, id) ? { kind, id, field } : null;
+  if (kind === "banner") return Object.hasOwn(SITE_IMAGES, id) ? { kind, id, field } : null;
   const parts = id.split("/");
   return parts.length === SEGMENTS[kind] && parts.every((p) => /^[a-z0-9-]{1,100}$/.test(p)) ? { kind, id, field } : null;
 }
@@ -91,12 +115,24 @@ export const VALUE_SCHEMAS: Record<Exclude<EditField, "body">, z.ZodType> = {
   summary: line(400),
   audience: line(120),
   author: line(80),
-  image: z.string().refine(isImageSrc, "אפשר לבחור רק תמונה מהספרייה או מתמונות האתר"),
+  /** "" is no picture at all. */
+  image: z.string().refine((src) => src === "" || isImageSrc(src), "אפשר לבחור רק תמונה מהספרייה או מתמונות האתר"),
   public: z.boolean(),
   order: z.array(z.string().regex(/^[a-z0-9-]{1,100}$/)).max(500),
   created: articleMetaSchema,
   text: line(1000),
+  tier: z.enum(["free", "pro"]),
+  tags: z
+    .array(line(30))
+    .max(8, "אפשר עד 8 תגיות")
+    .refine((t) => new Set(t).size === t.length, "התגית הזאת כבר קיימת")
+    .refine((t) => !t.some(isPriceWord), "\"Pro\" ו\"חינם\" מופיעות לפי מה שהוגדר בגישה לתוכן, ואי אפשר להקליד אותן כתגית"),
 };
+
+/** Stands in the list of tags for the one that says who may enter: "Pro" or "חינם", by the item's own access. */
+export const PRICE_TAG = "@price";
+/** Typed by hand they could say the opposite of what the visitor finds. */
+export const isPriceWord = (tag: string) => /^(pro|פרו|חינם|free)$/i.test(tag.trim());
 
 /** Same value? Whitespace at the ends and Unicode forms do not count. */
 export function sameValue(a: unknown, b: unknown): boolean {

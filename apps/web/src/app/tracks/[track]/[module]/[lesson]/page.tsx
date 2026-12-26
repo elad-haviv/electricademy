@@ -26,6 +26,8 @@ import { unitSheets } from "@/lib/sheetDefs";
 import { readProjectFile } from "@/lib/projectFileStore";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { getLesson, getModule, getTrack } from "@/lib/edits/catalog";
+import { editKey } from "@/lib/edits/keys";
+import { readEdit } from "@/lib/edits/store";
 import { canView, seesHidden } from "@/lib/visibility";
 
 // Reads the database / session on every request.
@@ -176,6 +178,8 @@ export default async function LessonPage({ params, searchParams }: { params: Par
   );
   if (!inCourse) {
     const headings = lesson && allowed && !editor ? await mdxHeadings(lesson.body) : [];
+    // the visual editor has its own bar, and nothing beside it is edited meanwhile
+    const manage = admin && !editor ? { kind: "lesson" as const, id: path, revision: (await readEdit(editKey("lesson", path, "body")))?.revision ?? 0 } : null;
     return (
       <ReadingPage
         back={
@@ -205,23 +209,25 @@ export default async function LessonPage({ params, searchParams }: { params: Par
         summary={summary}
         aside={
           <>
-            {headings.length >= MIN_HEADINGS && <Contents title="בשיעור הזה" headings={headings} />}
+            {headings.length >= (manage ? 1 : MIN_HEADINGS) && <Contents title="בשיעור הזה" headings={headings} manage={manage} />}
             <ModuleLessons
               title={module.title}
               trackHref={`/tracks/${track.slug}`}
               current={ref.slug}
+              manage={manage && `${track.slug}/${module.slug}`}
               lessons={module.lessons.map((l) => ({
                 slug: l.slug,
                 title: l.title,
                 href: `/tracks/${lessonPath(track.slug, module.slug, l.slug)}`,
                 ready: (admin || isLessonPublic(track, module, l)) && hasLesson(track.slug, module.slug, l.slug),
                 done: finished.has(lessonPath(track.slug, module.slug, l.slug)),
+                public: l.public !== false,
               }))}
             />
           </>
         }
       >
-        <PageTools kind="lesson" id={path} title={ref.title} editor={editor} />
+        <PageTools kind="lesson" id={path} title={ref.title} editor={editor} readable={Boolean(lesson && allowed)} corner />
         {body}
       </ReadingPage>
     );

@@ -5,9 +5,10 @@ import { countReadyLessons, type Track } from "@electricademy/content";
 import { homeItems } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
-import { getCourses, getTracks, listArticles } from "@/lib/edits/catalog";
+import { getCourses, getTracks, listArticles, hasOwnTier, siteImage } from "@/lib/edits/catalog";
 import { seesHidden, visibleTo } from "@/lib/visibility";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
+import { ImageTools } from "@/components/manage/ImageTools";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { FlowEngineWidget } from "@/components/home/FlowEngineWidget";
@@ -16,6 +17,7 @@ import { TrackGrid, type TrackCardData } from "@/components/home/TrackGrid";
 import { showcaseSamples } from "@/lib/licenseExam";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { lessonCountText } from "@/lib/lessonCount";
+import { listAllSimulators } from "@/lib/simulators";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
 export const dynamic = "force-dynamic";
@@ -28,27 +30,26 @@ const trackCard = (t: Track, admin: boolean): TrackCardData => ({
   description: t.description,
   image: t.image,
   tier: t.tier,
+  ownTier: hasOwnTier(t),
   topics: t.modules.slice(0, 3).map((m) => m.title),
   moduleCount: t.modules.length,
   lessons: lessonCountText(t.modules.reduce((n, m) => n + m.lessons.length, 0), countReadyLessons(t, admin)),
 });
 
 export default async function HomePage() {
-  const [admin, tracks, courses, allArticles, layout] = await Promise.all([
+  const [hero, admin, tracks, courses, allArticles, layout, sims] = await Promise.all([
+    siteImage("home"),
     seesHidden(),
-    getTracks().then(visibleTo), getCourses().then(visibleTo), listArticles().then(visibleTo), getLayout("tracks")]);
+    getTracks().then(visibleTo), getCourses().then(visibleTo), listArticles().then(visibleTo), getLayout("tracks"),
+    // the page must not go down with the database
+    listAllSimulators().catch(() => []),
+  ]);
   const articles = allArticles.slice(0, 2);
   return (
     <div className="space-y-16 lg:space-y-20">
       <section className="on-dark relative isolate overflow-hidden rounded-3xl bg-brand-950 px-5 py-10 text-white sm:px-10 sm:py-14 lg:py-16">
-        <Image
-          src="/images/hero-substation.webp"
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 1152px) 1152px, 100vw"
-          className="-z-20 object-cover object-left"
-        />
+        {hero && <Image src={hero} alt="" fill priority sizes="(min-width: 1152px) 1152px, 100vw" className="-z-20 object-cover object-left" />}
+        <ImageTools kind="banner" id="home" shown={Boolean(hero)} className="absolute end-3 top-1 z-20 sm:top-3" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-brand-950 via-brand-950/85 to-brand-950/40" />
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="min-w-0 space-y-6 lg:col-span-5">
@@ -112,7 +113,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <LabShowcase licensing={showcaseSamples()} />
+      <LabShowcase licensing={showcaseSamples()} tiers={Object.fromEntries(sims.map((s) => [s.slug, s.tier]))} />
 
       <section className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-7">
@@ -149,7 +150,7 @@ export default async function HomePage() {
                 <HiddenBadge item={a} />
               </p>
               <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300"><EditText kind="article" id={a.slug} field="title">{a.title}</EditText></h3>
-              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600 has-[[data-inline-text]]:line-clamp-none dark:text-slate-400"><EditText kind="article" id={a.slug} field="summary">{a.summary}</EditText></p>
+              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600 has-[[data-pencil]]:line-clamp-none has-[[data-inline-text]]:line-clamp-none dark:text-slate-400"><EditText kind="article" id={a.slug} field="summary">{a.summary}</EditText></p>
               <p className="mt-4 flex items-center justify-end gap-1 border-t border-slate-100 pt-3 text-xs font-extrabold text-amber-700 dark:border-slate-800 dark:text-spark-300">
                 לקריאת המאמר
                 <ChevronLeft className="size-4" aria-hidden />

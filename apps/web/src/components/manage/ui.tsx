@@ -32,7 +32,7 @@ export async function call<T extends object>(run: () => Promise<Result<T>>): Pro
   try {
     return await run();
   } catch {
-    return { ok: false, error: "אין חיבור לאתר. הטקסט נשאר כאן, ואפשר לנסות שוב." };
+    return { ok: false, error: "אין חיבור לאתר. אפשר לנסות שוב, ומה שהוקלד נשאר כאן." };
   }
 }
 

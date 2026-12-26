@@ -14,8 +14,8 @@ describe("rehypeHeadings", () => {
     const found: Heading[] = [];
     rehypeHeadings(found)()(tree);
     expect(found).toEqual([
-      { id: "sec-כמה-זרם", text: "כמה זרם?" },
-      { id: "sec-כמה-זרם-2", text: "כמה זרם" },
+      { id: "sec-כמה-זרם", text: "כמה זרם?", plain: false },
+      { id: "sec-כמה-זרם-2", text: "כמה זרם", plain: true },
     ]);
     expect((tree.children[0] as Element).properties.id).toBe("sec-כמה-זרם");
     expect((tree.children[1] as Element).properties.id).toBeUndefined();

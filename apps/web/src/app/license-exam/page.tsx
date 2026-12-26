@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { EXAM_LEVELS, EXAM_TOPICS, type ExamLevel, type ExamTopic } from "@electricademy/content";
+import { siteImage } from "@/lib/edits/catalog";
 import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { bankSummary, EXAM_SIZE } from "@/lib/licenseExam";
@@ -50,7 +51,7 @@ export default async function LicenseExamPage() {
       <PageBanner
         title="סימולטור בחינות רישוי חשמלאים"
         subtitle="מתכוננים לבחינת הרישוי על השאלות של המאגר הרשמי: חשמלאי טכנאי, הנדסאי ומהנדס."
-        image="/images/license-exam.webp"
+        image={await siteImage("license-exam")} imageOf={{ kind: "banner", id: "license-exam" }}
         eyebrow={
           <span className="flex flex-wrap gap-2">
             <Badge tone="pro">בטא</Badge>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { CardLink, EditText } from "@/components/manage/EditText";
+import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { TrackIcon } from "./EngineeringIcons";
 
@@ -15,6 +16,8 @@ export interface TrackCardData {
   description: string;
   image: string;
   tier: "free" | "pro";
+  /** Free or Pro is the track's own to say (hasOwnTier). */
+  ownTier: boolean;
   topics: string[];
   moduleCount: number;
   /** "72 שיעורים · 3 מוכנים" */
@@ -48,18 +51,14 @@ export function TrackGrid({ tracks, title, intro }: { tracks: TrackCardData[]; t
           >
             <div className="relative">
               <div className="relative aspect-[16/10] overflow-hidden bg-[#0d1a4a]">
-                <Image src={t.image} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />
+                {t.image && <Image src={t.image} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />}
               </div>
               <span className="absolute start-4 bottom-0 translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-2 shadow-md transition-colors group-hover:border-amber-400">
                 <TrackIcon slug={t.slug} />
               </span>
-              <span
-                className={`absolute end-3 top-3 rounded-full border px-3 py-1 text-xs font-black tracking-wide ${
-                  t.tier === "pro" ? "border-slate-800 bg-slate-900 text-amber-400" : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                }`}
-              >
-                {t.tier === "pro" ? "Pro" : "חינם"}
-              </span>
+              <div className="absolute end-3 top-3 flex max-w-[70%] flex-wrap justify-end gap-1.5">
+                <Tags kind="track" id={t.slug} title={t.title} tier={t.tier} ownTier={t.ownTier} />
+              </div>
             </div>
             <div className="flex flex-1 flex-col p-6 pt-9">
               <p className="mb-1 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">

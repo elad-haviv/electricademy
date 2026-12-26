@@ -129,12 +129,12 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
   },
   {
-    name: "manage-edit, manage-view",
+    name: "manage-view",
     kind: "cookie",
     category: "necessary",
     party: "first",
-    purpose: "למנהלי האתר בלבד: זוכרות אם מצב העריכה או תצוגת המבקר פעילים.",
-    duration: "עד סגירת הדפדפן, או עד היציאה מהמצב",
+    purpose: "למנהלי האתר בלבד: זוכרת אם תצוגת המבקר פעילה.",
+    duration: "עד סגירת הדפדפן, או עד היציאה מהתצוגה",
   },
   {
     name: "manage-draft",
