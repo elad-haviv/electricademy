@@ -74,7 +74,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
               </div>
             </Card>
           </CardLink>
-          <ItemTools kind="article" id={a.slug} title={a.title} className="absolute end-3 top-3 z-10" />
+          <ItemTools kind="article" id={a.slug} title={a.title} onImage={Boolean(a.image)} className="absolute end-3 top-3 z-10" />
           </div>
         ))}
       </div>

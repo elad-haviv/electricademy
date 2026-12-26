@@ -5,7 +5,7 @@ import { ImagePlus, Trash2 } from "lucide-react";
 import { saveField, undoLast } from "@/lib/edits/actions";
 import { notify } from "./inlineStore";
 import { MediaPicker } from "./MediaPicker";
-import { cornerToolClass } from "./styles";
+import { imageToolClass } from "./styles";
 import { call } from "./ui";
 
 export function ImageButtons({ fieldKey, name, revision, shown, onCards }: { fieldKey: string; name: string; revision: number; shown: boolean; /** The same picture is on the item's cards. */ onCards: boolean }) {
@@ -24,11 +24,11 @@ export function ImageButtons({ fieldKey, name, revision, shown, onCards }: { fie
   }
   return (
     <>
-      <button type="button" disabled={busy} aria-label={`${shown ? "החלפת" : "הוספת"} תמונה: ${name}`} title={shown ? "החלפת התמונה" : "הוספת תמונה"} onClick={() => setPicking(true)} className={cornerToolClass}>
+      <button type="button" disabled={busy} aria-label={`${shown ? "החלפת" : "הוספת"} תמונה: ${name}`} title={shown ? "החלפת התמונה" : "הוספת תמונה"} onClick={() => setPicking(true)} className={imageToolClass}>
         <ImagePlus className="size-4" aria-hidden />
       </button>
       {shown && (
-        <button type="button" disabled={busy} aria-label={`הסרת התמונה: ${name}`} title="הסרת התמונה" onClick={() => save("")} className={cornerToolClass}>
+        <button type="button" disabled={busy} aria-label={`הסרת התמונה: ${name}`} title="הסרת התמונה" onClick={() => save("")} className={imageToolClass}>
           <Trash2 className="size-4" aria-hidden />
         </button>
       )}

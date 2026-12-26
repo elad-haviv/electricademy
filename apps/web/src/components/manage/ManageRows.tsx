@@ -22,8 +22,8 @@ export interface ManageRow {
   content: ReactNode;
   /** Its text, to be typed over in place; or the address of the editor where it can be changed. */
   edit: InlineField | string;
-  /** The page it leads to, which the bin hides from visitors. null: it is hidden already. A section has none. */
-  page?: { kind: "lesson" | "article"; id: string } | null;
+  /** The id of the lesson it leads to, which the bin hides from visitors. null: it is hidden already. A section has none. */
+  lesson?: string | null;
 }
 
 /** What the rows are, and so what moving and removing one of them means. */
@@ -31,9 +31,7 @@ export type RowsOf =
   /** The sections of the text on this page. */
   | { type: "sections"; kind: "lesson" | "article"; id: string; revision: number }
   /** Lessons of a module; `slugs` is the whole module, and the rows are part of it, from `offset` on. */
-  | { type: "lessons"; module: string; slugs: string[]; offset: number; revision: number }
-  /** Pages in an order of their own. */
-  | { type: "pages" };
+  | { type: "lessons"; module: string; slugs: string[]; offset: number; revision: number };
 
 /** The records of the side column with the owner's tools: a pencil, a bin, and a handle that moves the record. */
 export function ManageRows({ rows, of, ordered = false, className }: { rows: ManageRow[]; of: RowsOf; ordered?: boolean; className?: string }) {
@@ -45,7 +43,7 @@ export function ManageRows({ rows, of, ordered = false, className }: { rows: Man
   const [busy, setBusy] = useState(false);
 
   // the new order shows at once, until the page comes back with it
-  const revision = of.type === "pages" ? 0 : of.revision;
+  const revision = of.revision;
   const now = [revision, ...rows.map((r) => r.key)].join("\n");
   const [moved, setMoved] = useState<{ was: string; keys: string[] } | null>(null);
   if (moved && moved.was !== now) setMoved(null);
@@ -80,7 +78,7 @@ export function ManageRows({ rows, of, ordered = false, className }: { rows: Man
   }
 
   async function move(from: number, to: number) {
-    if (busy || moved || of.type === "pages" || to === from || to < 0 || to >= rows.length || headingsWait()) return;
+    if (busy || moved || to === from || to < 0 || to >= rows.length || headingsWait()) return;
     const next = [...rows];
     const [row] = next.splice(from, 1);
     next.splice(to, 0, row!);
@@ -144,7 +142,7 @@ export function ManageRows({ rows, of, ordered = false, className }: { rows: Man
               drag?.gap === rows.length && i === rows.length - 1 && "after:absolute after:inset-x-0 after:-bottom-px after:z-[1] after:h-0.5 after:bg-violet-600 dark:after:bg-violet-300",
             )}
           >
-            {of.type !== "pages" && rows.length > 1 && (
+            {rows.length > 1 && (
               <button
                 type="button"
                 aria-label={`הזזה: ${row.name}. חץ למעלה או למטה מזיז`}
@@ -179,11 +177,11 @@ export function ManageRows({ rows, of, ordered = false, className }: { rows: Man
                 {row.content}
               </PencilText>
             )}
-            {row.page !== null && (
+            {row.lesson !== null && (
               <button
                 type="button"
-                aria-label={`${row.page ? "הסתרה מהאתר" : "מחיקת הקטע"}: ${row.name}`}
-                title={row.page ? "הסתרה מהאתר" : "מחיקת הקטע"}
+                aria-label={`${row.lesson ? "הסתרה מהאתר" : "מחיקת הקטע"}: ${row.name}`}
+                title={row.lesson ? "הסתרה מהאתר" : "מחיקת הקטע"}
                 disabled={busy}
                 onClick={() => !headingsWait() && setRemoving({ row, index: i })}
                 className={rowToolClass}
@@ -196,8 +194,8 @@ export function ManageRows({ rows, of, ordered = false, className }: { rows: Man
       </List>
       {removing &&
         createPortal(
-          removing.row.page ? (
-            <HidePage page={removing.row.page} name={removing.row.name} onClose={() => setRemoving(null)} />
+          removing.row.lesson ? (
+            <HideLesson id={removing.row.lesson} name={removing.row.name} onClose={() => setRemoving(null)} />
           ) : of.type === "sections" ? (
             <RemoveSection of={of} index={removing.index} name={removing.row.name} last={removing.index === rows.length - 1} onClose={() => setRemoving(null)} />
           ) : null,
@@ -236,14 +234,13 @@ function RemoveSection({ of, index, name, last, onClose }: { of: Extract<RowsOf,
   );
 }
 
-/** A page is taken off the site by hiding it: its text, and the progress of whoever studied it, stay. */
-function HidePage({ page, name, onClose }: { page: { kind: "lesson" | "article"; id: string }; name: string; onClose: () => void }) {
+/** A lesson is taken off the site by hiding it: its text, and the progress of whoever studied it, stay. */
+function HideLesson({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
   const [info, setInfo] = useState<ItemInfo | null>(null);
   const { busy, message, setMessage, act } = useAction();
-  const { kind, id } = page;
   useEffect(() => {
     let here = true;
-    void call(() => getItemInfo(kind, id)).then((r) => {
+    void call(() => getItemInfo("lesson", id)).then((r) => {
       if (!here) return;
       if (r.ok) setInfo(r.info);
       else setMessage({ text: r.error, error: true });
@@ -251,16 +248,15 @@ function HidePage({ page, name, onClose }: { page: { kind: "lesson" | "article";
     return () => {
       here = false;
     };
-  }, [kind, id, setMessage]);
-  const what = kind === "lesson" ? "השיעור" : "המאמר";
+  }, [id, setMessage]);
   async function hide() {
-    const r = await act(() => setPublic(kind, id, false, info!.publicity!.revision), () => null);
+    const r = await act(() => setPublic("lesson", id, false, info!.publicity!.revision), () => null);
     if (!r) return;
-    notify({ text: `${what} "${name}" הוסתר מהאתר.`, undo: () => undoLast(editKey(kind, id, "public"), r.revision) });
+    notify({ text: `השיעור "${name}" הוסתר מהאתר.`, undo: () => undoLast(editKey("lesson", id, "public"), r.revision) });
     onClose();
   }
   return (
-    <Modal title={`להוריד את ${what} מהאתר?`} onClose={onClose}>
+    <Modal title="להוריד את השיעור מהאתר?" onClose={onClose}>
       <div className="space-y-4 px-5 pb-5 leading-7">
         <p className="font-bold">{name}</p>
         {info?.publicity ? (
@@ -273,7 +269,7 @@ function HidePage({ page, name, onClose }: { page: { kind: "lesson" | "article";
             </ul>
             <div className="flex flex-wrap gap-2">
               <ManageButton look="solid" disabled={busy} onClick={hide}>
-                {busy ? "שומר..." : `הסתרת ${what}`}
+                {busy ? "שומר..." : "הסתרת השיעור"}
               </ManageButton>
               <ManageButton data-autofocus onClick={onClose}>
                 לא עכשיו

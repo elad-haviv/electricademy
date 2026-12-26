@@ -41,7 +41,7 @@ export async function CourseLanding({ course, examNote, children }: { course: Co
           <div className="flex flex-wrap gap-2">
             <Tags kind="course" id={course.slug} title={course.title} tier="pro" />
             <HiddenBadge item={course} />
-            <ItemTools kind="course" id={course.slug} title={course.title} />
+            <ItemTools kind="course" id={course.slug} title={course.title} onImage />
           </div>
         }
       >
