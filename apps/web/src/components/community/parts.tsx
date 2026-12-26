@@ -81,36 +81,6 @@ export function Panel({ title, manage = false, children }: { title: string; mana
   );
 }
 
-/** How the member will be called here. Shown until they have chosen. */
-export function NameField({ value, onChange, error, onEnter }: { value: string; onChange: (v: string) => void; error?: string; /** Instead of sending the message around it. */ onEnter?: () => void }) {
-  const id = useId();
-  return (
-    <div className="space-y-1 text-sm">
-      <label htmlFor={id} className="block font-bold">
-        איך יקראו לך בקהילה?
-      </label>
-      <input
-        id={id}
-        value={value}
-        maxLength={30}
-        autoComplete="off"
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" || !onEnter) return;
-          e.preventDefault();
-          onEnter();
-        }}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={`${id}-help`}
-        className={cn(field, "w-full max-w-xs")}
-      />
-      <p id={`${id}-help`} className={error ? "font-semibold text-rose-700 dark:text-rose-300" : "text-slate-600 dark:text-slate-400"}>
-        {error ?? "השם גלוי לכולם. אפשר כינוי, ולא חייבים שם מלא."}
-      </p>
-    </div>
-  );
-}
-
 /** Opens a small form in place; closed by its own buttons. */
 export function useToggle<K extends string>() {
   const [open, setOpen] = useState<K | null>(null);

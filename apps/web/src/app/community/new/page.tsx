@@ -48,7 +48,7 @@ export default async function NewThreadPage({ searchParams }: { searchParams: Pr
           ) : reader.suspended ? (
             <SuspendedNote reader={reader} />
           ) : (
-            <NewThreadForm me={{ id: reader.id, name: reader.name, named: reader.chosen !== null }} lesson={lesson ?? undefined} tag={tag ?? (lesson ? TRACK_TAGS[lesson.path.split("/")[0]!] : undefined)} title={title} />
+            <NewThreadForm me={{ id: reader.id, name: reader.name }} lesson={lesson ?? undefined} tag={tag ?? (lesson ? TRACK_TAGS[lesson.path.split("/")[0]!] : undefined)} title={title} />
           )}
         </div>
         <aside className="mt-6 text-sm leading-6 lg:sticky lg:top-24 lg:mt-0 lg:self-start">

@@ -1,10 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { communityLog, getDb, notifications, posts, reports, threadMembers, threads, users, votes } from "@electricademy/db";
 import { getSignedInUser, getViewMode, getWriter } from "../session";
 import { canViewLesson, seesHidden } from "../visibility";
 import { quotesOf, readDoc, saysThat, snippet, type MessageDoc } from "./doc";
+import { RESERVED } from "./names";
 import { db } from "./tx";
 import { APPEAL_DAYS, APPEALABLE, messageHref, type Filter, type LogKind, type NoticeKind, type Reason, type ReportReason } from "./labels";
 
@@ -15,9 +16,10 @@ export const REPLIES_PAGE = 50;
 
 /**
  * The name shown in the community: the one the member chose. Until they choose one, the first word of the account's
- * name only: accounts come from Google with a full name, and some members are minors.
+ * name only: accounts come from Google with a full name, and some members are minors. Nobody is asked for a name in order
+ * to write, so an account that is called like the site's team is shown without its name.
  */
-export const publicName = sql<string>`coalesce(${users.displayName}, case when ${users.role} = 'admin' then ${users.name} else nullif(split_part(trim(${users.name}), ' ', 1), '') end, 'משתמש')`;
+export const publicName = sql<string>`coalesce(${users.displayName}, case when ${users.role} = 'admin' then ${users.name} when ${users.name} ~* ${sql.raw(`'${RESERVED.source}'`)} then null else nullif(split_part(trim(${users.name}), ' ', 1), '') end, 'משתמש')`;
 
 export interface Author {
   id: string;
@@ -203,12 +205,39 @@ export async function countTags(): Promise<Record<string, number>> {
 }
 
 /** Earlier discussions with the words of a title, for "maybe it was already answered". */
-export async function findSimilar(title: string, except?: number): Promise<{ id: number; title: string; replies: number }[]> {
+export interface ThreadLink {
+  id: number;
+  title: string;
+  replies: number;
+  createdAt: Date;
+}
+const linkColumns = { id: threads.id, title: threads.title, createdAt: threads.createdAt, replies: sql<number>`(select count(*)::int from post p where p.thread_id = ${threadId} and ${live})` };
+
+/** The newest discussions of a topic, or of the whole community. */
+export async function findNewest(o: { tag?: string; except: number[]; limit: number }): Promise<ThreadLink[]> {
+  return getDb()
+    .select(linkColumns)
+    .from(threads)
+    .where(and(isNull(threads.hiddenAt), exists, o.tag ? eq(threads.tag, o.tag) : undefined, notInArray(threads.id, o.except)))
+    .orderBy(desc(threads.createdAt), desc(threads.id))
+    .limit(o.limit);
+}
+
+/** Beside a discussion: what is like it, and what is new in its topic. A topic with nothing else shows what is new in all of them. */
+export async function findBeside(thread: { id: number; title: string; tag: string }): Promise<{ similar: ThreadLink[]; newest: ThreadLink[]; everywhere: boolean }> {
+  const similar = await findSimilar(thread.title, thread.id);
+  const except = [thread.id, ...similar.map((s) => s.id)];
+  const newest = await findNewest({ tag: thread.tag, except, limit: 5 });
+  if (newest.length) return { similar, newest, everywhere: false };
+  return { similar, newest: await findNewest({ except, limit: 5 }), everywhere: true };
+}
+
+export async function findSimilar(title: string, except?: number): Promise<ThreadLink[]> {
   const words = [...new Set(title.match(/[\p{L}\p{N}]{3,}/gu) ?? [])].slice(0, 8);
   if (!words.length) return [];
   const score = sql.join(words.map((w) => sql`(case when ${threads.title} ilike ${like(w)} then 1 else 0 end)`), sql` + `);
   return getDb()
-    .select({ id: threads.id, title: threads.title, replies: sql<number>`(select count(*)::int from post p where p.thread_id = ${threadId} and ${live})` })
+    .select(linkColumns)
     .from(threads)
     .where(and(isNull(threads.hiddenAt), exists, except ? ne(threads.id, except) : undefined, sql`(${score}) >= ${Math.min(2, words.length)}`))
     .orderBy(sql`(${score}) desc`, desc(threads.lastActivityAt))

@@ -75,15 +75,6 @@ async function saveName(me: Me, typed: string): Promise<string | null> {
   }
 }
 
-export async function setDisplayName(typed: string): Promise<Answer> {
-  return member<object>("write", async (me) => {
-    const problem = await saveName(me, z.string().max(200).parse(typed));
-    if (problem) return { ok: false, reason: "name", error: problem };
-    revalidatePath("/community", "layout");
-    return { ok: true };
-  });
-}
-
 /** The public profile: the name, a few words and a picture. An empty name leaves an account without a profile as it is. */
 export async function saveProfile(form: FormData): Promise<Answer<{ id: string }>> {
   return member<{ id: string }>("write", async (me) => {
@@ -109,28 +100,18 @@ export async function saveProfile(form: FormData): Promise<Answer<{ id: string }
   });
 }
 
-/** Nobody writes before choosing how they are called here: an account's name is a full name from Google. */
-async function needName(me: Me, typed: string | undefined): Promise<Answer | null> {
-  if (me.displayName) return null;
-  const problem = typed === undefined ? "בחרו איך יקראו לכם בקהילה." : await saveName(me, typed);
-  return problem ? { ok: false, reason: "name", error: problem } : null;
-}
-
 /* ───────────── Writing ───────────── */
 
-const name = z.string().max(200).optional();
 const title = z.string().trim().min(5, "הכותרת קצרה מדי. כתבו לפחות 5 תווים.").max(200, "הכותרת ארוכה מדי.");
-const newThread = z.object({ title, tag: z.enum(Object.keys(COMMUNITY_TAGS) as [string, ...string[]], "בחרו נושא"), doc: z.unknown(), lessonPath: z.string().max(300).optional(), name });
+const newThread = z.object({ title, tag: z.enum(Object.keys(COMMUNITY_TAGS) as [string, ...string[]], "בחרו נושא"), doc: z.unknown(), lessonPath: z.string().max(300).optional() });
 
 export async function createThread(input: z.input<typeof newThread>): Promise<Answer<{ id: number }>> {
   const asked = newThread.shape.lessonPath.safeParse(input?.lessonPath).data;
   const lessonPath = asked && (await canViewLesson(asked).catch(() => false)) ? asked : null;
-  return member("write", async (me) => {
+  return member<{ id: number }>("write", async (me) => {
     const p = newThread.parse(input);
     const message = await checkMessage(p.doc, null, null, 10);
     if (!me.manages) await checkPace(me.id, message, "thread");
-    const unnamed = await needName(me, p.name);
-    if (unnamed && !unnamed.ok) return unnamed;
     const [thread] = await db().insert(threads).values({ title: p.title, tag: p.tag, body: message.text, doc: message.doc, lessonPath, authorId: me.id }).returning({ id: threads.id });
     await follow(me.id, thread!.id);
     await notifyOfMessage({ threadId: thread!.id, postId: null, actorId: me.id, ...message, isNewThread: true });
@@ -139,18 +120,16 @@ export async function createThread(input: z.input<typeof newThread>): Promise<An
   });
 }
 
-const newReply = z.object({ threadId: id, doc: z.unknown(), name });
+const newReply = z.object({ threadId: id, doc: z.unknown() });
 
 export async function createReply(input: z.input<typeof newReply>): Promise<Answer<{ id: number }>> {
-  return member("write", async (me) => {
+  return member<{ id: number }>("write", async (me) => {
     const p = newReply.parse(input);
     const [thread] = await db().select({ hiddenAt: threads.hiddenAt, lockedAt: threads.lockedAt }).from(threads).where(eq(threads.id, p.threadId)).limit(1);
     if (!thread || (thread.hiddenAt && !me.manages)) return { ok: false, error: "הדיון לא נמצא." };
     if (thread.lockedAt && !me.manages) return { ok: false, error: "הדיון נעול לתגובות חדשות." };
     const message = await checkMessage(p.doc, p.threadId);
     if (!me.manages) await checkPace(me.id, message, "reply");
-    const unnamed = await needName(me, p.name);
-    if (unnamed && !unnamed.ok) return unnamed;
     const [post] = await db().insert(posts).values({ threadId: p.threadId, authorId: me.id, body: message.text, doc: message.doc }).returning({ id: posts.id });
     await db().update(threads).set({ lastActivityAt: new Date() }).where(eq(threads.id, p.threadId));
     await follow(me.id, p.threadId, true, post!.id);
