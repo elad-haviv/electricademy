@@ -603,8 +603,8 @@ export async function listNotices(userId: string, limit = 100): Promise<Notice[]
         unread: n.readAt === null,
         decision: log && { kind: log.kind as LogKind, reason: log.reason as Reason | null, note: log.note, accepted: log.appealAccepted, answer: log.appealAnswer },
         news: news && news.words,
-        // after an undone decision its reason and words no longer hold
-        feedback: feedback && { title: feedback.title, reason: n.kind === "feedback-rejected" ? (feedback.reason as RejectReason | null) : null, answer: n.kind === "feedback-undone" ? null : feedback.answer },
+        // the reason and the words belong to the decision that holds now, which may be a later one
+        feedback: feedback && { title: feedback.title, ...(n.kind === `feedback-${feedback.status}` ? { reason: feedback.reason as RejectReason | null, answer: feedback.answer } : { reason: null, answer: null }) },
       },
     ];
   });

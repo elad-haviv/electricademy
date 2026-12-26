@@ -123,8 +123,8 @@ export async function undoFeedback(feedbackId: number): Promise<Answer> {
     if (f.status === "open") return { ok: true };
     await db().update(contentFeedback).set({ status: "open", reason: null, answer: null, decidedBy: null, decidedAt: null, fixedAt: null }).where(eq(contentFeedback.id, f.id));
     await takeBackXp(db(), { kind: "feedback", ref: String(f.id) });
-    const unread = await db().delete(notifications).where(and(eq(notifications.feedbackId, f.id), isNull(notifications.readAt))).returning({ id: notifications.id });
-    if (!unread.length && f.status === "accepted") await notify([f.userId], "feedback-undone", { feedbackId: f.id, actorId: me });
+    const unread = await db().delete(notifications).where(and(eq(notifications.feedbackId, f.id), eq(notifications.kind, `feedback-${f.status}`), isNull(notifications.readAt))).returning({ id: notifications.id });
+    if (!unread.length && f.status === "accepted" && f.decidedBy !== f.userId) await notify([f.userId], "feedback-undone", { feedbackId: f.id, actorId: me });
     return { ok: true };
   });
 }

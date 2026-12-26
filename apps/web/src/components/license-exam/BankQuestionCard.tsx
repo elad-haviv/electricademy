@@ -18,7 +18,7 @@ export function BankQuestionCard({ q, link = true, comments, aiEnabled = false }
               💬 דיון{comments ? ` (${comments})` : ""}
             </Link>
           )}
-          <ReportButton about={`exam:${q.n}`} className="min-h-8" />
+          <ReportButton about={`exam:${q.n}`} />
           <BookmarkButton n={q.n} />
         </div>
       </div>

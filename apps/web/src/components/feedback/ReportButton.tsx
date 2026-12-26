@@ -17,7 +17,7 @@ export function ReportButton({ about, spot, className }: { about: string; /** Re
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen({ spot: spot?.() })}
-        className={cn("inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300", className)}
+        className={cn("inline-flex min-h-11 cursor-pointer md:min-h-8 items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300", className)}
       >
         <Flag className="size-3.5" aria-hidden />
         דיווח על טעות

@@ -23,6 +23,8 @@ export type RejectReason = keyof typeof REJECT_REASONS;
 export const NOTE_MAX = 2000;
 export const EXCERPT_MAX = 400;
 export const PLACE_MAX = 120;
+/** Stands around a formula in an excerpt. It is not seen (a word joiner). */
+export const FORMULA = "\u2060";
 
 export const FEEDBACK_STATUS = { open: "בבדיקה", accepted: "התקבל", rejected: "לא התקבל" } as const;
 export type FeedbackStatus = keyof typeof FEEDBACK_STATUS;
@@ -33,8 +35,8 @@ export type FeedbackStatus = keyof typeof FEEDBACK_STATUS;
  */
 export function hrefToWords(href: string, excerpt: string | null): string {
   const line = excerpt?.split("\n").find((l) => l.trim().length > 2)?.trim() ?? "";
-  // a formula is written here as its source, which is not on the page
-  const words = (line.split("$")[0]!.trim().match(/\S+/g) ?? []).slice(0, 8);
+  // the browser does not find a formula by its letters
+  const words = (line.split(FORMULA)[0]!.trim().match(/\S+/g) ?? []).slice(0, 8);
   // the last word may have been marked in part
   if (words.length > 1 && line.split(/\s+/).length === words.length) words.pop();
   if (!words.length || href.includes("#/")) return href;

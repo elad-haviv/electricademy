@@ -323,7 +323,7 @@ export function CoursePlayer({
           {["review", "glossary", "search", "case", "record"].map((t) => plainRow(t, toolTitle(course, modules, t) ?? t))}
         </ul>
       </div>
-      <p className="flex flex-wrap border-t border-slate-200 pt-2 dark:border-slate-700">
+      <div className="flex flex-wrap border-t border-slate-200 pt-2 dark:border-slate-700">
         <Link href={chapter ? `${trackHref}#module-${chapter.slug}` : trackHref} className={quiet}>
           לכל הפרקים
         </Link>
@@ -333,7 +333,7 @@ export function CoursePlayer({
           </Link>
         )}
         <ReportButton about={`lesson:${track.slug}/${moduleSlug}/${lessonSlug}`} spot={() => new URLSearchParams(window.location.search).get("screen") ?? undefined} className={cn(quiet, "gap-1.5 text-sm")} />
-      </p>
+      </div>
     </div>
   );
 

@@ -23,7 +23,7 @@ export function Decide({ id, own }: { id: number; /** The manager's own report: 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <ManageButton look="solid" disabled={busy} onClick={() => act(() => decideFeedback(id, { accept: true, answer }))}>
+        <ManageButton look="solid" disabled={busy} onClick={() => act(() => decideFeedback(id, { accept: true, answer: open === "accept" ? answer : undefined }))}>
           {own ? "קבלה" : `קבלה ו־${XP_KINDS.feedback} XP`}
         </ManageButton>
         <ManageButton aria-expanded={open === "reject"} disabled={busy} onClick={() => show("reject")}>

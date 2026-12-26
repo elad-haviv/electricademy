@@ -91,6 +91,12 @@
   window.addEventListener("pagehide", function () { if (edits !== sent) push(false, true); });
   window.addEventListener("online", function () { if (problem === "offline" && course()) push(true); });
 
+  // a report opens beside the course, so a quiz in progress is not lost
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="/report?"]');
+    if (a) { a.target = "_blank"; a.rel = "noopener"; }
+  });
+
   window.COURSE_HOST = {
     name: "Electricademy",
     homeHref: LANDING,
@@ -106,7 +112,7 @@
       if (problem === "offline") return { text: "אין חיבור לשרת. ההתקדמות תישמר בחשבון כשהחיבור יחזור." };
       // inside the site's own player, the player has this link
       if (/[?&]embed=1/.test(location.search)) return null;
-      return { text: "מצאתם טעות?", href: "/report?about=course:high-voltage&spot=" + encodeURIComponent(location.hash), label: "ספרו לנו" };
+      return { text: "מצאתם טעות?", href: "/report?about=course:high-voltage&spot=" + encodeURIComponent(location.hash), label: "ספרו לנו (בכרטיסייה חדשה)" };
     },
     sync: {
       /* Before the first screen: bring the account copy. A browser copy with progress goes up first and comes back merged. */

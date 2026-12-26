@@ -118,6 +118,15 @@ Schema: `packages/db/src/schema.ts`. Migrations: `packages/db/migrations` (`pnpm
 - **Reading** goes through `store.ts`, which leaves out what the reader may not see. **Writing** goes through server actions in `actions.ts` (members) and `manage.ts` (managers). Inside an action use `db()` from `tx.ts`, not `getDb()`: a second connection from inside a transaction can block the pool.
 - An answer with a safety warning, or with an open report of dangerous advice, is not promoted as "the answer that helped".
 
+## Reports of mistakes
+
+A signed-in member can report a mistake in any content; a manager accepts or rejects it at `/admin/feedback`, and what is accepted gives XP (`giveXp`, kind `feedback`). Code: `lib/feedback/` and `components/feedback/`; table `content_feedback`. Reports of messages in the community are another thing (`report`, see "Community").
+
+- **A new kind of content page** gets `<ReportMistake about="<kind>:<id>" />` right after the content, and its kind in `findSubject` (`lib/feedback/subject.ts`), which checks on the server that the content exists and that the visitor may see it. Everything above the row in `<main>` counts as the content: words marked there can be reported, with the nearest heading. Where there are several contents on a page (exam questions) or the content is in a frame (the course player), use `<ReportButton>`. The course apps link to `/report?about=course:<slug>&spot=<route>` from their `js/host.js`.
+- **No report during an exam.** The button is in the results, in practice and in the bank.
+- **A decision** and its XP are one transaction. Undoing it takes the XP back and removes the notification, or sends another one if the first was already read. An accepted report waits under "to fix" until a manager marks it as corrected. Managers get no XP for their own reports.
+- **Limits:** 10 reports a day for each member. What was typed and not sent is kept in `sessionStorage` (`feedback-draft`), also through signing in.
+
 ## Auth and authorization
 - **Auth.js v5** (`apps/web/src/auth.ts`) with JWT sessions and the Drizzle adapter for users and accounts. Providers are enabled by environment variables:
   - Google: `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.

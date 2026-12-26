@@ -50,7 +50,7 @@ describe("the link to the marked words", () => {
   });
   it("leaves the address alone when there are no words to look for", () => {
     expect(hrefToWords("/a", null)).toBe("/a");
-    expect(hrefToWords("/a", "$U=IR$")).toBe("/a");
+    expect(hrefToWords("/a", "\u2060U=IR\u2060")).toBe("/a");
     expect(hrefToWords("/c#/ch/1", "מילים כאן")).toBe("/c#/ch/1");
   });
 });
