@@ -4,13 +4,14 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Eye, LayoutDashboard, LogOut, MessageSquarePlus, Wrench } from "lucide-react";
+import { cn } from "@electricademy/ui";
 import { Modal } from "@/components/Modal";
 import { signOutAction } from "@/lib/actions";
 import { setViewMode } from "@/lib/edits/actions";
 import { VIEW_MODES, type ViewMode } from "@/lib/manageMode";
 import { NoteDialog } from "./NoteDialog";
 import { TextBar, useUnsavedWarning } from "./TextBar";
-import { ManageButton, manageButtonClass } from "./ui";
+import { iconButtonClass, ManageButton } from "./ui";
 
 const row = "flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-start font-semibold hover:bg-violet-50 dark:hover:bg-violet-950";
 const icon = "size-5 shrink-0 text-violet-700 dark:text-violet-300";
@@ -22,6 +23,7 @@ export function ManageMenu({ attention }: { attention: number }) {
   const [noting, setNoting] = useState(false);
   const [busy, start] = useTransition();
   const close = () => setOpen(false);
+  const label = attention > 0 ? "ניהול, יש דברים שמחכים לך" : "ניהול";
   const run = (action: () => Promise<void>) =>
     start(async () => {
       await action();
@@ -33,11 +35,12 @@ export function ManageMenu({ attention }: { attention: number }) {
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={manageButtonClass("outline", "max-[374px]:w-11 max-[374px]:px-0! px-3!")}
+        aria-label={label}
+        title={label}
+        className={cn(iconButtonClass, "relative")}
       >
-        <Wrench className="size-5 md:max-2xl:hidden" aria-hidden />
-        <span className="max-[374px]:sr-only">ניהול</span>
-        {attention > 0 && <span className="size-2.5 shrink-0 rounded-full bg-rose-600" title="יש דברים שמחכים לך" />}
+        <Wrench className="size-5" aria-hidden />
+        {attention > 0 && <span className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-rose-600 ring-2 ring-white dark:ring-slate-950" aria-hidden />}
       </button>
       {open && (
         <Modal title="ניהול האתר" onClose={close}>

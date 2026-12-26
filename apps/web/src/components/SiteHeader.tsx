@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { House } from "lucide-react";
 import { buttonClass } from "@electricademy/ui";
 import { signOutAction } from "@/lib/actions";
 import { canManage, getSessionUser, getViewMode } from "@/lib/session";
 import { countAttention } from "@/lib/edits/info";
 import { Bell } from "./community/Bell";
+import { headerIconClass } from "./headerIcon";
 import { ManageMenu } from "./manage/ManageBar";
 import { NAV_ITEMS } from "./nav";
 import { Logo } from "./Logo";
@@ -34,8 +36,8 @@ export async function SiteHeader() {
           {user ? (
             <>
               <Bell />
-              <Link href="/dashboard" className={buttonClass("secondary", "whitespace-nowrap")}>
-                האזור שלי
+              <Link href="/dashboard" aria-label="האזור שלי" title="האזור שלי" className={headerIconClass}>
+                <House className="size-5" aria-hidden />
               </Link>
               {manages ? (
                 <ManageMenu attention={await countAttention()} />
