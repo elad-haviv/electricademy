@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
+import { lookup } from "node:dns/promises";
 import nodemailer from "nodemailer";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { ipBucket } from "@electricademy/auth/content-guard";
@@ -49,6 +50,20 @@ export function codeMail(code: string) {
   };
 }
 
+/**
+ * The mail server's address with its IPv4 in place of the name. Nodemailer picks at random between IPv4 and IPv6,
+ * and the relay in our own network lets the site in only by its IPv4 address.
+ */
+export async function overIpv4(server: string): Promise<string> {
+  const url = new URL(server);
+  const found = await lookup(url.hostname, { family: 4 }).catch(() => null);
+  if (!found || found.address === url.hostname) return server;
+  // the certificate is still checked against the name
+  if (!url.searchParams.has("servername")) url.searchParams.set("servername", url.hostname);
+  url.hostname = found.address;
+  return url.href;
+}
+
 export type SendResult = { id: string } | { error: string };
 
 /** Sends a new code. The answer is the same whether or not the address has an account. */
@@ -70,7 +85,7 @@ export async function sendLoginCode(email: string): Promise<SendResult> {
   await db.delete(verificationTokens).where(lt(verificationTokens.expires, now));
   await db.insert(verificationTokens).values({ identifier: id, token: hashCode(id, email, code), expires: new Date(now.getTime() + CODE_MINUTES * MINUTE) });
   try {
-    await nodemailer.createTransport(process.env.EMAIL_SERVER).sendMail({ from: process.env.EMAIL_FROM, to: { name: "", address: email }, ...codeMail(code) });
+    await nodemailer.createTransport(await overIpv4(process.env.EMAIL_SERVER ?? "")).sendMail({ from: process.env.EMAIL_FROM, to: { name: "", address: email }, ...codeMail(code) });
   } catch (error) {
     console.error("[login-code] could not send", error instanceof Error ? error.message : error);
     return { error: "השליחה לא הצליחה. בדקו את הכתובת ונסו שוב." };
