@@ -14,6 +14,7 @@ import { Media } from "./Media";
 import { MiniQuiz } from "./MiniQuiz";
 import { Cell, Row, Table } from "./RichTable";
 import { FloatingSupplyPath, FloatingSupplyTable, InsulationMonitorPhoto } from "./articles/FloatingSupply";
+import { ParallelingSld } from "./articles/Paralleling";
 import { VoltageDropCalculator } from "./calculators/VoltageDropCalculator";
 import { FeederSim } from "./final-project/FeederSim";
 import { Calc, Deliverable, ExampleLoads, ExamplePanels, ExampleSingleLine, N, ResistivityTable, Step, WorkedExample } from "./final-project/Lesson";
@@ -61,6 +62,7 @@ const components = {
   FloatingSupplyPath,
   InsulationMonitorPhoto,
   FloatingSupplyTable,
+  ParallelingSld,
   // The final-project course (פרויקט גמר להנדסאי חשמל)
   RegQuote,
   InterpretationQuote,
