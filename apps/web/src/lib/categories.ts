@@ -67,7 +67,7 @@ const DEFAULT_TRACKS: CategoryLayout = {
     { id: "control", name: "בקרה ואוטומציה", items: ["scada-intro", "scada-bms-advanced", "control-theory", "control-theory-advanced"] },
     { id: "airfields", name: "שדות תעופה", items: ["airfield-lighting-maintenance", "airport-electrical-design"] },
     { id: "hvac-water", name: "מיזוג, מים וביוב", items: ["hvac-design", "hvac-maintenance", "water-sewage-design", "water-sewage-maintenance", "wastewater-treatment-design"] },
-    { id: "management", name: "ניהול ואחזקה", items: ["building-maintenance", "project-management-basics", "project-management-advanced"] },
+    { id: "management", name: "ניהול ואחזקה", items: ["building-maintenance", "mep-supervision", "project-management-basics", "project-management-advanced"] },
   ],
   none: [],
   home: ["basics", "bagrut", "licensing"],
