@@ -51,6 +51,8 @@ export type LessonFeature = "lessons.basic" | "lessons.advanced" | "final_projec
 
 export interface Track extends Publishable {
   slug: string;
+  /** When the track, or the course it is made of, was first added to the site: ISO with the offset. /tracks sorts by it. */
+  created: string;
   title: string;
   audience: string;
   description: string;
@@ -266,6 +268,7 @@ export const FINAL_PROJECT_TRACK = "final-project";
 export const TRACKS: Track[] = [
   {
     slug: "basics",
+    created: "2026-11-01T19:57:09+02:00",
     public: true,
     title: "יסודות החשמל",
     audience: "בלי צורך ברקע קודם",
@@ -277,6 +280,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "bagrut",
+    created: "2026-11-01T19:57:09+02:00",
     public: true,
     title: "בגרות בחשמל",
     audience: "תלמידי מגמת חשמל",
@@ -288,6 +292,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "technician",
+    created: "2026-11-01T19:57:09+02:00",
     public: true,
     title: "טכנאי והנדסאי חשמל",
     audience: "סטודנטים במכללות (מה\"ט)",
@@ -299,6 +304,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: FINAL_PROJECT_TRACK,
+    created: "2026-12-22T07:08:49+02:00",
     public: true,
     title: "פרויקט גמר להנדסאי חשמל",
     audience: "סטודנטים להנדסאי חשמל שעובדים על פרויקט הגמר",
@@ -311,6 +317,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "academic",
+    created: "2026-11-01T19:57:09+02:00",
     public: true,
     title: "הנדסת חשמל (תואר)",
     audience: "סטודנטים לתואר ראשון",
@@ -322,6 +329,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "licensing",
+    created: "2026-11-01T19:57:09+02:00",
     public: true,
     title: "בחינות רישוי חשמלאים",
     audience: "חשמלאי מעשי, מוסמך, הנדסאי ומהנדס",
@@ -333,6 +341,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "shock-protection",
+    created: "2026-12-25T09:28:31+02:00",
     title: "הארקות ואמצעי הגנה בפני חשמול",
     audience: "חשמלאים מוסמכים, הנדסאים, מהנדסים, מתכננים ובודקים",
     description: "למה כל שיטת הגנה עובדת, מה היא דורשת, ואיך היא נכשלת גם כשהמתקן עומד בתקנות. מהפיזיקה ועד איתור ליקויים בשטח.",
@@ -343,6 +352,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "professionals",
+    created: "2026-11-01T19:57:09+02:00",
     public: true,
     title: "אנשי מקצוע",
     audience: "חשמלאים בשטח, מתכננים ומהנדסים",
@@ -354,6 +364,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "building-maintenance",
+    created: "2026-12-24T09:56:42+02:00",
     title: "ניהול אחזקת מבנים",
     audience: "מנהלי אחזקה ואחראי מבנים",
     description: "ממדיניות ותקציב ועד בדיקות חובה וקבלנים: 20 פרקים על בניין אחד, עם תרגולים, מבחנים, כרטיסיות ומבחן גמר.",
@@ -365,6 +376,7 @@ export const TRACKS: Track[] = [
   },
   {
     slug: "high-voltage",
+    created: "2026-12-24T22:24:12+02:00",
     title: "מערכות מתח גבוה: תפעול, מיתוג ובטיחות",
     audience: "חשמלאים וצוותי אחזקה",
     description: "מסדרים, שנאים, כבלים והגנות במפעל אחד, ומיתוג בטוח בהדמיה לפני שניגשים למסדר אמיתי. 18 פרקים ומבחן גמר.",
