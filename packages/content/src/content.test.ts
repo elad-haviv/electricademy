@@ -81,8 +81,8 @@ describe("syllabi of the tracks being written", () => {
     expect(track.modules.map((m) => m.lessons.length)).toEqual([3, 5, 8, 6, 4]);
     expect(isPublic(track)).toBe(false);
   });
-  it("holds the 20 specialist tracks, none of them public", () => {
-    expect(SPECIALIST_TRACKS).toHaveLength(25);
+  it("holds the 26 specialist tracks, none of them public", () => {
+    expect(SPECIALIST_TRACKS).toHaveLength(26);
     for (const t of SPECIALIST_TRACKS) {
       expect(getTrack(t.slug), t.slug).toBe(t);
       expect(isPublic(t), t.slug).toBe(false);

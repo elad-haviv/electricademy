@@ -15,7 +15,7 @@ export const DEFAULT_LEVELS: CategoryLayout = {
       name: "רמה בינונית",
       items: [
         "technician", "final-project", "licensing", "professionals", "shock-protection", "fire-detection", "low-voltage-design", "high-voltage",
-        "airfield-lighting-maintenance", "hvac-maintenance", "water-sewage-maintenance", "ups-systems", "dc-power-systems", "power-electronics-basics",
+        "airfield-lighting-maintenance", "hvac-maintenance", "water-sewage-maintenance", "ups-systems", "dc-power-systems", "power-electronics-basics", "mep-supervision",
       ],
     },
     {
