@@ -21,6 +21,7 @@ import { findCourse } from "@/lib/courses/access";
 import { loadProgress } from "@/lib/courses/progressStore";
 import { doneLessons, dueCards, lastPlace, placeHref, toolTitle, TOOLS_MODULE } from "@/lib/courses/trackPlaces";
 import { lessonCountText } from "@/lib/lessonCount";
+import { getUnitVideos } from "@/lib/videos";
 
 // Per-user progress is read on every request.
 export const dynamic = "force-dynamic";
@@ -158,6 +159,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
   }
   const view = buildView(track, done, (m) => can(access, requiredFeature(track, m)), admin, last ? `${track.slug}/${last.module}/${last.lesson}` : undefined);
   // The call to action is locked when the lesson it would open is; with nothing to open, by the track's own rule.
+  const videos = new Map(await Promise.all(track.modules.map(async (m) => [m.slug, await getUnitVideos(track, m)] as const)));
   const locked = view.next ? view.nextLocked : !can(access, requiredFeature(track));
   const course = track.feature === "final_project";
   const due = dueCards(state);
@@ -216,7 +218,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
               {m.part && (
                 <h3 className="pt-4 text-base font-bold text-slate-700 dark:text-slate-300">{m.part}</h3>
               )}
-              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} />
+              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} video={videoOf(videos.get(m.slug))} />
             </Fragment>
           ))}
         </section>
@@ -377,6 +379,7 @@ function ModuleCard({
   unit,
   chapterOf,
   defaultOpen,
+  video,
 }: {
   track: string;
   module: ModuleView;
@@ -385,6 +388,8 @@ function ModuleCard({
   /** Slug of the track made of a course app that this is a chapter of. */
   chapterOf?: string;
   defaultOpen: boolean;
+  /** Its lessons can be watched. */
+  video: { lessons: number; minutes: number } | null;
 }) {
   const locked = m.locked;
   const complete = m.lessons.length > 0 && m.done === m.lessons.length;
@@ -400,7 +405,7 @@ function ModuleCard({
         defaultOpen && "open:ring-brand-300 dark:open:ring-brand-800",
       )}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-4 p-5 [&::-webkit-details-marker]:hidden">
+      <summary className={cn("flex cursor-pointer list-none gap-4 p-5 [&::-webkit-details-marker]:hidden", video ? "items-start" : "items-center")}>
         <span
           aria-hidden
           className={cn(
@@ -420,6 +425,21 @@ function ModuleCard({
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {m.lessons.length === 1 ? "שיעור אחד" : `${m.lessons.length} שיעורים`}{m.minutes > 0 && ` · ${formatDuration(m.minutes)}`}
           </p>
+          {video && (
+            <Link
+              href={`/tracks/${track}/${m.slug}/video`}
+              prefetch={false}
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-bold text-white transition hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500"
+            >
+              <PlayIcon className="size-3.5" />
+              <span>
+                צפייה בווידאו<span className="sr-only"> של {m.title}</span>
+              </span>
+              <span className="font-normal">
+                {video.lessons === 1 ? "שיעור אחד" : `${video.lessons} שיעורים`}, {video.minutes} דק׳
+              </span>
+            </Link>
+          )}
         </div>
         {complete ? (
           <Badge tone="success">הושלם</Badge>
@@ -606,6 +626,8 @@ function ProgressRing({ pct }: { pct: number }) {
     </div>
   );
 }
+
+const videoOf = (unit: Awaited<ReturnType<typeof getUnitVideos>> | undefined) => (unit ? { lessons: unit.videos.length, minutes: Math.max(1, Math.round(unit.duration / 60)) } : null);
 
 function MetaChip({ children }: { children: ReactNode }) {
   return <li className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-white/15">{children}</li>;

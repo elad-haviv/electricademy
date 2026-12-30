@@ -31,6 +31,8 @@ COPY --from=build --chown=app:app /repo/apps/web/public ./apps/web/public
 COPY --from=build --chown=app:app /repo/content ./content
 COPY --from=build --chown=app:app /repo/packages/db/dist ./db
 COPY --from=build --chown=app:app /repo/packages/db/migrations ./db/migrations
+# Lesson videos live in a volume here; a new volume takes its owner from this folder.
+RUN mkdir -p /app/videos && chown app:app /app/videos
 USER app
 EXPOSE 3000
 CMD ["sh", "-c", "node db/migrate.mjs && node db/seed.mjs && exec node apps/web/server.js"]

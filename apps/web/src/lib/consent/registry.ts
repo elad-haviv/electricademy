@@ -137,6 +137,14 @@ export const FIRST_PARTY_ITEMS: readonly StorageItem[] = [
     duration: "עד שתבטלו את ההסכמה (ואז נמחק) או תמחקו את נתוני האתר",
   },
   {
+    name: "electricademy.video.v1",
+    kind: "localStorage",
+    category: "functional",
+    party: "first",
+    purpose: "זוכרת איפה עצרתם בכל סרטון של שיעור, אילו סרטונים ראיתם עד הסוף ובאיזו מהירות.",
+    duration: "עד מחיקת נתוני האתר בדפדפן, או עד ביטול ההסכמה",
+  },
+  {
     name: "manage-view",
     kind: "cookie",
     category: "necessary",
