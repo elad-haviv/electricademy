@@ -34,6 +34,12 @@ describe("splitMixed", () => {
     expect(runs("חפירה: 5,000 × 0.4 × 0.45 = 900 m³")).toEqual(["5,000 × 0.4 × 0.45 = 900 m³"]);
   });
 
+  it("keeps the sign of a number, but not the hyphen of a Hebrew prefix", () => {
+    expect(runs("דרישה: ±10%")).toEqual(["±10%"]);
+    expect(runs("סטייה: -23 / 150 = -15.3%")).toEqual(["-23 / 150 = -15.3%"]);
+    expect(runs("ב-12 bar, קומות 5-8")).toEqual(["12 bar", "5-8"]);
+  });
+
   it("leaves a closing bracket with the one that the Hebrew opened", () => {
     expect(runs("מתח (V)")).toEqual(["V"]);
     expect(runs("זרם נקוב (37 kW) 66.8 A")).toEqual(["37 kW", "66.8 A"]);

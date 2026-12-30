@@ -5,7 +5,7 @@ import { splitMixed } from "./mixedText";
 export function Mixed({ text }: { text: string }): ReactNode {
   return splitMixed(text).map((part, i) =>
     part.ltr ? (
-      <bdi key={i} dir="ltr" className="tabular-nums">
+      <bdi key={i} dir="ltr" className={part.text.length <= 12 ? "whitespace-nowrap tabular-nums" : "tabular-nums"}>
         {part.text}
       </bdi>
     ) : (

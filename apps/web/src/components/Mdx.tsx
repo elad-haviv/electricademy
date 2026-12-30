@@ -7,6 +7,7 @@ import remarkMath from "remark-math";
 import { Callout } from "@electricademy/ui";
 import { BackupEnergyExample, BackupTimeline, UpsTopologies } from "./articles/BackupPower";
 import { AGL_COMPONENTS } from "./airfield";
+import { MEP_COMPONENTS } from "./mep";
 import { remarkNoCode } from "@/lib/edits/mdx";
 import { rehypeHeadings, type Heading } from "@/lib/headings";
 import { LessonSim } from "./LessonSim";
@@ -54,6 +55,8 @@ const components = {
   Cell,
   // The airfield-lighting tracks
   ...AGL_COMPONENTS,
+  // The MEP-supervision track
+  ...MEP_COMPONENTS,
   // Articles
   BackupTimeline,
   UpsTopologies,

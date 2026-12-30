@@ -3,11 +3,11 @@
  * someone's solution). Each technical run, such as "37 / (1.732 · 0.4) = 66.8 A" or "25 mm²", is kept
  * left to right as one unit; without that the bidirectional algorithm reorders its parts.
  *
- * A run starts at a Latin letter, a digit or a symbol, may continue through spaces and operators, and
+ * A run starts at a Latin letter, a digit (with its sign, as in "±10%" and "-23 / 150") or a symbol, may continue through spaces and operators, and
  * ends at a letter, a digit or a unit sign. A comma ends a run unless it groups thousands ("11,059"), so "0.94, cos φ = 0.85" stays two
  * values in their Hebrew order, and so does a full stop that ends a sentence.
  */
-const RUN = /[A-Za-z0-9ΔφηγΣΩµ√](?:(?:[A-Za-z0-9ΔφηγΣΩµ√'·×=/()+≤≥≈²³°′″% -]|\.(?=\d)|,(?=\d{3}(?!\d))|:(?=\d)|–(?=\d))*[A-Za-z0-9²³%°′″)φΩ])?/g;
+const RUN = /(?:(?<![^\s(:\u200e])[±+−-](?=\d))?[A-Za-z0-9ΔφηγΣΩµ√](?:(?:[A-Za-z0-9ΔφηγΣΩµ√'·×=/()+≤≥≈²³°′″% -]|\.(?=\d)|,(?=\d{3}(?!\d))|:(?=\d)|–(?=\d))*[A-Za-z0-9²³%°′″)φΩ])?/g;
 
 export function splitMixed(text: string): { text: string; ltr: boolean }[] {
   const out: { text: string; ltr: boolean }[] = [];
