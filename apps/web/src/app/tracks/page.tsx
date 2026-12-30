@@ -13,6 +13,7 @@ import { PencilText } from "@/components/manage/PencilText";
 import { getCourses, getTracks, siteImage } from "@/lib/edits/catalog";
 import { SiteText } from "@/components/manage/EditText";
 import { ManageLink } from "@/components/manage/ManageLink";
+import { byDay } from "@/lib/trackOrder";
 import { seesHidden, visibleTo } from "@/lib/visibility";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
@@ -27,6 +28,8 @@ const SORTS = [
   { key: undefined, name: "סידור לפי קטגוריה" },
   { key: "easy", name: "מהקל למתקדם" },
   { key: "hard", name: "מהמתקדם לקל" },
+  { key: "new", name: "מהחדש לישן" },
+  { key: "old", name: "מהישן לחדש" },
 ];
 
 /** What a visitor gets: only the options that have tracks. */
@@ -59,9 +62,11 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const tracks = chosen.flatMap((g) => g.items);
   const steps = sort === "hard" ? [...levels].reverse() : levels;
   const groups = (
-    sort
-      ? [...steps.map((l) => ({ id: l.id, name: l.name, items: tracks.filter((t) => of.get(t.slug) === l.id) })), { id: "no-level", name: "בלי רמה", items: tracks.filter((t) => !of.has(t.slug)) }]
-      : chosen
+    sort === "new" || sort === "old"
+      ? byDay(tracks, sort)
+      : sort
+        ? [...steps.map((l) => ({ id: l.id, name: l.name, items: tracks.filter((t) => of.get(t.slug) === l.id) })), { id: "no-level", name: "בלי רמה", items: tracks.filter((t) => !of.has(t.slug)) }]
+        : chosen
   ).filter((g) => g.items.length > 0);
   const categoryItems = byCategory.map((g, i) => ({ id: g.id, name: g.name, count: g.items.length, total: categories[i]!.items.length, href: href({ category: g.id }), fixed: g.id === OTHER_ID }));
   const categoryFilter = { label: "סינון לפי קטגוריה", value: category ?? null, all: { name: `כל הקטגוריות (${byCategory.reduce((n, g) => n + g.items.length, 0)})`, href: href({ category: undefined }) } };
