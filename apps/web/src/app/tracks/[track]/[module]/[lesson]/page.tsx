@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { and, eq, inArray } from "drizzle-orm";
+import { CirclePlay } from "lucide-react";
 import { can } from "@electricademy/auth";
 import { FINAL_PROJECT_TRACK, hasLesson, isLessonPublic, lessonNeighbours, lessonPath, requiredFeature, type LessonPlace, type LessonRef } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
@@ -30,6 +31,8 @@ import { getCurrentAccess, getSessionUser } from "@/lib/session";
 import { getLesson, getModule, getTrack } from "@/lib/edits/catalog";
 import { editKey } from "@/lib/edits/keys";
 import { readEdit } from "@/lib/edits/store";
+import { clock } from "@/lib/videoFiles";
+import { getUnitVideos } from "@/lib/videos";
 import { canView, seesHidden } from "@/lib/visibility";
 
 // Reads the database / session on every request.
@@ -125,6 +128,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
 
   const title = lesson?.frontmatter.title ?? ref.title;
   const titleText = editor ? title : <EditText kind="lesson" id={path} field="title">{title}</EditText>;
+  const video = lesson && allowed && !editor && (await getUnitVideos(track, module))?.videos.find((v) => v.lesson === ref.slug);
   const summary = lesson && (
     <p>
       {editor ? lesson.frontmatter.summary : <EditText kind="lesson" id={path} field="summary">{lesson.frontmatter.summary}</EditText>} · {lesson.frontmatter.minutes} דק׳{isCourse ? "" : " קריאה"}
@@ -157,6 +161,11 @@ export default async function LessonPage({ params, searchParams }: { params: Par
           <p className="rounded-xl bg-slate-100 p-6 text-center dark:bg-slate-900">השיעור בהכנה. בקרוב!</p>
         ) : (
           <>
+            {video && (
+              <Link href={`/tracks/${track.slug}/${module.slug}/video?lesson=${ref.slug}`} className={buttonClass("secondary", "mb-6 min-h-11")}>
+                <CirclePlay aria-hidden className="size-5" /> צפייה בשיעור בווידאו, {clock(video.duration)} דק׳
+              </Link>
+            )}
             {editor ? <BodyEditorPage kind="lesson" id={path} /> : <Mdx source={lesson.body} />}
             <ProductBanner slugs={lesson.frontmatter.promote ?? []} />
           </>
