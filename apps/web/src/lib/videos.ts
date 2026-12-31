@@ -61,6 +61,13 @@ export const getUnitVideos = cache(async (track: Track, module: Module): Promise
   return { videos, duration: videos.reduce((n, v) => n + v.duration, 0), film: all && { src: href(`${UNIT_FILM}.mp4`, all.mtimeMs), size: all.size } };
 });
 
+/** Is this a video course: does it have a unit whose videos this person may know about? Stops at the first one. */
+export const hasVideos = cache(async (track: Track): Promise<boolean> => {
+  const units = new Set(await readdir(path.join(videoRoot(), track.slug)).catch(() => [] as string[]));
+  for (const m of track.modules) if (units.has(m.slug) && (await getUnitVideos(track, m))) return true;
+  return false;
+});
+
 /** May this person watch the videos of a unit? The same rule as for its lessons. "hidden": to them it does not exist. */
 export async function videoAccess(track: Track, module: Module): Promise<"ok" | "hidden" | "anonymous" | "locked"> {
   if (!(await canView(track))) return "hidden";

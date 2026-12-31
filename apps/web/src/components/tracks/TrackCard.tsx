@@ -9,13 +9,15 @@ import { Tags } from "@/components/manage/Tags";
 import { TrackLevel } from "@/components/manage/TrackLevel";
 import { hasOwnTier } from "@/lib/edits/catalog";
 import { lessonCountText } from "@/lib/lessonCount";
+import { hasVideos } from "@/lib/videos";
 import { seesHidden } from "@/lib/visibility";
+import { VideoMark } from "./VideoMark";
 
 /** The grid that track cards stand in. */
 export const trackGrid = "grid gap-6 md:grid-cols-2 lg:grid-cols-3";
 
 /** A track, on the home page and on /tracks. Its title is an h3. */
-export async function TrackCard({ track: t }: { track: Track }) {
+export async function TrackCard({ track: t, found }: { track: Track; /** The unit or the lesson that a search found in it. */ found?: string }) {
   const admin = await seesHidden();
   const count = t.modules.filter((m) => m.slug !== FINISH_MODULE).length;
   const parts = t.course ? `${count} פרקים` : t.modules.length === 1 ? "מודול אחד" : `${t.modules.length} מודולים`;
@@ -33,6 +35,7 @@ export async function TrackCard({ track: t }: { track: Track }) {
           <span className="absolute start-4 bottom-0 translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-2 shadow-md transition-colors group-hover:border-amber-400">
             <TrackIcon slug={t.slug} />
           </span>
+          {(await hasVideos(t)) && <VideoMark className="absolute end-3 bottom-3" />}
           <div className="on-image absolute end-3 top-3 flex max-w-[70%] flex-wrap justify-end gap-1.5">
             <Tags kind="track" id={t.slug} title={t.title} tier={t.tier} ownTier={hasOwnTier(t)} />
           </div>
@@ -44,6 +47,11 @@ export async function TrackCard({ track: t }: { track: Track }) {
           </p>
           <h3 className="text-xl font-black transition-colors group-hover:text-amber-700 dark:group-hover:text-spark-300"><EditText kind="track" id={t.slug} field="title">{t.title}</EditText></h3>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400"><EditText kind="track" id={t.slug} field="description">{t.description}</EditText></p>
+          {found && (
+            <p className="mt-3 text-sm font-semibold">
+              נמצא בתוך המסלול: <span className="text-sky-700 dark:text-sky-400">{found}</span>
+            </p>
+          )}
           <ul className="mt-4 mb-5 space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
             {t.modules.slice(0, 3).map(({ slug, title }) => (
               <li key={slug} className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
