@@ -15,13 +15,16 @@ describe("signed video links", () => {
     expect(readVideoLink(link, NOW + 24 * HOUR)).not.toBeNull();
     expect(readVideoLink(link, NOW + 49 * HOUR)).toBeNull();
   });
+  it("does not look like a file that Cloudflare keeps", () => {
+    for (const file of ["_unit.mp4", "a.mp4", "a.jpg"]) expect(videoLink("x", "y", file, NOW).split("/").at(-1)).not.toContain(".");
+  });
   it("stays the same during a day", () => {
     expect(videoLink("x", "y", "a.mp4", NOW)).toBe(videoLink("x", "y", "a.mp4", NOW + 6 * HOUR));
   });
   it("opens nothing else", () => {
     const [pass, ...file] = parts(videoLink("x", "y", "a.mp4", NOW));
-    expect(readVideoLink([pass!, "x", "y", "b.mp4"], NOW)).toBeNull();
-    expect(readVideoLink([pass!, "x", "..", "a.mp4"], NOW)).toBeNull();
+    expect(readVideoLink([pass!, "x", "y", "b", "mp4"], NOW)).toBeNull();
+    expect(readVideoLink([pass!, "x", "..", "a", "mp4"], NOW)).toBeNull();
     expect(readVideoLink([pass!, ...file, "more"], NOW)).toBeNull();
     expect(readVideoLink([pass!.replace(/^\d+/, "99999999999"), ...file], NOW)).toBeNull();
     expect(readVideoLink([`${pass!.split(".")[0]}.${"A".repeat(43)}`, ...file], NOW)).toBeNull();
