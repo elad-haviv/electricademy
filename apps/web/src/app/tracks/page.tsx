@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Search as SearchIcon } from "lucide-react";
 import { PageBanner } from "@/components/PageBanner";
 import { type Track } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
@@ -10,10 +11,14 @@ import { getLevels } from "@/lib/levelStore";
 import { TrackCard, trackGrid } from "@/components/tracks/TrackCard";
 import { ListMenu } from "@/components/manage/ListMenu";
 import { PencilText } from "@/components/manage/PencilText";
+import { field, quietButton } from "@/components/community/styles";
+import { cn } from "@electricademy/ui";
 import { getCourses, getTracks, siteImage } from "@/lib/edits/catalog";
 import { SiteText } from "@/components/manage/EditText";
 import { ManageLink } from "@/components/manage/ManageLink";
 import { byDay } from "@/lib/trackOrder";
+import { searchTrack } from "@/lib/trackSearch";
+import { hasVideos } from "@/lib/videos";
 import { seesHidden, visibleTo } from "@/lib/visibility";
 
 // Admins also see what is not public yet, so the page depends on who is asking.
@@ -21,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "מסלולי לימוד" };
 
-type Search = { category?: string; tier?: string; level?: string; sort?: string };
+type Search = { q?: string; category?: string; tier?: string; level?: string; media?: string; sort?: string };
 
 /** Without the sort the tracks stand by category. */
 const SORTS = [
@@ -43,20 +48,27 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const [admin, visible, courses, layout, { levels, of }, search] = await Promise.all([seesHidden(), getTracks().then(visibleTo), getCourses().then(visibleTo), getLayout("tracks"), getLevels(), searchParams]);
   const tier = search.tier === "free" || search.tier === "pro" ? search.tier : undefined;
   const level = levels.find((l) => l.id === search.level)?.id;
+  const q = typeof search.q === "string" ? search.q.trim().slice(0, 80) : "";
+  const found = new Map(visible.flatMap((t) => { const hit = searchTrack(t, q); return hit ? [[t.slug, hit] as const] : []; }));
+  const media = search.media === "video" ? search.media : undefined;
+  const withVideo = new Set((await Promise.all(visible.map(async (t) => ((await hasVideos(t)) ? t.slug : null)))).filter((s) => s !== null));
   const sort = SORTS.find((o) => o.key === search.sort)?.key;
   // the owner sees a category that is still empty; it is there to be filled
   const categories = groupByCategory("tracks", layout, visible).filter((g) => admin || g.items.length > 0);
   const category = categories.find((g) => g.id === search.category)?.id;
   const href = (change: Search) => {
-    const query = new URLSearchParams(Object.entries({ category, tier, level, sort, ...change }).filter((e): e is [string, string] => Boolean(e[1]))).toString();
+    const query = new URLSearchParams(Object.entries({ q, category, tier, level, media, sort, ...change }).filter((e): e is [string, string] => Boolean(e[1]))).toString();
     return query ? `/tracks?${query}` : "/tracks";
   };
 
   // each row of filters counts what the other rows leave
-  const ofTier = (t: Track) => !tier || t.tier === tier;
-  const byCategory = categories.map((g) => ({ ...g, items: g.items.filter((t) => ofTier(t) && (!level || of.get(t.slug) === level)) }));
-  const inCategory = categories.filter((g) => !category || g.id === category).flatMap((g) => g.items).filter(ofTier);
+  const fits = (t: Track) => found.has(t.slug) && (!tier || t.tier === tier) && (!media || withVideo.has(t.slug));
+  const byCategory = categories.map((g) => ({ ...g, items: g.items.filter((t) => fits(t) && (!level || of.get(t.slug) === level)) }));
+  const inCategory = categories.filter((g) => !category || g.id === category).flatMap((g) => g.items).filter(fits);
   const byLevel = levels.map((l) => ({ ...l, total: l.count, count: inCategory.filter((t) => of.get(t.slug) === l.id).length }));
+
+  // the whole courses are not tracks: they show with no filter, and a search goes through them too
+  const wholeCourses = category || tier || level || media || sort ? [] : courses.filter((c) => searchTrack({ ...c, audience: "", modules: [] }, q));
 
   const chosen = byCategory.filter((g) => !category || g.id === category);
   const tracks = chosen.flatMap((g) => g.items);
@@ -76,7 +88,14 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageBanner title={<SiteText k="tracks.title" />} subtitle={<SiteText k="tracks.intro" />} image={await siteImage("tracks")} imageOf={{ kind: "banner", id: "tracks" }} />
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <form role="search" action="/tracks" className="relative mt-6 max-w-xl">
+        {Object.entries({ category, tier, level, media, sort }).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
+        <input type="search" name="q" key={q} defaultValue={q} maxLength={80} enterKeyHint="search" aria-label="חיפוש במסלולי הלימוד" placeholder="חיפוש מסלול, יחידה או שיעור" className={cn(field, "w-full pe-12!")} />
+        <button aria-label="חיפוש" className="absolute end-0 top-0 grid size-11 place-items-center rounded-xl text-slate-700 dark:text-slate-200">
+          <SearchIcon className="size-5" aria-hidden />
+        </button>
+      </form>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {admin ? <ListMenu list="tracks" items={categoryItems} filter={categoryFilter} /> : <FilterSelect {...asSelect(categoryFilter, categoryItems)} />}
         {admin ? <ListMenu list="levels" items={levelItems} filter={levelFilter} /> : levels.length > 0 && <FilterSelect {...asSelect(levelFilter, levelItems)} />}
         <FilterSelect
@@ -88,6 +107,16 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             { key: "pro", name: "Pro", href: href({ tier: "pro" }) },
           ]}
         />
+        {(media || withVideo.size > 0) && (
+          <FilterSelect
+            label="סינון לפי מדיה"
+            value={media ?? "all"}
+            options={[
+              { key: "all", name: "כל סוגי המדיה", href: href({ media: undefined }) },
+              { key: "video", name: "קורסי וידאו", href: href({ media: "video" }) },
+            ]}
+          />
+        )}
         <FilterSelect label="סידור" value={sort ?? "category"} options={SORTS.map((o) => ({ key: o.key ?? "category", name: o.name, href: href({ sort: o.key }) }))} />
         {admin && (
           <div className="ms-auto">
@@ -95,11 +124,21 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           </div>
         )}
       </div>
-      {groups.length === 0 && categories.find((g) => g.id === category)?.items.length === 0 ? (
+      {q && (
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 text-sm">
+          <span>
+            תוצאות חיפוש: <b>{q}</b>
+          </span>
+          <Link href={href({ q: undefined })} className={quietButton}>
+            ניקוי
+          </Link>
+        </p>
+      )}
+      {groups.length === 0 && !q && categories.find((g) => g.id === category)?.items.length === 0 ? (
         <p className="mt-8">עוד אין מסלולים בקטגוריה הזאת. משייכים אליה מסלול דרך &quot;ניהול קטגוריות ודף הבית&quot;.</p>
-      ) : groups.length === 0 && (
+      ) : groups.length === 0 && wholeCourses.length === 0 && (
         <p className="mt-8">
-          אין מסלולים שמתאימים לכל הסינונים יחד. <Link href="/tracks" className="font-bold text-brand-700 underline dark:text-brand-300">לכל מסלולי הלימוד</Link>
+          {q ? "לא נמצאו מסלולים שמתאימים לחיפוש ולסינונים." : "אין מסלולים שמתאימים לכל הסינונים יחד."} <Link href="/tracks" className="font-bold text-brand-700 underline dark:text-brand-300">לכל מסלולי הלימוד</Link>
         </p>
       )}
       <div className="mt-6 space-y-10">
@@ -111,20 +150,20 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             <ul className={trackGrid}>
               {g.items.map((t) => (
                 <li key={t.slug} className="grid">
-                  <TrackCard track={t} />
+                  <TrackCard track={t} found={found.get(t.slug)?.where} />
                 </li>
               ))}
             </ul>
           </section>
         ))}
       </div>
-      {!category && !tier && !level && !sort && courses.length > 0 && (
+      {wholeCourses.length > 0 && (
         <section className="mt-10 space-y-4">
           <div>
             <h2 className="text-2xl font-black">קורסים</h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">קורסים שלמים ועצמאיים, מהפרק הראשון ועד מבחן גמר.</p>
           </div>
-          {courses.map((c) => (
+          {wholeCourses.map((c) => (
             <CourseCard key={c.slug} course={c} />
           ))}
         </section>

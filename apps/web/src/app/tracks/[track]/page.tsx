@@ -11,6 +11,7 @@ import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { CardLink, EditText } from "@/components/manage/EditText";
+import { VideoMark } from "@/components/tracks/VideoMark";
 import { TrackLevel } from "@/components/manage/TrackLevel";
 import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
@@ -192,6 +193,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
             <TrackLevel slug={track.slug} title={track.title} after=" ·" />
             <EditText kind="track" id={track.slug} field="audience">{track.audience}</EditText>
             <Tags kind="track" id={track.slug} title={track.title} tier={track.tier} ownTier={hasOwnTier(track)} price={course ? "קורס בתשלום" : undefined} />
+            {[...videos.values()].some(Boolean) && <VideoMark />}
             <HiddenBadge item={track} />
             <ItemTools kind="track" id={track.slug} title={track.title} label="הגדרות המסלול" />
           </span>
