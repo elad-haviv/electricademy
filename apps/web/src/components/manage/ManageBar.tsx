@@ -18,7 +18,7 @@ const icon = "size-5 shrink-0 text-violet-700 dark:text-violet-300";
 
 /** The manager's menu, in the site's header. */
 export function ManageMenu({ attention }: { attention: number }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const [noting, setNoting] = useState(false);
   const [busy, start] = useTransition();
@@ -97,8 +97,8 @@ export function ManageMenu({ attention }: { attention: number }) {
 
 /** What says that the manager is in visitor view, with the way out of it; otherwise the bar that saves what was typed. */
 export function ManageBar({ view }: { view: ViewMode | null }) {
-  const pathname = usePathname();
-  const inEditor = useSearchParams().get("edit") === "1";
+  const pathname = usePathname() ?? "/";
+  const inEditor = useSearchParams()?.get("edit") === "1";
   const [busy, start] = useTransition();
   // also where there is no bar for them, as in the visual editor
   useUnsavedWarning();

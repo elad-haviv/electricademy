@@ -7,6 +7,7 @@ import { isLessonPublic, requiredFeature, type Module, type Track } from "@elect
 import { findCourse, getCourseAccess } from "./courses/access";
 import { getCurrentAccess, getSessionUser } from "./session";
 import { canView, seesHidden } from "./visibility";
+import { videoLink, videoRoot } from "./videoLinks";
 import { parseVideoInfo, UNIT_FILM, type VideoChapter } from "./videoFiles";
 
 /**
@@ -14,8 +15,6 @@ import { parseVideoInfo, UNIT_FILM, type VideoChapter } from "./videoFiles";
  * <track>/<module>/<lesson>.mp4 with .jpg, .vtt and .json beside it. A lesson has a video when its .mp4 and .json are
  * there, so a new video needs no deployment. See "Lesson videos" in docs/ARCHITECTURE.md.
  */
-export const videoRoot = () => process.env.VIDEO_DIR ?? "/app/videos";
-
 export interface LessonVideo {
   lesson: string;
   title: string;
@@ -36,13 +35,16 @@ export interface UnitVideos {
   film: { src: string; size: number } | null;
 }
 
-/** The videos of a unit in the order of its lessons, only of lessons this person may know about; null without any. */
+/**
+ * The videos of a unit in the order of its lessons, only of lessons this person may know about; null without any.
+ * The addresses are signed: give them only to a person whom videoAccess() lets in.
+ */
 export const getUnitVideos = cache(async (track: Track, module: Module): Promise<UnitVideos | null> => {
   const dir = path.join(videoRoot(), track.slug, module.slug);
   const files = new Set(await readdir(dir).catch(() => [] as string[]));
   if (!files.size) return null;
   const admin = await seesHidden();
-  const href = (file: string, version: number) => `/videos/${track.slug}/${module.slug}/${file}?v=${Math.round(version).toString(36)}`;
+  const href = (file: string, version: number) => `${videoLink(track.slug, module.slug, file)}?v=${Math.round(version).toString(36)}`;
   const videos = (
     await Promise.all(
       module.lessons

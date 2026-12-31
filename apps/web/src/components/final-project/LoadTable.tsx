@@ -370,7 +370,7 @@ interface LayoutProps {
 }
 
 function SaveState({ store, snap }: { store: ProjectStore; snap: ProjectSnapshot }) {
-  const path = usePathname();
+  const path = usePathname() ?? "/";
   if (snap.status === "error") {
     return (
       <span role="alert" className="flex flex-wrap items-center gap-2 text-sm font-semibold text-rose-800 dark:text-rose-200">

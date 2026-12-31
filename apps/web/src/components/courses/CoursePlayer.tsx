@@ -59,7 +59,7 @@ export function CoursePlayer({
   finalPass: number;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   // Kept here and not read from usePathname: after a refresh, the router no longer follows Back between entries made by pushState.
   const [path, setPath] = useState(pathname);
   const [, , , moduleSlug = "", lessonSlug = ""] = path.split("/");

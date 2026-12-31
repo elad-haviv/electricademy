@@ -7,7 +7,7 @@ import { NAV_ITEMS } from "./nav";
 
 /** Mobile-only tab bar. */
 export function BottomNav() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   return (
     <nav
       aria-label="ניווט תחתון"
