@@ -18,7 +18,7 @@ const PAGES = [
 ] as const;
 
 export function AdminNav({ waiting = {} }: { /** How much waits for a decision, by the address of the page. */ waiting?: Record<string, number> }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const active = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     active.current?.scrollIntoView({ block: "nearest", inline: "center" });

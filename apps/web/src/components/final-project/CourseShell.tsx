@@ -75,7 +75,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
   // Beside a lesson to read the file starts open; where the learner fills in a table, the table gets the width.
   const open = saved ?? !place.editor?.onPage;
   const [sheet, setSheet] = useState(false);
-  const fromCheck = useSearchParams().get("from") === "check";
+  const fromCheck = useSearchParams()?.get("from") === "check";
   const toggle = useRef<HTMLButtonElement>(null);
   const sheetButton = useRef<HTMLButtonElement>(null);
   const panelId = useId();

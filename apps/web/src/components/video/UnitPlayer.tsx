@@ -18,13 +18,15 @@ function showCaptions(video: HTMLVideoElement | null, on: boolean) {
   if (track) track.mode = on ? "showing" : "hidden";
 }
 
+const download = (src: string, name: string) => `${src}&download=1&name=${encodeURIComponent(name)}`;
+
 export interface UnitLink {
   title: string;
   href: string;
 }
 
 /** The videos of a unit, one after the other: a single <video>, so a phone lets the next lesson start by itself. */
-export function UnitPlayer({ id, unit, first, previousUnit, nextUnit }: { /** "<track>/<module>" */ id: string; unit: UnitVideos; first: number; previousUnit: UnitLink | null; nextUnit: UnitLink | null }) {
+export function UnitPlayer({ id, title, unit, first, previousUnit, nextUnit }: { /** "<track>/<module>" */ id: string; /** Of the unit. */ title: string; unit: UnitVideos; first: number; previousUnit: UnitLink | null; nextUnit: UnitLink | null }) {
   const { videos, film } = unit;
   const video = useRef<HTMLVideoElement>(null);
   const [index, setIndex] = useState(first);
@@ -32,6 +34,7 @@ export function UnitPlayer({ id, unit, first, previousUnit, nextUnit }: { /** "<
   const [captions, setCaptions] = useState(false);
   const [watched, setWatched] = useState<ReadonlySet<string>>(new Set());
   const [finished, setFinished] = useState(false);
+  const [broken, setBroken] = useState(false);
   const goOn = useRef(false);
   const current = videos[index]!;
   const key = `${id}/${current.lesson}`;
@@ -49,6 +52,7 @@ export function UnitPlayer({ id, unit, first, previousUnit, nextUnit }: { /** "<
       if (!videos[i]) return;
       goOn.current = play;
       setFinished(false);
+      setBroken(false);
       setIndex(i);
       window.history.replaceState(null, "", `?lesson=${videos[i].lesson}`);
     },
@@ -62,6 +66,11 @@ export function UnitPlayer({ id, unit, first, previousUnit, nextUnit }: { /** "<
     v.load();
     if (goOn.current) void v.play().catch(() => {});
   }, [index]);
+
+  // a film may fail before the page is ready to hear about it
+  useEffect(() => {
+    if (video.current?.error) setBroken(true);
+  }, []);
 
   useEffect(() => {
     if (video.current) video.current.defaultPlaybackRate = video.current.playbackRate = rate;
@@ -119,6 +128,7 @@ export function UnitPlayer({ id, unit, first, previousUnit, nextUnit }: { /** "<
             onTimeUpdate={() => keep(false)}
             onPause={() => keep(true)}
             onEnded={ended}
+            onError={() => setBroken(true)}
             onRateChange={(e) => {
               const now = e.currentTarget.playbackRate;
               if (now !== rate) setRate(now);
@@ -127,6 +137,16 @@ export function UnitPlayer({ id, unit, first, previousUnit, nextUnit }: { /** "<
             {current.captions && <track key={current.captions} kind="captions" srcLang="he" label="עברית" src={current.captions} onLoad={() => showCaptions(video.current, captions)} />}
           </video>
         </div>
+
+        {broken && (
+          <div role="alert" className="rounded-xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-300 dark:bg-amber-950/50 dark:text-amber-100 dark:ring-amber-800">
+            <p className="font-semibold">הסרטון לא נטען. אולי אין קליטה, או שהעמוד פתוח כבר זמן רב.</p>
+            {/* a new page brings new addresses, and the film goes on from where it was */}
+            <button type="button" onClick={() => window.location.reload()} className={buttonClass("primary", "mt-3 min-h-11")}>
+              לנסות שוב
+            </button>
+          </div>
+        )}
 
         <div aria-live="polite">
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
@@ -189,11 +209,11 @@ export function UnitPlayer({ id, unit, first, previousUnit, nextUnit }: { /** "<
           <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">מורידים לפני היציאה, והקובץ נשאר במכשיר.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {film && (
-              <a href={`${film.src}&download=1`} className={cn(chip, chipOn)}>
+              <a href={download(film.src, title)} className={cn(chip, chipOn)}>
                 <Download aria-hidden className="size-4" /> כל היחידה, {megabytes(film.size)}
               </a>
             )}
-            <a href={`${current.src}&download=1`} className={cn(chip, chipOff)}>
+            <a href={download(current.src, `${title} - ${current.title}`)} className={cn(chip, chipOff)}>
               <Download aria-hidden className="size-4" /> השיעור הזה, {megabytes(current.size)}
             </a>
           </div>
@@ -258,7 +278,7 @@ function Row({ video: v, number, here, watched, onOpen }: { video: LessonVideo; 
       aria-current={here ? "true" : undefined}
       className={cn("flex w-full items-center gap-3 rounded-xl p-2 text-start ring-1 transition", here ? "bg-brand-50 ring-brand-500 dark:bg-brand-950" : "ring-transparent hover:bg-slate-100 dark:hover:bg-slate-900")}
     >
-      {/* the poster comes from a protected address, so it is not for the image optimizer */}
+      {/* the poster comes from a signed address, so it is not for the image optimizer */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={v.poster} alt="" width={112} height={63} loading="lazy" className="aspect-video w-28 shrink-0 rounded-lg bg-slate-200 dark:bg-slate-800" />
       <span className="min-w-0 flex-1">

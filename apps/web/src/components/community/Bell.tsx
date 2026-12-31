@@ -21,7 +21,7 @@ const read = <T,>(path: string) =>
  * not drawn again when a page changes.
  */
 export function Bell() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const [n, setN] = useState(0);
   const [open, setOpen] = useState(false);
   /** null = not read yet; what was read last stays while it is read again. */

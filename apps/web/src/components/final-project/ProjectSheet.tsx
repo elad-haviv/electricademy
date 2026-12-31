@@ -236,7 +236,7 @@ export function ProjectSheet({ id }: { id: string }) {
 function SheetSaveState() {
   const store = useProjectStore();
   const snap = useProject();
-  const path = usePathname();
+  const path = usePathname() ?? "/";
   if (snap.status === "error") {
     return (
       <span role="alert" className="text-sm font-semibold text-rose-800 dark:text-rose-200">

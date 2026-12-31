@@ -56,6 +56,7 @@ export default async function UnitVideoPage({ params, searchParams }: { params: 
         <UnitPlayer
           key={module.slug}
           id={`${track.slug}/${module.slug}`}
+          title={module.title}
           unit={unit}
           first={first}
           previousUnit={await neighbour(track.modules.slice(0, at).reverse())}
