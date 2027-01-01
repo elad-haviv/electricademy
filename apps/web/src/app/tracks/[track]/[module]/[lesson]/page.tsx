@@ -220,6 +220,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
         meta={hidden || undefined}
         title={titleText}
         summary={summary}
+        image={track.image}
         aside={
           <>
             {headings.length >= (manage ? 1 : MIN_HEADINGS) && <Contents title="בשיעור הזה" headings={headings} manage={manage} />}

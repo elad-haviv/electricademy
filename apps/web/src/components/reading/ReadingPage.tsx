@@ -35,7 +35,7 @@ export function ReadingPage({
       {back}
       <header
         className={cn(
-          "reading-header relative mt-4 lg:grid lg:overflow-hidden lg:rounded-3xl lg:bg-[#0d1a4a] lg:text-white",
+          "reading-header relative mt-4 lg:grid lg:overflow-hidden lg:rounded-2xl lg:bg-[#0d1a4a] lg:text-white",
           image && "lg:min-h-80 lg:grid-cols-[minmax(0,1fr)_26rem] min-[90rem]:grid-cols-[minmax(0,1fr)_30rem]",
         )}
       >
@@ -45,6 +45,7 @@ export function ReadingPage({
           {summary && <div className="mt-2 text-lg text-slate-600 lg:mt-4 lg:max-w-2xl lg:text-brand-100 dark:text-slate-400 dark:lg:text-brand-100">{summary}</div>}
         </div>
         {imageOf && <ImageTools {...imageOf} shown={Boolean(image)} className="absolute end-3 top-3 z-20 hidden lg:flex" />}
+        <span aria-hidden className="live-line absolute inset-x-0 bottom-0 hidden lg:block" />
         {image && (
           <div className="relative hidden lg:block">
             <Image src={image} alt="" fill sizes="(min-width: 1440px) 480px, (min-width: 1024px) 416px, 1px" className="object-cover" />
@@ -63,7 +64,7 @@ export function ReadingPage({
             {aside}
           </div>
         )}
-        <div className={cn(besideAside, "reading-sheet relative lg:rounded-3xl lg:bg-white lg:p-10 lg:ring-1 lg:ring-slate-200 min-[90rem]:p-12 dark:lg:bg-slate-900 dark:lg:ring-slate-800")}>
+        <div className={cn(besideAside, "reading-sheet relative lg:rounded-2xl lg:bg-white lg:p-10 lg:ring-1 lg:ring-slate-200 min-[90rem]:p-12 dark:lg:bg-slate-900 dark:lg:ring-slate-800")}>
           {children}
         </div>
       </div>

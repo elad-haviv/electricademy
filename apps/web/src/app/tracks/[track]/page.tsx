@@ -7,6 +7,7 @@ import { can } from "@electricademy/auth";
 import { getLessonMinutes, hasLesson, isLessonPublic, lessonPath, requiredFeature, type Module, type Track } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
+import { LiveRail } from "@/components/world/LiveRail";
 import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
@@ -165,6 +166,7 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
   const course = track.feature === "final_project";
   const due = dueCards(state);
   // The module holding the next lesson opens by default; otherwise the first one.
+  const reached = Math.max(...view.modules.map((m, i) => (m.done > 0 ? i : -1)));
   const openModule = view.modules.find((m) => m.lessons.some((l) => l.state === "next"))?.slug ?? view.modules[0]?.slug;
 
   return (
@@ -215,14 +217,17 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
           <h2 id="modules-heading" className="text-xl font-bold">
             {app ? "הפרקים" : course ? "היחידות" : "מודולים ושיעורים"}
           </h2>
-          {view.modules.map((m) => (
+          {/* The line is lit as far as the learner got. */}
+          <LiveRail className="space-y-3" button="-top-13">
+          {view.modules.map((m, i) => (
             <Fragment key={m.slug}>
               {m.part && (
                 <h3 className="pt-4 text-base font-bold text-slate-700 dark:text-slate-300">{m.part}</h3>
               )}
-              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} video={videoOf(videos.get(m.slug))} />
+              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} reached={i <= reached} video={videoOf(videos.get(m.slug))} />
             </Fragment>
           ))}
+          </LiveRail>
         </section>
 
         <aside className="order-first space-y-4 lg:sticky lg:top-20 lg:order-none" aria-label="ההתקדמות שלי">
@@ -381,6 +386,7 @@ function ModuleCard({
   unit,
   chapterOf,
   defaultOpen,
+  reached,
   video,
 }: {
   track: string;
@@ -390,6 +396,8 @@ function ModuleCard({
   /** Slug of the track made of a course app that this is a chapter of. */
   chapterOf?: string;
   defaultOpen: boolean;
+  /** The track's line is lit as far as here. */
+  reached: boolean;
   /** Its lessons can be watched. */
   video: { lessons: number; minutes: number } | null;
 }) {
@@ -401,6 +409,7 @@ function ModuleCard({
   return (
     <details
       id={`module-${m.slug}`}
+      data-node={reached ? "" : "off"}
       open={defaultOpen}
       className={cn(
         "group scroll-mt-20 rounded-(--radius-card) bg-white ring-1 ring-slate-200 transition open:shadow-sm dark:bg-slate-900 dark:ring-slate-800",

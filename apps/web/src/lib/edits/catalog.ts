@@ -36,6 +36,13 @@ export async function siteImage(id: SiteImageKey): Promise<string> {
   return resolveField<string>((await readEdits()).edits.get(editKey("banner", id, "image")), SITE_IMAGES[id].src).value;
 }
 
+/** What PageBanner needs for one of the site's own pages: the picture, or the 3D in its place as long as the owner did not change it. */
+export async function siteBanner(id: SiteImageKey) {
+  const image = await siteImage(id);
+  const own = SITE_IMAGES[id];
+  return { image, imageOf: { kind: "banner", id } as const, stage: image === own.src && "stage" in own ? own.stage : undefined };
+}
+
 /** The texts of an item, only the ones it has. */
 function withTexts<T extends object>(item: T, fields: readonly (keyof T & EditField)[], get: ReturnType<typeof overlay>): T {
   const texts = fields.map((f) => [f, get(f, item[f])]).filter(([, value]) => value !== undefined);

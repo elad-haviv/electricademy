@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, Scale } from "lucide-react";
 import { LEGISLATION, LEGISLATION_CATEGORIES, listInterpretations, OFFICIAL_REPOSITORY_URL, type LegislationCategory } from "@electricademy/content";
-import { siteImage } from "@/lib/edits/catalog";
+import { siteBanner } from "@/lib/edits/catalog";
 import { PageBanner } from "@/components/PageBanner";
 import { LawIndex, type LawIndexGroup } from "@/components/law/LawIndex";
 import { getLawDoc } from "@/lib/law";
@@ -34,7 +34,7 @@ export default async function LawIndexPage() {
       <PageBanner
         title="חוק החשמל ותקנותיו"
         subtitle="החוק ו־22 תקנות החשמל בנוסח משולב, עם תוכן עניינים וקישור ישיר לכל סעיף ותקנה."
-        image={await siteImage("law")} imageOf={{ kind: "banner", id: "law" }}
+        {...(await siteBanner("law"))}
         eyebrow={<span className="text-sm font-bold text-spark-300">ספרייה מקצועית</span>}
       />
       <Link

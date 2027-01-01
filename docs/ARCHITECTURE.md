@@ -251,6 +251,18 @@ The site follows the GDPR, the ePrivacy Directive art. 5(3) and EDPB guidance (G
 - **Production:** https://electricademy.haviv.pro (Coolify project "electricademy").
 - **Local:** run `docker compose up -d db`. `docker compose --profile full up` also runs the web image.
 
+## The 3D world
+
+The site's design follows one line, from the power station to the socket: the home page's journey (`components/world/Journey.tsx`), the facility (`/facility`, `Facility.tsx`), the dark banners, and the live line beside lists (`LiveRail.tsx`).
+
+- **One world:** `lib/world/world.js` builds every model in code (three.js, no model files) and `STOPS` holds its camera stops. It is plain JavaScript with types in `world.d.ts`. `lib/world/engine.ts` keeps one world and one canvas for the whole site, and moves the canvas to the stage in view. Pages use `<Stage>`, `<Journey>` or `<Facility>`, never the engine directly.
+- **A picture first, always:** each stage shows `/images/world/<stop>.webp`, and the journey `journey-<stop>.webp` and `journey-<stop>-phone.webp`. The 3D loads after the page, only when a stage is in view. The pictures stay when the device asks to save data, has little memory or no WebGL 2, or can't keep up. After a change to a model or a camera stop, take its pictures again.
+- **Movement:** `lib/world/motion.ts` is the page's one switch (WCAG 2.2.2), off from the start with `prefers-reduced-motion`. Whatever moves by itself obeys it and has a `MotionButton` in its page; CSS animations stop under `[data-still]`. Nothing is stored.
+- **The journey:** `lib/journey.ts` lists the stops and where each leads. Tracks and simulators that the visitor may not see are left out, and marked for the managers. Its texts are `home.stop-*` in `lib/siteTexts.ts`. Managers get it without the fading, to type over the texts.
+- **The facility:** `lib/world/plant.ts` holds the equipment, and the scenarios of the outage and of the return as steps that change one `Plant`. The 3D, the SCADA diagram (`mimic.js`) and the text for screen readers all read it. `plant.test.ts` checks that the generators never meet the grid and that the servers are always fed. Addresses: `?look=<equipment>`, `?run=1`.
+- **Meaning of what is drawn:** colour is the source (blue grid, yellow generators, green batteries), never the voltage. In the diagram a line is coloured when it is live, and its dashes move only where energy flows. A full square is a closed breaker, a hollow one is open.
+- **Banners:** an entry of `SITE_IMAGES` with `stage` shows that stop in 3D until the owner changes the picture.
+
 ## Accessibility
 - **Standard:** Israeli law (Equal Rights for Persons with Disabilities, Service Accessibility Regulations 2013, regulation 35) requires Israeli Standard **ת"י 5568**, which is WCAG 2.0 AA. We test against **WCAG 2.1 AA**. No accessibility overlay widget: compliance is built into the markup.
 - **Statement:** `/accessibility` (Hebrew), linked from every page by `LegalLinks` (with privacy, cookies and cookie settings) in the desktop footer and in SiteFooter's slim row above the tab bar on phones. Owner details (coordinator, phone, email, postal address) and the review date live in `apps/web/src/lib/siteOwner.ts`; values in `[להשלמה: …]` are placeholders and show highlighted on the page until filled in. Update `ACCESSIBILITY_REVIEWED_AT` after each review.

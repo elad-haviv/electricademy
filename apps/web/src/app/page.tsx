@@ -5,16 +5,18 @@ import { homeItems } from "@/lib/categories";
 import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
 import { getCourses, getTracks, listArticles, siteImage } from "@/lib/edits/catalog";
-import { visibleTo } from "@/lib/visibility";
+import { seesHidden, visibleTo } from "@/lib/visibility";
 import { Byline } from "@/components/profile/Byline";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
 import { ImageTools } from "@/components/manage/ImageTools";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { HiddenBadge } from "@/components/HiddenBadge";
-import { FlowEngineWidget } from "@/components/home/FlowEngineWidget";
 import { LabShowcase } from "@/components/home/LabShowcase";
 import { TrackGrid } from "@/components/home/TrackGrid";
 import { showcaseSamples } from "@/lib/licenseExam";
+import { Journey } from "@/components/world/Journey";
+import { JOURNEY, journeyLinks, type StopLink } from "@/lib/journey";
+import { SITE_IMAGES } from "@/lib/siteTexts";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { listAllSimulators } from "@/lib/simulators";
 
@@ -22,65 +24,27 @@ import { listAllSimulators } from "@/lib/simulators";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [hero, tracks, courses, allArticles, layout, sims] = await Promise.all([
-    siteImage("home"),
+  const [hero, manages, tracks, courses, allArticles, layout, sims] = await Promise.all([
+    siteImage("home"), seesHidden(),
     getTracks().then(visibleTo), getCourses().then(visibleTo), listArticles().then(visibleTo), getLayout("tracks"),
     // the page must not go down with the database
     listAllSimulators().catch(() => []),
   ]);
+  const links = await journeyLinks(tracks, await visibleTo(sims));
   const articles = allArticles.slice(0, 2);
   return (
     <div className="space-y-16 lg:space-y-20">
-      <section className="on-dark relative isolate overflow-hidden rounded-3xl bg-brand-950 px-5 py-10 text-white sm:px-10 sm:py-14 lg:py-16">
-        {hero && <Image src={hero} alt="" fill priority sizes="(min-width: 1152px) 1152px, 100vw" className="-z-20 object-cover object-left" />}
-        <ImageTools kind="banner" id="home" shown={Boolean(hero)} className="absolute end-3 top-1 z-20 sm:top-3" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-brand-950 via-brand-950/85 to-brand-950/40" />
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
-          <div className="min-w-0 space-y-6 lg:col-span-5">
-            <span className="inline-flex items-center gap-2.5 rounded-full border border-spark-400/40 bg-spark-400/15 px-3.5 py-1.5 text-xs font-extrabold text-spark-300 sm:text-sm">
-              <span aria-hidden className="size-2 rounded-full bg-spark-400" />
-              <SiteText k="home.badge" /> ·{" "}
-              <span dir="ltr" className="font-mono font-semibold">
-                From Zero to Hero
-              </span>
-            </span>
-            <h1 className="text-4xl leading-[1.15] font-black tracking-tight drop-shadow-lg sm:text-5xl">
-              <SiteText k="home.title-start" />{" "}
-              <span className="underline decoration-spark-400 decoration-4 underline-offset-8">
-                <SiteText k="home.title-mark" />
-              </span>{" "}
-              <SiteText k="home.title-end" />
-            </h1>
-            <p className="text-lg leading-relaxed text-brand-100">
-              <SiteText k="home.intro" />
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <CardLink
-                href="/tracks/basics"
-                label="מסלול היסודות"
-                className="flex items-center gap-2 rounded-2xl border border-spark-300 bg-spark-400 px-6 py-3.5 text-base font-black text-slate-950 shadow-lg shadow-spark-500/25 transition-colors hover:bg-spark-300"
-              >
-                <SiteText k="home.start" />
-                <ChevronLeft className="size-5" aria-hidden />
-              </CardLink>
-              <Link
-                href="/tracks"
-                className="rounded-2xl border-2 border-white/30 bg-white/10 px-6 py-3.5 text-base font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
-              >
-                לכל מסלולי הלימוד
-              </Link>
-            </div>
-            <div className="grid grid-cols-3 gap-3 border-t border-white/15 pt-5">
-              <Metric value={String(tracks.length)} label="מסלולי לימוד, ממתחילים ועד מהנדסים" />
-              <Metric value="22/0.4kV" label="סימולציות חיות" tone="text-sky-300" ltr />
-              <Metric value="תשי״ד-1954" label="לפי חוק החשמל ותקנותיו" tone="text-spark-300" />
-            </div>
-          </div>
-          <div className="min-w-0 lg:col-span-7">
-            <FlowEngineWidget />
-          </div>
-        </div>
-      </section>
+      <Journey
+        plain={manages}
+        picture={hero === SITE_IMAGES.home.src ? undefined : hero}
+        tools={<ImageTools kind="banner" id="home" shown={Boolean(hero)} className="absolute end-4 top-20 z-30" />}
+        stops={JOURNEY.map((stop, i) => ({
+          key: stop.key,
+          volts: stop.volts,
+          name: stop.name,
+          panel: stop.key === "hero" ? <Opening /> : <StopPanel stop={stop.key} links={links[i]!} />,
+        }))}
+      />
 
       <section id="tracks" className="scroll-mt-20">
         <TrackGrid tracks={homeItems(layout, tracks)} title={<SiteText k="home.tracks-title" />} intro={<SiteText k="home.tracks-intro" />} />
@@ -174,13 +138,62 @@ export default async function HomePage() {
   );
 }
 
-function Metric({ value, label, tone = "text-white", ltr = false }: { value: string; label: string; tone?: string; ltr?: boolean }) {
+function Opening() {
   return (
-    <div className="rounded-xl border border-white/15 bg-white/5 p-3 backdrop-blur">
-      <p dir={ltr ? "ltr" : undefined} className={`text-base font-extrabold sm:text-lg ${tone} ${ltr ? "text-end font-mono" : ""}`}>
-        {value}
+    <>
+      <p className="mb-3 font-semibold text-spark-300">
+        <SiteText k="home.badge" />
       </p>
-      <p className="text-xs font-medium text-brand-100">{label}</p>
-    </div>
+      <h1 className="text-[2.75rem] leading-[1.06] font-black tracking-tight drop-shadow-lg lg:text-7xl">
+        <SiteText k="home.title-start" />{" "}
+        <span className="inline-block">
+          <span className="underline [text-decoration-skip-ink:none] decoration-spark-400 decoration-4 underline-offset-8 lg:decoration-6 lg:underline-offset-12">
+            <SiteText k="home.title-mark" />
+          </span>{" "}
+          <SiteText k="home.title-end" />
+        </span>
+      </h1>
+      <p className="mt-4 max-w-md text-base leading-relaxed text-brand-100 md:text-lg lg:mt-6">
+        <SiteText k="home.intro" />
+      </p>
+      <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7">
+        <CardLink href="/tracks/basics" label="מסלול היסודות" className="flex min-h-13 items-center gap-2 rounded-2xl bg-spark-400 px-5 text-base md:px-6 font-black text-slate-950 transition-colors hover:bg-spark-300">
+          <SiteText k="home.start" />
+          <ChevronLeft className="size-5" aria-hidden />
+        </CardLink>
+        <Link href="#tracks" className="flex min-h-13 items-center rounded-2xl border-2 border-white/35 bg-white/10 px-4 md:px-5 text-base font-bold transition-colors hover:bg-white/20">
+          למסלולי הלימוד
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function StopPanel({ stop, links }: { stop: Exclude<(typeof JOURNEY)[number]["key"], "hero">; links: StopLink[] }) {
+  return (
+    <>
+      <h2 className="text-4xl leading-[1.1] font-black text-balance lg:text-5xl">
+        <SiteText k={`home.stop-${stop}-title`} />
+      </h2>
+      <p className="mt-2 text-base leading-relaxed text-brand-100 md:mt-4 md:text-lg">
+        <SiteText k={`home.stop-${stop}-text`} />
+      </p>
+      {links.length > 0 && (
+        <ul className="mt-3 divide-y divide-[#33508f] border-y border-[#33508f] md:mt-6">
+          {links.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="group flex min-h-14 items-center justify-between gap-4 py-2 md:py-3">
+                <span>
+                  <span className="block text-base leading-snug font-extrabold group-hover:text-spark-300 md:text-lg">{l.title}</span>
+                  {l.hidden && <HiddenBadge item={{ public: false }} />}
+                  <span className="block text-sm text-[#bcd0ee]">{l.note}</span>
+                </span>
+                {l.tag && <span className={`text-sm font-semibold ${l.tag === "Pro" ? "text-spark-300" : "text-emerald-300"}`}>{l.tag}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

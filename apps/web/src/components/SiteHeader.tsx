@@ -14,7 +14,7 @@ export async function SiteHeader() {
   const user = await getSessionUser().catch(() => null);
   const manages = (await canManage()) && !(await getViewMode());
   return (
-    <header data-site-chrome className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
+    <header data-site-chrome className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
       <div className="site-width mx-auto flex h-16 items-center gap-3 px-4 lg:gap-6">
         <Logo user={manages ? "manager" : user ? "member" : null} />
         <nav className="hidden flex-1 items-center gap-0.5 md:flex" aria-label="ניווט ראשי">
@@ -27,6 +27,9 @@ export async function SiteHeader() {
           ))}
           <Link href="/law" className={buttonClass("ghost", "px-3 whitespace-nowrap max-lg:hidden")}>
             חוק ותקנות
+          </Link>
+          <Link href="/facility" className={buttonClass("ghost", "px-3 whitespace-nowrap max-xl:hidden")}>
+            המתקן
           </Link>
           <Link href="/products" className={buttonClass("ghost", "px-3 whitespace-nowrap max-xl:hidden")}>
             מוצרים

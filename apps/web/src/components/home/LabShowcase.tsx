@@ -6,61 +6,9 @@ import Link from "next/link";
 import { Award, Calculator, Check, ChevronLeft, Play, Sliders, Sparkles, X } from "lucide-react";
 import { STANDARD_SECTIONS_MM2, voltageDrop, type ConductorMaterial } from "@electricademy/calc";
 import type { ShowcaseSample } from "@/lib/licenseExam";
+import { SIMULATOR_SHOTS as SIMULATORS } from "@/lib/simulatorShots";
 
 type Tab = "simulators" | "calculators" | "licensing";
-
-const SIMULATORS = [
-  {
-    slug: "hv-edu",
-    code: "SIM-01 · 24kV",
-    title: "לוחות מיתוג מתח בינוני בתלת־ממד",
-    subtitle: "יחידות תפקוד של לוח SM6, סדר פעולות מיתוג, נעילות מכניות וחשמליות ותרגילי נוהל.",
-    shots: [
-      { src: "/images/labs/hv-edu-lineup.webp", caption: "לוח SM6 שלם בתלת־ממד: מפעילים מפסקים ומנתקים עם נעילות" },
-      { src: "/images/labs/hv-edu-units.webp", caption: "קטלוג יחידות התפקוד: IM, QM, PM, DM1 ועוד" },
-    ],
-  },
-  {
-    slug: "genset-edu",
-    code: "SIM-02 · GENSET",
-    title: "גנרטורים: תורת פעולה ובטיחות",
-    subtitle: "גנרטור דיזל בתלת־ממד, חדר גנרטור עם מפגעים וסימולטור העברה (ATS).",
-    shots: [
-      { src: "/images/labs/genset-explorer.webp", caption: "סייר גנרטור דיזל בתלת־ממד, רכיב אחר רכיב" },
-      { src: "/images/labs/genset-simulator.webp", caption: "סימולטור מערכת חשמל ו־ATS: רשת, גנרטור ועומסים" },
-    ],
-  },
-  {
-    slug: "protect-edu",
-    code: "SIM-03 · TT / TN",
-    title: "הגנה בפני חשמול והארקות",
-    subtitle: "הארקת הגנה, איפוס, מפסק פחת, שנאי הפרדה, בידוד כפול, SELV/PELV ושוות פוטנציאל.",
-    shots: [
-      { src: "/images/labs/protect-rcd.webp", caption: "מפסק מגן (פחת): סופרים את הזרם שחוזר" },
-      { src: "/images/labs/protect-tn.webp", caption: "איפוס (TN): הופכים תקלה לקצר כדי שההגנה תנתק" },
-    ],
-  },
-  {
-    slug: "agl-edu",
-    code: "SIM-04 · AGL / CCR",
-    title: "תאורת שדות תעופה ומעגלי זרם קבוע",
-    subtitle: "ווסתי זרם קבוע (CCR), שנאי בידוד בטור, איתור קצרים ונתקים ובדיקות בידוד במעגל מסלול.",
-    shots: [
-      { src: "/images/labs/agl-find-short.webp", caption: "מצאו את הקצר: נועלים את הווסת, מפצלים את הלולאה ובודקים בידוד" },
-      { src: "/images/labs/agl-series.webp", caption: "סימולטור מעגל טורי: זרם אחד, שמונה פנסים ווסת אחד" },
-    ],
-  },
-  {
-    slug: "ladder",
-    code: "SIM-05 · PLC",
-    title: "תכנות בקרים בדיאגרמת סולם",
-    subtitle: "כותבים תוכנית לבקר ומריצים אותה על מתקנים מדומים: התנעת מנוע, כוכב־משולש, מסוע ובקרת מפלס. שמונה תרגילים עם בדיקה אוטומטית.",
-    shots: [
-      { src: "/images/labs/ladder-simulation.webp", caption: "סימולציה: מנוע קדימה/אחורה פועל, עם לוח כניסות ויציאות ותרשים זמנים" },
-      { src: "/images/labs/ladder-editor.webp", caption: "עורך הסולם: תוכנית להתנעת כוכב־משולש" },
-    ],
-  },
-] as const;
 
 const TABS: { id: Tab; kicker: string; title: string; Icon: typeof Sliders }[] = [
   { id: "simulators", kicker: "01 · ללמוד בידיים", title: "מעבדת סימולטורים", Icon: Sliders },
@@ -78,7 +26,7 @@ export function LabShowcase({ licensing, tiers }: { licensing: LicensingTeaser; 
   const [tab, setTab] = useState<Tab>("simulators");
 
   return (
-    <section id="lab" className="on-dark relative isolate scroll-mt-20 overflow-hidden rounded-3xl bg-slate-900 px-4 py-12 text-slate-100 sm:px-8 lg:px-10 lg:py-16">
+    <section id="lab" className="on-dark relative isolate scroll-mt-20 overflow-hidden rounded-2xl bg-slate-900 px-4 py-12 text-slate-100 sm:px-8 lg:px-10 lg:py-16">
       <Image src="/images/simulators.webp" alt="" fill sizes="100vw" className="-z-20 object-cover object-left opacity-25" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-900 via-slate-900/95 to-slate-900/70" />
 

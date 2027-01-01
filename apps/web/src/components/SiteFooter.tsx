@@ -19,6 +19,7 @@ const COLUMNS = [
     title: "מעבדה וכלים",
     links: [
       { href: "/simulators", label: "סימולטורים" },
+      { href: "/facility", label: "המתקן בתלת־ממד" },
       { href: "/tools", label: "מחשבונים" },
       { href: "/license-exam", label: "סימולטור בחינות רישוי" },
       { href: "/law", label: "חוק החשמל ותקנותיו" },
