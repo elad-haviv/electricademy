@@ -14,6 +14,8 @@ export interface Scene {
   frame: (world: World, at: { t: number; dt: number; w: number; h: number; moving: boolean }) => void;
   /** After the picture is drawn: labels that follow the equipment. */
   drawn?: (world: World) => void;
+  /** The 3D is gone again: back to the picture, and labels away. */
+  gone?: () => void;
 }
 
 interface Claim {
@@ -43,6 +45,27 @@ let slow = 0;
 let frames = 0;
 let level = 0;
 
+/** A visitor who moves on to pages without a stage gets the memory back. */
+function expire() {
+  clearTimeout(giveUp);
+  giveUp = setTimeout(() => {
+    if (claims.size === 0) drop();
+  }, 45_000);
+}
+
+const liveListeners = new Set<() => void>();
+const setLive = (host: HTMLElement, on: boolean) => {
+  if (on === (host.dataset.live !== undefined)) return;
+  if (on) host.dataset.live = "";
+  else delete host.dataset.live;
+  for (const l of liveListeners) l();
+};
+/** Calls back when a stage changes between its picture and the 3D; `host.dataset.live` says which it is. */
+export function onLive(listener: () => void): () => void {
+  liveListeners.add(listener);
+  return () => void liveListeners.delete(listener);
+}
+
 const phone = () => window.innerWidth < 768;
 
 function suits(): boolean {
@@ -61,7 +84,8 @@ export function claim(host: HTMLElement, scene: Scene): () => void {
   claims.add(mine);
   clearTimeout(giveUp);
   const seen = new IntersectionObserver(
-    ([entry]) => {
+    (entries) => {
+      const entry = entries.at(-1);
       mine.seen = entry?.isIntersecting ? entry.intersectionRect.height / window.innerHeight : 0;
       choose();
     },
@@ -74,20 +98,20 @@ export function claim(host: HTMLElement, scene: Scene): () => void {
     if (active === mine) {
       active = null;
       canvas?.remove();
-      delete host.dataset.live;
+      setLive(host, false);
     }
     choose();
-    // a visitor who moves on to pages without a stage gets the memory back
-    if (claims.size === 0) giveUp = setTimeout(drop, 45_000);
+    if (claims.size === 0) expire();
   };
 }
 
 function choose() {
-  let best: Claim | null = null;
-  for (const c of claims) if (c.seen > 0 && (!best || c.seen > best.seen + (c === active ? 0 : 0.1))) best = c;
+  // the one that has it keeps it, unless another is clearly more in view
+  let best = active && active.seen > 0 ? active : null;
+  for (const c of claims) if (c.seen > (best ? best.seen + 0.1 : 0)) best = c;
   if (!best) return stop();
   if (best !== active) {
-    if (active) delete active.host.dataset.live;
+    if (active) setLive(active.host, false);
     active = best;
     size = "";
     plant = null;
@@ -144,12 +168,14 @@ async function load() {
     });
     canvas = c;
     const built = await createWorld(c, { still: !isMoving(), dpr: Math.min(window.devicePixelRatio, phone() ? 1.25 : 1.5), samples: phone() ? 2 : 4 });
-    // the movement may have been switched off, and the stage left, while it was built
+    // the graphics were taken away while it was built
+    if (canvas !== c) return built.dispose();
+    // the movement may have been switched off, and the stage left, in the meantime
     built.still(!isMoving());
     world = built;
     level = frames = slow = 0;
-    show();
-    if (!claims.size) giveUp = setTimeout(drop, 45_000);
+    choose();
+    if (!claims.size) expire();
   } catch (error) {
     console.warn("[world] shown as pictures:", error);
     // no WebGL, or the file did not arrive: the pictures stay
@@ -158,6 +184,7 @@ async function load() {
     canvas = null;
   } finally {
     loading = false;
+    if (!world && !failed && [...claims].some((c) => c.seen > 0)) setTimeout(choose, 1000);
   }
 }
 
@@ -169,7 +196,11 @@ function drop() {
   canvas = null;
   plant = null;
   size = "";
-  for (const c of claims) delete c.host.dataset.live;
+  for (const c of claims) {
+    if (c.host.dataset.live === undefined) continue;
+    setLive(c.host, false);
+    c.scene.gone?.();
+  }
   w?.dispose();
 }
 
@@ -199,15 +230,16 @@ function tick(now: number) {
   scene.frame(world, { t: clock, dt, w, h, moving });
   world.render(clock);
   scene.drawn?.(world);
-  host.dataset.live = "";
+  setLive(host, true);
   if (moving) watchSpeed(gap);
 }
 
 /** Gives up sharpness, then the glow, and in the end the 3D itself, on a device that can't keep up. */
 function watchSpeed(gap: number) {
+  // a phone that saves its battery draws 30 times a second whatever the work is, so that is not slow
   if (++frames < 20 || gap > 400) return;
   slow = slow ? slow * 0.94 + gap * 0.06 : gap;
-  if (frames % 50 || slow < 30 || !world) return;
+  if (frames % 50 || slow < 42 || !world) return;
   const tooSlow = slow > 90;
   level++;
   slow = 0;

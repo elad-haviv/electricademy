@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { Tags } from "@/components/manage/Tags";
+import { isPublic } from "@electricademy/content/visibility";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { EditText, SiteText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
@@ -31,7 +32,7 @@ export default async function SimulatorsPage() {
   const rest = rows.filter((s) => !grouped.includes(s));
   const viewer = SIMULATOR_SHOTS.flatMap((shots) => {
     const sim = rows.find((s) => s.slug === shots.slug);
-    return sim ? [{ slug: sim.slug, name: sim.name, stop: shots.stop, text: shots.subtitle, shot: shots.shots[0] }] : [];
+    return sim ? [{ slug: sim.slug, name: sim.name, public: isPublic(sim), stop: shots.stop, text: shots.subtitle, shot: shots.shots[0] }] : [];
   });
   const card = (s: SimulatorRow, Heading: "h2" | "h3") => {
     const unlocked = canUseSimulator(s, access);

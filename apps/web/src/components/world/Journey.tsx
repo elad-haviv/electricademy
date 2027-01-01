@@ -26,13 +26,13 @@ const ease = (x: number) => x * x * (3 - 2 * x);
 
 /** How far the subject moves aside for the text, by stop: on a wide screen and on a phone. */
 const SHIFT: Record<string, [number, number]> = {
-  hero: [0.15, 0],
+  hero: [0.06, 0],
   sub: [0.07, 0],
   pole: [0.02, -0.35],
   station: [0.13, 0.02],
   lv: [0.17, 0],
   backup: [0.16, 0.02],
-  loads: [0.115, -0.03],
+  loads: [0.09, -0.03],
   scada: [0.11, 0],
   flat: [0.1, -0.09],
 };
@@ -59,6 +59,7 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
   const number = useRef<HTMLSpanElement>(null);
   const unit = useRef<HTMLSpanElement>(null);
   const line = useRef<HTMLOListElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const board = useRef<Plant>(boardOf(INITIAL));
   const onNetwork = useCallback((net: Network) => {
     board.current = boardOf(net);
@@ -82,6 +83,11 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
     let pointer = 0;
     let frame = 0;
 
+    const showPictures = () =>
+      pictures.forEach((p, j) => {
+        if (Math.abs(j - near) < 2 && stage.dataset.live === undefined) p.hidden = false;
+        p.style.opacity = j === near ? "1" : "0";
+      });
     const measure = () => {
       tops = sections.map((s) => s.offsetTop);
       heights = sections.map((s) => s.offsetHeight);
@@ -103,7 +109,8 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
       if (!plain)
         panels.forEach((p, j) => {
           const d = at - j;
-          const o = Math.max(0, Math.min(1, 1 - (Math.abs(d) - 0.12) * (d > 0 ? 5 : 3.4)));
+          // what the keyboard is on never fades
+          const o = p.contains(document.activeElement) && document.activeElement!.matches(":focus-visible") ? 1 : Math.max(0, Math.min(1, 1 - (Math.abs(d) - 0.12) * (d > 0 ? 5 : 3.4)));
           p.style.opacity = String(o);
           p.style.pointerEvents = o < 0.5 ? "none" : "";
         });
@@ -113,6 +120,8 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
       const [n, u] = voltsText(Math.exp(Math.log(a) * (1 - e) + Math.log(b) * e));
       number.current!.textContent = n;
       unit.current!.textContent = u;
+      // a text taller than a phone's screen passes under the strip, and not through it
+      strip.current!.toggleAttribute("data-solid", panels[i]!.getBoundingClientRect().top < HEADER + 92);
       line.current!.style.setProperty("--done", String(at / (stops.length - 1)));
       if (cover.current) cover.current.style.opacity = String(Math.max(0, 1 - at * 2.5));
       const now = Math.round(at);
@@ -120,10 +129,7 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
         near = now;
         marks.forEach((m, j) => (j === near ? m.setAttribute("aria-current", "true") : m.removeAttribute("aria-current")));
         // the picture under the 3D: this stop's, with its neighbours ready. Not fetched at all once the 3D is there.
-        pictures.forEach((p, j) => {
-          if (Math.abs(j - near) < 2 && stage.dataset.live === undefined) p.hidden = false;
-          p.style.opacity = j === near ? "1" : "0";
-        });
+        showPictures();
       }
       redraw();
     };
@@ -133,18 +139,14 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
     const onPointer = (e: globalThis.PointerEvent) => {
       if (e.pointerType === "mouse") pointer = e.clientX / window.innerWidth - 0.5;
     };
-    // the keyboard may reach a link of a stop that faded out: go to where it is seen
-    const onFocus = (e: FocusEvent) => {
-      const j = panels.findIndex((p) => p.contains(e.target as Node));
-      if (j >= 0 && Math.abs(at - j) > 0.2 && (e.target as HTMLElement).matches(":focus-visible")) sections[j]!.scrollIntoView();
-    };
 
     const size = new ResizeObserver(measure);
     size.observe(el);
     size.observe(stage);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
-    el.addEventListener("focusin", onFocus);
+    el.addEventListener("focusin", onScroll);
+    el.addEventListener("focusout", onScroll);
 
     const box = labels.current!;
     let shown = "";
@@ -168,6 +170,11 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
         }
         place(box, names, world.project, stage, !isMoving() || Math.abs(at - Math.round(at)) < 0.1);
       },
+      gone: () => {
+        box.replaceChildren();
+        shown = "";
+        showPictures();
+      },
     });
     measure();
     return () => {
@@ -176,13 +183,15 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
       size.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointer);
-      el.removeEventListener("focusin", onFocus);
+      el.removeEventListener("focusin", onScroll);
+      el.removeEventListener("focusout", onScroll);
+      for (const p of panels) p.style.opacity = p.style.pointerEvents = "";
     };
   }, [stops, plain]);
 
   return (
     // as wide as the window, out of the page's own margins (body clips what a scroll bar's width leaves over)
-    <div ref={root} className="on-dark relative -mt-6 mx-[calc(50%-50vw)] bg-[#020617] text-white">
+    <div ref={root} data-journey className="on-dark relative -mt-6 mx-[calc(50%-50vw)] bg-[#020617] text-white">
       <div className="sticky top-16 isolate h-[calc(100lvh-4rem)] overflow-hidden">
         <div ref={host} aria-hidden className="absolute inset-0 -z-20 bg-[#0d1a4a]">
           {stops.map((s, i) => (
@@ -201,7 +210,7 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
         )}
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(4,10,34,.96)_12%,rgba(4,10,34,.8)_40%,transparent_62%),linear-gradient(to_bottom,rgba(4,10,34,.85),rgba(4,10,34,.55)_17%,transparent_24%)] md:bg-[linear-gradient(to_left,rgba(4,10,34,.95),rgba(4,10,34,.76)_32%,transparent_54%),linear-gradient(to_right,rgba(4,10,34,.94),rgba(4,10,34,.8)_10%,transparent_20%)]"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(4,10,34,.96)_12%,rgba(4,10,34,.8)_40%,transparent_62%),linear-gradient(to_bottom,rgba(4,10,34,.85),rgba(4,10,34,.55)_17%,transparent_24%)] md:bg-[linear-gradient(to_left,rgba(4,10,34,.95),rgba(4,10,34,.76)_32%,transparent_54%),linear-gradient(to_right,rgba(4,10,34,.94),rgba(4,10,34,.84)_12%,transparent_24%)]"
         />
         <div
           ref={labels}
@@ -213,7 +222,8 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
       {/* The voltage and the stops. It stays in view beside the texts, and takes no room in the page. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 bottom-0 z-20">
         <nav aria-label="תחנות לאורך הקו" className="sticky top-16 flex h-[calc(100svh-4rem)] flex-col items-end px-3 pt-2 md:justify-center md:px-8 md:pt-0 xl:px-12">
-          <div className="w-full md:w-44">
+          <div ref={strip} aria-hidden className="absolute inset-x-0 top-0 h-23 bg-[#040a22] opacity-0 transition-opacity data-solid:pointer-events-auto data-solid:opacity-100 md:hidden" />
+          <div className="relative w-full md:w-44">
             <p aria-hidden dir="ltr" className="text-left text-4xl leading-none font-light tabular-nums [text-shadow:0_0_12px_#040a22] md:text-6xl">
               <span ref={number}>400</span>
               <span ref={unit} className="ms-1.5 text-base font-semibold text-brand-300 md:text-xl">
@@ -233,7 +243,11 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
                     aria-current={i === 0 ? "true" : undefined}
                     onClick={(e) => {
                       e.preventDefault();
-                      document.getElementById(`stop-${s.key}`)?.scrollIntoView({ behavior: isMoving() ? "smooth" : "auto" });
+                      const to = document.getElementById(`stop-${s.key}`);
+                      to?.scrollIntoView({ behavior: isMoving() ? "smooth" : "auto" });
+                      // the keyboard and the screen reader go along, and the address can be shared
+                      to?.focus({ preventScroll: true });
+                      history.replaceState(history.state, "", `#stop-${s.key}`);
                     }}
                     className="group flex min-h-11 items-center gap-3.5 text-[15px] text-[#c5d6f2] hover:text-white max-md:w-7 max-md:justify-center aria-[current]:font-semibold aria-[current]:text-white"
                   >
@@ -251,7 +265,7 @@ export function Journey({ stops, plain = false, picture, tools }: { stops: Journ
 
       <ol className="relative z-10 -mt-[calc(100lvh-4rem)]">
         {stops.map((s) => (
-          <li key={s.key} id={`stop-${s.key}`} data-stop className="scroll-mt-16 after:block after:h-[20svh] after:content-[''] last:after:hidden last:min-h-[calc(100lvh-4rem)]">
+          <li key={s.key} id={`stop-${s.key}`} data-stop tabIndex={-1} className="scroll-mt-16 outline-none after:block after:h-[20svh] after:content-[''] last:after:hidden last:min-h-[calc(100lvh-4rem)]">
             <div className="pointer-events-none sticky top-16 flex min-h-[calc(100svh-4rem)] items-end px-4 pt-28 pb-22 md:items-center md:px-8 md:py-10 xl:px-12">
               <div data-panel className={cn("pointer-events-auto w-full", s.key === "hero" ? "md:w-[26rem] lg:w-[34rem]" : s.key === "lv" ? "max-md:-mx-4 max-md:w-screen max-md:bg-[#040a22]/85 max-md:px-4 max-md:pt-3 md:w-[27rem]" : "md:w-[22rem] lg:w-[26rem]")}>
                 {s.panel}

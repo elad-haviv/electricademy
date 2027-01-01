@@ -147,7 +147,7 @@ function Opening() {
       <h1 className="text-[2.75rem] leading-[1.06] font-black tracking-tight drop-shadow-lg lg:text-7xl">
         <SiteText k="home.title-start" />{" "}
         <span className="inline-block">
-          <span className="underline decoration-spark-400 decoration-4 underline-offset-8 lg:decoration-6 lg:underline-offset-12">
+          <span className="underline [text-decoration-skip-ink:none] decoration-spark-400 decoration-4 underline-offset-8 lg:decoration-6 lg:underline-offset-12">
             <SiteText k="home.title-mark" />
           </span>{" "}
           <SiteText k="home.title-end" />
@@ -185,6 +185,7 @@ function StopPanel({ stop, links }: { stop: Exclude<(typeof JOURNEY)[number]["ke
               <Link href={l.href} className="group flex min-h-14 items-center justify-between gap-4 py-2 md:py-3">
                 <span>
                   <span className="block text-base leading-snug font-extrabold group-hover:text-spark-300 md:text-lg">{l.title}</span>
+                  {l.hidden && <HiddenBadge item={{ public: false }} />}
                   <span className="block text-sm text-[#bcd0ee]">{l.note}</span>
                 </span>
                 {l.tag && <span className={`text-sm font-semibold ${l.tag === "Pro" ? "text-spark-300" : "text-emerald-300"}`}>{l.tag}</span>}

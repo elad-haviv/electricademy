@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { buttonClass } from "@electricademy/ui";
+import { HiddenBadge } from "@/components/HiddenBadge";
 import { Stage } from "./Stage";
 
 interface Item {
@@ -13,6 +14,7 @@ interface Item {
   /** A camera stop: the equipment that the simulator is about. */
   stop: string;
   text: string;
+  public: boolean;
   shot: { src: string; caption: string };
 }
 
@@ -37,7 +39,10 @@ export function SimulatorViewer({ items }: { items: Item[] }) {
                 className="grid w-full grid-cols-[7rem_minmax(0,1fr)] items-center gap-3.5 rounded-2xl bg-white p-2 text-start leading-snug font-semibold ring-1 ring-slate-200 hover:ring-brand-600 aria-pressed:bg-brand-50 aria-pressed:ring-2 aria-pressed:ring-brand-600 dark:bg-slate-900 dark:ring-slate-800 dark:hover:ring-brand-400 dark:aria-pressed:bg-brand-950 dark:aria-pressed:ring-brand-400"
               >
                 <Image src={`/images/world/${i.stop}.webp`} alt="" width={1200} height={760} sizes="112px" className="aspect-[1.6] rounded-xl object-cover" />
-                {i.name}
+                <span>
+                  {i.name}
+                  <HiddenBadge item={i} />
+                </span>
               </button>
             </li>
           ))}

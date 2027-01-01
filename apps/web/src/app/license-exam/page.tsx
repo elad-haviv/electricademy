@@ -47,7 +47,7 @@ export default async function LicenseExamPage() {
   const user = await getSessionUser().catch(() => null);
   const published = meta.published ? new Date(meta.published).toLocaleDateString("he-IL", { month: "long", year: "numeric" }) : null;
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="space-y-8">
       <PageBanner
         title="סימולטור בחינות רישוי חשמלאים"
         subtitle="מתכוננים לבחינת הרישוי על השאלות של המאגר הרשמי: חשמלאי טכנאי, הנדסאי ומהנדס."

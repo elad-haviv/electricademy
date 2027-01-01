@@ -1653,6 +1653,8 @@ export async function createWorld(canvas, opt = {}) {
     PZ0 + 0.435,
     (c, w, h, a = 0, on = false) => {
       const r = w / 2;
+      // out of use it rests away from 12 o'clock, where it would seem in step
+      if (!on) a = (PI * 7) / 6;
       c.fillStyle = "#26365f";
       c.fillRect(0, 0, w, h);
       c.fillStyle = "#0b1430";
@@ -1664,7 +1666,7 @@ export async function createWorld(canvas, opt = {}) {
       c.beginPath();
       c.arc(r, r, r * 0.86, 0, 7);
       c.stroke();
-      c.strokeStyle = "#34d399";
+      c.strokeStyle = on ? "#34d399" : "#1f4f52";
       c.lineWidth = 18;
       c.beginPath();
       c.arc(r, r, r * 0.76, -PI / 2 - 0.17, -PI / 2 + 0.17);
@@ -1683,6 +1685,7 @@ export async function createWorld(canvas, opt = {}) {
       c.textAlign = "center";
       c.fillText("מהר", r + r * 0.42, r + r * 0.34);
       c.fillText("לאט", r - r * 0.42, r + r * 0.34);
+      if (!on) c.fillText("לא פעיל", r, r - r * 0.3);
       c.save();
       c.translate(r, r);
       c.rotate(a);
@@ -1837,9 +1840,9 @@ export async function createWorld(canvas, opt = {}) {
             light: S.f.light && bB,
             uo,
             mv: S.mains && "grid",
-            r0: g[0] && "gen",
-            r1: g[1] && "gen",
-            r2: g[2] && "gen",
+            r0: g[0] >= 1 && "gen",
+            r1: g[1] >= 1 && "gen",
+            r2: g[2] >= 1 && "gen",
             c0: g[0] == 3 && "gen",
             c1: g[1] == 3 && "gen",
             c2: g[2] == 3 && "gen",
@@ -1944,7 +1947,7 @@ export async function createWorld(canvas, opt = {}) {
       l: [],
     },
     loads: {
-      p: [671, 11, 37],
+      p: [673, 13, 50],
       t: [680.5, 3.4, -4],
       rim: 0.4,
       li: [

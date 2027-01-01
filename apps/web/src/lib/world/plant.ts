@@ -1,7 +1,7 @@
 import { normal } from "./mimic";
 
-/** A generator: stopped, running with its breaker open, being synchronised, or feeding the generators' busbar. */
-export type GenState = 0 | 1 | 2 | 3;
+/** A generator: stopped, starting, running with its breaker open, being synchronised, or feeding the generators' busbar. */
+export type GenState = 0 | 0.5 | 1 | 2 | 3;
 
 /** The state of the facility: what the SCADA panel, the 3D world and the outage scenario share. */
 export interface Plant {
@@ -24,9 +24,9 @@ export const normalPlant = (): Plant => normal();
 /** What can be looked at in the facility, in the order that the energy reaches it. Each key is a camera stop and a picture in /images/world. */
 export const EQUIPMENT = [
   { key: "site", name: "מבט על", text: "כל המתקן: תחנת טרנספורמציה, גיבוי, שרתים, צ׳ילרים ומכון שאיבה." },
-  { key: "mv", name: "מסדר מתח גבוה", text: "תא כניסה, תא מדידה, שני תאים לשנאים ותא רזרבי פתוח. בחלון רואים את מצב המפסק ואת מקצר ההארקה." },
+  { key: "mv", name: "מסדר מתח גבוה", text: "תא כניסה, תא מדידה, שני תאים לשנאים ותא רזרבי שהמפסק שלו פתוח. בחלון רואים את מצב המפסק ואת מקצר ההארקה." },
   { key: "dry", name: "שנאים יבשים", text: "ליפופי מתח גבוה יצוקים בשרף. בלי שמן, ולכן מתאימים גם לתוך מבנה. כל שנאי 1600 קילו־וולט־אמפר." },
-  { key: "lv", name: "לוח מתח נמוך", text: "שני מפסקים ראשיים, מפסק מקשר ומפסק גנרטורים. נעילה מונעת חיבור של הגנרטורים יחד עם הרשת." },
+  { key: "lv", name: "לוח מתח נמוך", text: "שני מפסקים ראשיים, מפסק מקשר ומפסק גנרטורים. נעילה מונעת חיבור של הגנרטורים יחד עם הרשת. בעבודה רגילה QC פתוח, והוא נסגר רק כששנאי אחד מנותק או כשהגנרטורים מזינים." },
   { key: "gens", name: "גנרטורים", text: "שלושה גנרטורי דיזל, כל אחד על שלדה משלו: רדיאטור, מנוע, אלטרנטור ומשתיק." },
   {
     key: "sync",
@@ -52,6 +52,8 @@ export interface Step {
   /** How long the demonstration stays on it. */
   seconds: number;
   start: (p: Plant) => void;
+  /** A generator is synchronised in it, so the synchroscope works. */
+  sync?: true;
   /** The second half of the step, such as the breaker that closes once the generator is in step. */
   then?: (p: Plant) => void;
 }
@@ -62,7 +64,7 @@ const feeders = (on: boolean): Plant["f"] => ({ ups: on, chill: on, pump: on, li
 export const OUTAGE: readonly Step[] = [
   {
     at: "0",
-    text: "הרשת נפלה. האל־פסק עובר למצברים, והשרתים לא מרגישים.",
+    text: "הרשת נפלה. המצברים מזינים את הממיר בלי רגע של הפסקה, והשרתים לא מרגישים.",
     look: "ups",
     seconds: 5,
     start: (p) => {
@@ -72,13 +74,13 @@ export const OUTAGE: readonly Step[] = [
   },
   {
     at: "2 שניות",
-    text: "Q1 ו־Q2 נפתחים, העומסים מנותקים והגנרטורים מקבלים פקודת התנעה.",
+    text: "Q1 ו־Q2 נפתחים, העומסים מנותקים והגנרטורים מקבלים פקודת התנעה. תאורת החירום כבר דולקת, מהסוללות שלה.",
     look: "gens",
     seconds: 5,
     start: (p) => {
       p.q1 = p.q2 = false;
       p.f = feeders(false);
-      p.g = [1, 1, 1];
+      p.g = [0.5, 0.5, 0.5];
       p.batt = 97;
     },
   },
@@ -88,15 +90,19 @@ export const OUTAGE: readonly Step[] = [
     look: "sync",
     seconds: 4.5,
     start: (p) => {
-      p.g = [3, 1, 1];
+      p.g = [1, 0.5, 0.5];
       p.batt = 93;
+    },
+    then: (p) => {
+      p.g = [3, 1, 1];
     },
   },
   {
     at: "20 שניות",
     text: "G2 מסתנכרן אל G1: המתח והתדר כמעט שווים, המחוג נע לאט לשעה 12, והמפסק נסגר.",
     look: "sync",
-    seconds: 6.5,
+    seconds: 8,
+    sync: true,
     start: (p) => {
       p.g = [3, 2, 1];
       p.batt = 90;
@@ -109,7 +115,8 @@ export const OUTAGE: readonly Step[] = [
     at: "27 שניות",
     text: "G3 מצטרף באותה דרך. כאן ממתינים לשלושתם לפני שמעמיסים.",
     look: "sync",
-    seconds: 6.5,
+    seconds: 8,
+    sync: true,
     start: (p) => {
       p.g = [3, 3, 2];
       p.batt = 87;
@@ -134,7 +141,7 @@ export const OUTAGE: readonly Step[] = [
   },
   {
     at: "35 שניות",
-    text: "האל־פסק חוזר להזנה מהלוח ומתחיל לטעון את המצברים.",
+    text: "האל־פסק מוזן שוב מהלוח ומתחיל לטעון את המצברים. טעינה מלאה נמשכת שעות.",
     look: "servers",
     seconds: 4.5,
     start: (p) => {
@@ -149,17 +156,16 @@ export const OUTAGE: readonly Step[] = [
     seconds: 4.5,
     start: (p) => {
       p.f.pump = true;
-      p.batt = 88;
     },
   },
   {
     at: "כמה דקות",
-    text: "הצ׳ילרים אחרונים, אחרי זמן ההמתנה של המדחסים.",
+    text: "הצ׳ילרים אחרונים, אחרי זמן ההמתנה של המדחסים. עד אז מאגר מים קרים ומפוחים על האל־פסק שומרים על השרתים.",
     look: "chill",
     seconds: 5,
     start: (p) => {
       p.f.chill = true;
-      p.batt = 92;
+      p.batt = 87;
     },
   },
 ];
@@ -182,6 +188,7 @@ export const RETURN: readonly Step[] = [
     seconds: 5,
     start: (p) => {
       p.ups = "bat";
+      p.batt -= 1;
       p.f = feeders(false);
       p.qg = p.qc = false;
     },
@@ -211,7 +218,7 @@ export const RETURN: readonly Step[] = [
   },
   {
     at: "3 עד 5 דקות",
-    text: "הגנרטורים מתקררים בלי עומס ונעצרים.",
+    text: "הגנרטורים מתקררים בלי עומס ונעצרים. המצברים ממשיכים להיטען.",
     look: "gens",
     seconds: 5,
     start: (p) => {
@@ -219,7 +226,7 @@ export const RETURN: readonly Step[] = [
     },
     then: (p) => {
       p.g = [0, 0, 0];
-      p.batt = 100;
+      p.batt = 88;
     },
   },
 ];

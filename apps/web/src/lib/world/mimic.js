@@ -4,15 +4,19 @@
  * A closed breaker is a filled square, an open one a hollow square. The colour shows the source, never the voltage:
  * blue for the grid, yellow for the generators, green for the batteries.
  */
-export const SRC = { grid: "#60b4fa", gen: "#facc15", bat: "#34d399", off: "#64748b" };
+export const SRC = {
+  grid: "#60b4fa",
+  gen: "#facc15",
+  bat: "#34d399",
+  off: "#64748b",
+};
 export function draw(c, w, h, S, time = 0) {
   const nr = w / h < 1.7,
     WW = nr ? 600 : 1000,
     X = (x) => (nr ? x * 0.56 + 30 : x),
-    k = Math.min(w / WW, h / 430),
-    fz = nr ? 1.14 : 1,
+    k = Math.min(w / WW, h / 400),
     ox = (w - WW * k) / 2,
-    oy = (h - 430 * k) / 2;
+    oy = (h - 400 * k) / 2;
   c.save();
   c.fillStyle = "#0b1430";
   c.fillRect(0, 0, w, h);
@@ -22,7 +26,8 @@ export function draw(c, w, h, S, time = 0) {
   c.textAlign = "center";
   c.textBaseline = "middle";
   const T = (s, x, y, z = 17, col = "#e2e8f0", a = "center", wt = 600) => {
-    c.font = `${wt} ${z * fz}px "Heebo Variable",Heebo,Arial,sans-serif`;
+    // a narrow drawing is small, so its small words grow more
+    c.font = `${wt} ${z * (!nr ? 1 : z < 19 ? 1.3 : 1.14)}px "Heebo Variable",Heebo,Arial,sans-serif`;
     c.direction = /[א-ת]/.test(s) ? "rtl" : "ltr";
     c.textAlign = a;
     c.fillStyle = col;
@@ -58,10 +63,33 @@ export function draw(c, w, h, S, time = 0) {
       c.fillRect(x - 9, y - 9, 18, 18);
     }
     c.strokeRect(x - 9, y - 9, 18, 18);
-    T(n, x + side * 17, y, 16, on ? "#fff" : "#94a3b8", side > 0 ? "left" : "right", 800);
+    T(
+      n,
+      x + side * 17,
+      y,
+      16,
+      on ? "#fff" : "#94a3b8",
+      side > 0 ? "left" : "right",
+      800,
+    );
   };
+  // what is live is coloured; the dashes move only where energy flows
+  const useA = (S.f.ups && S.ups == "line") || S.f.chill,
+    useB = S.f.pump || S.f.light,
+    flow = {
+      q1: S.mains && S.q1 && (useA || (S.qc && !S.q2 && useB)),
+      q2: S.mains && S.q2 && (useB || (S.qc && !S.q1 && useA)),
+      qg: S.qg && (useA || (S.qc && useB)),
+    };
   const g = S.mains ? "grid" : "off",
-    bA = S.q1 && S.mains ? "grid" : S.qg ? "gen" : S.qc && S.q2 && S.mains ? "grid" : "off",
+    bA =
+      S.q1 && S.mains
+        ? "grid"
+        : S.qg
+          ? "gen"
+          : S.qc && S.q2 && S.mains
+            ? "grid"
+            : "off",
     bB = S.q2 && S.mains ? "grid" : S.qc ? bA : "off",
     gb = S.g.some((x) => x == 3) ? "gen" : "off";
   T("22 kV", X(500), 16, 17, S.mains ? "#fff" : "#94a3b8");
@@ -71,13 +99,7 @@ export function draw(c, w, h, S, time = 0) {
       [500, 58],
     ],
     g,
-  );
-  L(
-    [
-      [170, 58],
-      [830, 58],
-    ],
-    g,
+    flow.q1 || flow.q2,
   );
   for (const [x, n, q] of [
     [170, "T1", "q1"],
@@ -85,10 +107,12 @@ export function draw(c, w, h, S, time = 0) {
   ]) {
     L(
       [
+        [500, 58],
         [x, 58],
         [x, 92],
       ],
       g,
+      flow[q],
     );
     c.strokeStyle = SRC[g];
     c.lineWidth = 3.5;
@@ -104,6 +128,7 @@ export function draw(c, w, h, S, time = 0) {
         [x, 172],
       ],
       g,
+      flow[q],
     );
     const s = S[q] && S.mains ? "grid" : "off";
     L(
@@ -112,28 +137,43 @@ export function draw(c, w, h, S, time = 0) {
         [x, 230],
       ],
       s,
+      flow[q],
     );
     B(x, 180, S[q], s == "off" ? "off" : s, q.toUpperCase());
   }
-  L(
-    [
-      [330, 128],
-      [470, 128],
-    ],
-    gb,
-  );
+  const gap = nr ? 86 : 64;
+  for (const i of [0, 2])
+    L(
+      [
+        [400 + (i - 1) * gap, 128],
+        [400, 128],
+      ],
+      gb,
+      flow.qg && S.g[i] == 3,
+    );
   [0, 1, 2].forEach((i) => {
-    const x = 340 + i * 60,
+    const x = 400 + (i - 1) * gap,
       s = S.g[i],
-      r = s >= 1;
+      r = s >= 1,
+      starting = s == 0.5;
     c.fillStyle = r ? "#facc15" : "#0b1430";
-    c.strokeStyle = r ? "#facc15" : "#64748b";
+    // blinks while it starts
+    c.strokeStyle =
+      r || (starting && Math.sin(time * 7) > -0.4) ? "#facc15" : "#64748b";
     c.lineWidth = 3;
     c.beginPath();
-    c.arc(X(x), 84, 14, 0, 7);
+    c.arc(X(x), 82, 16, 0, 7);
     c.fill();
     c.stroke();
-    T("G" + (i + 1), X(x), 84, 13, r ? "#111827" : "#cbd5e1", "center", 800);
+    T(
+      "G" + (i + 1),
+      X(x),
+      83,
+      nr ? 15 : 16,
+      r ? "#111827" : "#cbd5e1",
+      "center",
+      800,
+    );
     L(
       [
         [x, 98],
@@ -162,6 +202,7 @@ export function draw(c, w, h, S, time = 0) {
       [400, 172],
     ],
     gb,
+    flow.qg,
   );
   L(
     [
@@ -169,6 +210,7 @@ export function draw(c, w, h, S, time = 0) {
       [400, 230],
     ],
     S.qg ? gb : "off",
+    flow.qg,
   );
   B(400, 180, S.qg, "gen", "QG");
   const bus = (a, b, s) => {
@@ -191,8 +233,24 @@ export function draw(c, w, h, S, time = 0) {
   );
   B(500, 230, S.qc, S.qc ? bA : "off", "");
   T("QC", X(500), 256, 16, S.qc ? "#fff" : "#94a3b8", "center", 800);
-  T(bA == "off" ? "0 V" : "400 V", X(70), 211, 15, bA == "off" ? "#94a3b8" : SRC[bA], "left", 700);
-  T(bB == "off" ? "0 V" : "400 V", X(930), 211, 15, bB == "off" ? "#94a3b8" : SRC[bB], "right", 700);
+  T(
+    bA == "off" ? "0 V" : "400 V",
+    X(70),
+    211,
+    15,
+    bA == "off" ? "#94a3b8" : SRC[bA],
+    "left",
+    700,
+  );
+  T(
+    bB == "off" ? "0 V" : "400 V",
+    X(930),
+    211,
+    15,
+    bB == "off" ? "#94a3b8" : SRC[bB],
+    "right",
+    700,
+  );
   const F = (x, n, src, on, ls) => {
     const s = on ? src : "off";
     L(
@@ -201,6 +259,7 @@ export function draw(c, w, h, S, time = 0) {
         [x, 262],
       ],
       src,
+      on && x != 130 ? 1 : on && S.ups == "line",
     );
     L(
       [
@@ -208,6 +267,7 @@ export function draw(c, w, h, S, time = 0) {
         [x, 314],
       ],
       s,
+      x != 130 || S.ups == "line",
     );
     B(x, 269, on, s, "");
     T(n, X(x), 374, 21, (ls || s) == "off" ? "#94a3b8" : "#fff", "center", 700);
@@ -239,7 +299,7 @@ export function draw(c, w, h, S, time = 0) {
     c.stroke();
   }
   const bx = U - 94;
-  T(Math.round(S.batt) + "%", bx + 22, 346, 14, "#a7f3d0", "center", 700);
+  T(Math.round(S.batt) + "%", bx + 22, 347, 16, "#a7f3d0", "center", 700);
   c.strokeStyle = "#34d399";
   c.lineWidth = 2.5;
   c.strokeRect(bx, 304, 44, 28);

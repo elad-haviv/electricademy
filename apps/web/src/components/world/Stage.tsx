@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { cn } from "@electricademy/ui";
-import { claim, redraw } from "@/lib/world/engine";
+import { claim, onLive, redraw } from "@/lib/world/engine";
 import { MotionButton } from "./MotionButton";
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -43,6 +43,9 @@ export function useTurn() {
   return { angle, handlers, reset: () => turn(0, 0) };
 }
 
+/** Whether this stage shows the 3D now, and not its picture, which can't be turned. */
+export const useLive = (host: RefObject<HTMLElement | null>) => useSyncExternalStore(onLive, () => host.current?.dataset.live !== undefined, () => false);
+
 /** The attributes of an element that useTurn turns. */
 export const turnable = (name: string) => ({
   role: "group" as const,
@@ -68,6 +71,7 @@ export function Stage({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const { angle, handlers, reset } = useTurn();
+  const turns = useLive(host) && name;
 
   useEffect(() => {
     return claim(host.current!, {
@@ -83,8 +87,8 @@ export function Stage({
   return (
     <div
       ref={host}
-      {...(name ? { ...turnable(name), ...handlers, onDoubleClick: reset } : {})}
-      className={cn("on-dark relative overflow-hidden bg-[#0d1a4a]", name && "cursor-grab touch-pan-y active:cursor-grabbing", className)}
+      {...(turns ? { ...turnable(turns), ...handlers, onDoubleClick: reset } : {})}
+      className={cn("on-dark relative overflow-hidden bg-[#0d1a4a]", turns && "cursor-grab touch-pan-y active:cursor-grabbing", className)}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP, served as it is */}
       <img src={`/images/world/${stop}.webp`} alt="" fetchPriority={priority ? "high" : undefined} loading={priority ? undefined : "lazy"} className="absolute inset-0 size-full object-cover" draggable={false} />

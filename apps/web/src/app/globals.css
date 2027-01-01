@@ -11,8 +11,8 @@
     @apply bg-slate-50 text-slate-900 antialiased selection:bg-spark-400 selection:text-slate-950 dark:bg-slate-950 dark:text-slate-100;
   }
 
-  /* The home page's journey is as wide as the window, scroll bar included. `clip` and not `hidden`, which would break `position: sticky`. */
-  body {
+  /* The home page's journey is as wide as the window, scroll bar included. `clip` and not `hidden`, which would break `position: sticky`. Only there, so other pages can be scrolled sideways when zoomed in. */
+  body:has([data-journey]) {
     overflow-x: clip;
   }
 
@@ -90,6 +90,10 @@
 }
 .animate-wire-flow {
   animation: wire-flow 0.6s linear infinite;
+}
+/* The page's own button stops it too (lib/world/motion.ts). */
+[data-still] .animate-wire-flow {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-wire-flow {

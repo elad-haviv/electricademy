@@ -1,5 +1,6 @@
 import "server-only";
 import type { Track } from "@electricademy/content";
+import { isPublic } from "@electricademy/content/visibility";
 import { PRICE_TAG } from "./edits/keys";
 import { tagsOf } from "./edits/catalog";
 import type { SimulatorRow } from "./simulators";
@@ -11,6 +12,8 @@ export interface StopLink {
   title: string;
   note: string;
   tag?: "חינם" | "Pro";
+  /** Not public yet: only the site's managers get it, and it is marked for them. */
+  hidden?: boolean;
 }
 
 type Target = { track: string } | { sim: string; note: string } | { eq: EquipmentKey } | { href: string; title: string; note: string };
@@ -59,10 +62,10 @@ export async function journeyLinks(tracks: readonly Track[], sims: readonly Simu
     }
     if ("track" in to) {
       const t = tracks.find((x) => x.slug === to.track);
-      return t ? { href: `/tracks/${t.slug}`, title: t.title, note: "מסלול לימוד", ...(await tag("track", t.slug, t.tier)) } : null;
+      return t ? { href: `/tracks/${t.slug}`, title: t.title, note: "מסלול לימוד", hidden: !isPublic(t), ...(await tag("track", t.slug, t.tier)) } : null;
     }
     const s = sims.find((x) => x.slug === to.sim);
-    return s ? { href: `/simulators/${s.slug}`, title: s.name, note: to.note, ...(await tag("sim", s.slug, s.tier)) } : null;
+    return s ? { href: `/simulators/${s.slug}`, title: s.name, note: to.note, hidden: !isPublic(s), ...(await tag("sim", s.slug, s.tier)) } : null;
   };
   return Promise.all(JOURNEY.map(async (stop) => (await Promise.all(stop.to.map(resolve))).filter((l) => l !== null)));
 }

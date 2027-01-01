@@ -10,7 +10,7 @@ import { isMoving, useMoving } from "@/lib/world/motion";
 import { apply, describePlant, EQUIPMENT, normalPlant, OUTAGE, RETURN, type EquipmentKey, type Plant, type Step } from "@/lib/world/plant";
 import type { Stop } from "@/lib/world/world";
 import { MotionButton } from "./MotionButton";
-import { turnable, useTurn } from "./Stage";
+import { turnable, useLive, useTurn } from "./Stage";
 
 /** `normal` and `island` wait for the button; `outage` and `return` run their steps. */
 type Mode = "normal" | "outage" | "island" | "return";
@@ -59,6 +59,8 @@ export function Facility({ start, run, simulators }: { start: EquipmentKey; /** 
   const host = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const { angle, handlers, reset } = useTurn();
+  const turns = useLive(host);
+  const top = useRef<HTMLDivElement>(null);
   /** What the camera and the clock read on every frame, without going through React. */
   const live = useRef({ state, seconds: 0 });
 
@@ -101,6 +103,12 @@ export function Facility({ start, run, simulators }: { start: EquipmentKey; /** 
     else if (el) el.scrollTop = 0;
   }, [mode, step]);
 
+  // while it runs, the equipment, the step and the diagram are in sight together
+  const runs = Boolean(current);
+  useEffect(() => {
+    if (runs) top.current!.scrollIntoView({ behavior: isMoving() ? "smooth" : "auto" });
+  }, [runs]);
+
   useEffect(() => {
     let cam: Stop | null = null;
     let turned: EquipmentKey | null = null;
@@ -128,7 +136,8 @@ export function Facility({ start, run, simulators }: { start: EquipmentKey; /** 
         const now = running(s.mode) ? stepsOf(s.mode)[s.step] : undefined;
         if (s.look === "sync") {
           const q = Math.min(1, live.current.seconds / ((now?.seconds ?? 1) * HALF));
-          world.sync(now?.then && moving ? Math.PI * -3.3 * (1 - q) * (1 - q * 0.25) : 0, Boolean(now?.then));
+          // less than one turn, and slower and slower: a quarter of a turn takes seconds when the breaker may close
+          world.sync(now?.sync && moving ? -2 * (1 - q) - Math.PI * (1 - q) ** 1.6 : 0, Boolean(now?.sync));
         }
       },
     });
@@ -142,15 +151,22 @@ export function Facility({ start, run, simulators }: { start: EquipmentKey; /** 
 
   return (
     <>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div ref={top} className="grid scroll-mt-20 gap-3 lg:gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="contents lg:block lg:space-y-4">
           <div className="on-dark order-1 min-w-0 overflow-hidden rounded-2xl bg-[#0d1a4a] text-white dark:ring-1 dark:ring-slate-800">
-            <div ref={host} {...turnable(item.name)} {...handlers} onDoubleClick={reset} className="relative h-60 cursor-grab touch-pan-y overflow-hidden active:cursor-grabbing sm:h-80 xl:h-96">
+            <div ref={host} {...(turns ? { ...turnable(item.name), ...handlers, onDoubleClick: reset } : {})} className={cn("relative overflow-hidden", turns && "cursor-grab touch-pan-y active:cursor-grabbing", current ? "h-44 sm:h-56" : "h-60 sm:h-80 xl:h-96")}>
               {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP, served as it is */}
               <img src={`/images/world/${look}.webp`} alt="" fetchPriority="high" draggable={false} className="absolute inset-0 size-full object-cover" />
               <MotionButton className="absolute end-3 top-3 z-10" />
             </div>
-            <div className="p-4 sm:px-6 sm:pb-5">
+            {/* on a phone the list is out of sight, so the step that runs is told here */}
+            {current && (
+              <p aria-hidden className="min-h-36 p-4 leading-snug font-semibold lg:hidden">
+                <b className="block text-sm text-spark-300">{current.at}</b>
+                {current.text}
+              </p>
+            )}
+            <div className={cn("p-4 sm:px-6 sm:pb-5", current && "max-lg:hidden lg:min-h-32")}>
               <h2 className="text-xl font-extrabold sm:text-2xl">{item.name}</h2>
               <p className="mt-1 max-w-3xl text-brand-100">{item.text}</p>
               {simulators[look] && (
@@ -164,12 +180,12 @@ export function Facility({ start, run, simulators }: { start: EquipmentKey; /** 
           <OneLine plant={plant} className="order-3" />
         </div>
 
-        <section aria-labelledby="outage-heading" className="order-2 flex min-w-0 flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-          <h2 id="outage-heading" className="text-balance text-2xl font-black">
+        <section aria-labelledby="outage-heading" className={cn("order-2 flex min-w-0 flex-col rounded-2xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800", current ? "p-3 lg:p-5" : "p-5")}>
+          <h2 id="outage-heading" className={cn("text-balance text-2xl font-black", current && "max-lg:sr-only")}>
             {mode === "normal" || mode === "outage" ? "הפסקת חשמל, שלב אחר שלב" : "הרשת חוזרת, שלב אחר שלב"}
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">הזמנים ברשימה אופייניים. ההדמיה מקוצרת.</p>
-          <div className="mt-4 flex gap-2">
+          <p className={cn("mt-1 text-sm text-slate-600 dark:text-slate-400", current && "max-lg:sr-only")}>הזמנים ברשימה אופייניים. ההדמיה מקוצרת.</p>
+          <div className={cn("flex gap-2 lg:mt-4", !current && "mt-4")}>
             <button type="button" onClick={() => setState(advance)} className={buttonClass("primary", "min-h-12 flex-1")}>
               {current ? <SkipForward className="size-4.5 rtl:-scale-x-100" aria-hidden /> : <Power className="size-4.5" aria-hidden />}
               {mode === "normal" ? "להפיל את הרשת" : mode === "island" ? "להחזיר את הרשת" : "לשלב הבא"}
@@ -184,12 +200,11 @@ export function Facility({ start, run, simulators }: { start: EquipmentKey; /** 
           <p className="sr-only" aria-live="polite">
             {current ? `שלב ${step + 1} מתוך ${steps.length}, ${current.at}: ${current.text}` : mode === "island" ? "המתקן כולו עובד על הגנרטורים." : ""}
           </p>
-          {/* On a phone the whole list would push the diagram out of sight, so it shows only where the run is. */}
-          <ol ref={list} className={cn("relative mt-4 lg:h-0 lg:min-h-80 lg:flex-auto lg:overflow-y-auto", !current && "max-lg:hidden")} tabIndex={0} aria-label="שלבי התרחיש">
+          <ol ref={list} className="relative mt-4 max-lg:hidden lg:h-0 lg:min-h-80 lg:flex-auto lg:overflow-y-auto" tabIndex={0} aria-label="שלבי התרחיש">
             {steps.map((s, i) => {
               const state = !current || i > step ? "next" : i === step ? "now" : "done";
               return (
-                <li key={s.at + s.look} aria-current={state === "now" ? "step" : undefined} className={cn("relative py-2.5 ps-6 leading-snug", state === "now" ? "font-semibold" : "text-slate-600 max-lg:hidden dark:text-slate-400")}>
+                <li key={s.at + s.look} aria-current={state === "now" ? "step" : undefined} className={cn("relative py-2.5 ps-6 leading-snug", state === "now" ? "font-semibold" : "text-slate-600 dark:text-slate-400")}>
                   <span
                     aria-hidden
                     className={cn("absolute start-1 top-4 size-2.5 rounded-full", state === "now" ? "bg-spark-400 ring-4 ring-spark-400/40" : state === "done" ? "bg-brand-600 dark:bg-brand-400" : "bg-slate-300 dark:bg-slate-600")}
@@ -261,7 +276,7 @@ function OneLine({ plant, className }: { plant: Plant; className?: string }) {
       }
       draw(c, w, h, drawn, isMoving() ? t / 1000 : 0);
     };
-    const seen = new IntersectionObserver(([e]) => void (visible = Boolean(e?.isIntersecting)));
+    const seen = new IntersectionObserver((entries) => void (visible = Boolean(entries.at(-1)?.isIntersecting)));
     // a new size or the site's font: draw again even when nothing moves
     const again = () => void (drawn = null);
     const size = new ResizeObserver(again);
@@ -296,7 +311,7 @@ function OneLine({ plant, className }: { plant: Plant; className?: string }) {
           <li>ריבוע מלא: מפסק סגור. ריק: פתוח</li>
         </ul>
       </div>
-      <canvas ref={canvas} role="img" aria-label={`תרשים חד־קווי. ${describePlant(plant)}`} className="my-2 block h-64 w-full [direction:ltr] sm:h-72" />
+      <canvas ref={canvas} role="img" aria-label={`תרשים חד־קווי. ${describePlant(plant)}`} className="my-2 block h-64 w-full [direction:ltr] sm:h-80" />
     </section>
   );
 }

@@ -24,7 +24,12 @@ describe("the outage scenario", () => {
   });
 
   it("ends where it began", () => {
-    expect(back.at(-1)).toEqual(normalPlant());
+    // charging takes hours, so the batteries are not full yet
+    expect({ ...back.at(-1), batt: 100 }).toEqual(normalPlant());
+  });
+
+  it("shows the synchroscope working exactly while a generator is synchronised", () => {
+    for (const s of [...OUTAGE, ...RETURN]) expect(Boolean(s.sync)).toBe(apply(normalPlant(), s.start).g.includes(2));
   });
 
   it("does not change the state it is given", () => {

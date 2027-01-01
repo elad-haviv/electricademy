@@ -4,13 +4,14 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@electricademy/ui";
 import { isMoving, onMoving } from "@/lib/world/motion";
 import { bolt } from "./lightning";
+import { MotionButton } from "./MotionButton";
 
 /**
  * A live line along the start edge of a list, with a node beside each `[data-node]` in it. The line is lit down to the
- * node marked `data-node="here"`; with none, all of it is. Decoration only: what it says is said in the list too.
+ * node before the first `data-node="off"`; with none, all of it is. Decoration only: what it says is said in the list too.
  * Only the part in view is drawn, so the list can be as long as it needs.
  */
-export function LiveRail({ children, className }: { children: ReactNode; className?: string }) {
+export function LiveRail({ children, className, button = "top-0" }: { children: ReactNode; className?: string; /** Where its pause button is. */ button?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -23,6 +24,7 @@ export function LiveRail({ children, className }: { children: ReactNode; classNa
     let last = 0;
     let visible = false;
     let nodes: number[] = [];
+    /** The last node that is lit; -1 when none is. */
     let here = -1;
     const width = el.clientWidth;
     const scale = Math.min(2, window.devicePixelRatio);
@@ -34,7 +36,8 @@ export function LiveRail({ children, className }: { children: ReactNode; classNa
         const r = m.getBoundingClientRect();
         return r.top - top + Math.min(r.height / 2, 24);
       });
-      here = marks.findIndex((m) => m.dataset.node === "here");
+      const off = marks.findIndex((m) => m.dataset.node === "off");
+      here = off < 0 ? marks.length - 1 : off - 1;
       draw(last / 1000);
     };
 
@@ -58,7 +61,7 @@ export function LiveRail({ children, className }: { children: ReactNode; classNa
       const x = width / 2;
       const first = nodes[0]!;
       const end = nodes.at(-1)!;
-      const lit = here < 0 ? end : nodes[here]!;
+      const lit = here < 0 ? first : nodes[here]!;
       c.strokeStyle = idle;
       c.lineWidth = 3;
       c.beginPath();
@@ -71,7 +74,7 @@ export function LiveRail({ children, className }: { children: ReactNode; classNa
       if (stop > start) bolt(c, [x, start], [x, stop], live, time);
       nodes.forEach((y, i) => {
         if (y < from - 20 || y > from + height + 20) return;
-        const on = here < 0 || i <= here;
+        const on = i <= here;
         c.beginPath();
         c.arc(x, y, 9, 0, 7);
         c.fillStyle = on ? live : paper;
@@ -94,8 +97,8 @@ export function LiveRail({ children, className }: { children: ReactNode; classNa
     const onScroll = () => {
       if (visible) draw(last / 1000);
     };
-    const seen = new IntersectionObserver(([e]) => {
-      visible = Boolean(e?.isIntersecting);
+    const seen = new IntersectionObserver((entries) => {
+      visible = Boolean(entries.at(-1)?.isIntersecting);
       if (visible) run();
     });
     const size = new ResizeObserver(measure);
@@ -114,6 +117,7 @@ export function LiveRail({ children, className }: { children: ReactNode; classNa
 
   return (
     <div ref={box} className={cn("relative ps-9 md:ps-14", className)}>
+      <MotionButton className={cn("absolute end-0 z-10", button)} />
       {/* its colours are the theme's: the live line, the idle line (border) and the page (background) */}
       <canvas
         ref={canvas}
