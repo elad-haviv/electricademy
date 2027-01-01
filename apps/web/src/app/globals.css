@@ -3,6 +3,16 @@
 
 @source "../../../../packages/ui/src";
 
+/* "dark:" means: the device asks for dark, or the element is in the night: a part with the class "night", or a whole page that renders <Night /> (components/Night.tsx). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    @slot;
+  }
+  &:where(.night, .night *, body:has([data-night]), body:has([data-night]) *) {
+    @slot;
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -12,8 +22,28 @@
   }
 
   /* The home page's journey is as wide as the window, scroll bar included. `clip` and not `hidden`, which would break `position: sticky`. Only there, so other pages can be scrolled sideways when zoomed in. */
-  body:has([data-journey]) {
+  body:has(.bleed, [data-journey]) {
     overflow-x: clip;
+  }
+
+  /* The night: the greys of the dark look turn into the navy of the 3D world. */
+  .night,
+  body:has([data-night]) {
+    --color-slate-950: #081031;
+    --color-slate-900: #0f1c4c;
+    --color-slate-800: #1e2f6b;
+    --color-slate-700: #33508f;
+    --color-slate-500: #8ba3d6;
+    --color-slate-400: #b3c5e8;
+    --color-slate-300: #cfdcf5;
+    color-scheme: dark;
+  }
+  .night {
+    color: var(--color-slate-100);
+  }
+  .night :focus-visible,
+  body:has([data-night]) :focus-visible {
+    outline-color: var(--color-spark-400);
   }
 
   /* Accessibility: one visible keyboard-focus style everywhere (WCAG 2.4.7). Components may add their own ring. */
@@ -54,6 +84,11 @@
   @media (width >= 90rem) {
     max-width: 80rem;
   }
+}
+
+/* As wide as the window, out of the page's own margins. */
+@utility bleed {
+  margin-inline: calc(50% - 50vw);
 }
 
 /* A live conductor: blue, with a pulse of energy that runs along it three times, under the five seconds after which movement needs a pause button. */
@@ -136,9 +171,17 @@ body:has([data-course-player]) > main {
   padding: 0;
 }
 
+/* A lesson has a bar of its own that stays in sight, in place of the site's. Outside the layers, or the utilities on the header win. */
+body:has([data-player]) > header {
+  position: relative;
+}
+body:has([data-player]) [data-bottom-nav] {
+  display: none;
+}
+
 /* The managers' own bars. On phones they take the place of the tab bar; nothing of them covers an exam or a player. */
 @media (width < 48rem) {
-  body:has([data-edit-bar]) [data-bottom-nav] {
+  body:has([data-edit-bar]) :is([data-bottom-nav], [data-lesson-nav]) {
     display: none;
   }
 }
@@ -255,6 +298,9 @@ body {
 
 /* The text of a reading page on a computer (components/reading/ReadingPage.tsx): larger, with lines short enough to
    follow, while figures, tables and quotes take the whole sheet. */
+.reading-sheet .prose-content > :first-child:first-child:not(.lesson-widget *) {
+  margin-top: 0;
+}
 @media (width >= 64rem) {
   .reading-header :focus-visible {
     outline-color: var(--color-spark-400);
@@ -269,9 +315,6 @@ body {
   .reading-sheet .prose-content h2:not(.lesson-widget *) {
     margin-top: 3.25rem;
     font-size: 1.75rem;
-  }
-  .reading-sheet .prose-content > :first-child:first-child:not(.lesson-widget *) {
-    margin-top: 0;
   }
   .reading-sheet .prose-content h3:not(.lesson-widget *) {
     font-size: 1.375rem;
@@ -292,8 +335,34 @@ body {
   }
 }
 
+/* A lesson: the text stands in the middle, and what is not text may be wider. */
+@media (width >= 64rem) {
+  .lesson-page .prose-content > :not(.lesson-widget, figure, :has(table)),
+  .lesson-page [data-report] {
+    max-width: 46rem;
+    margin-inline: auto;
+  }
+}
+@media (width >= 100rem) {
+  .lesson-page .prose-content {
+    font-size: 1.25rem;
+  }
+  .lesson-page .prose-content > :not(.lesson-widget, figure, :has(table)),
+  .lesson-page [data-report] {
+    max-width: 54rem;
+  }
+}
+
 /* A page laid out for paper (class "print-sheet"): only the page's own content is printed. */
 @media print {
+  :is([data-lesson-nav], [data-lesson-bar], [data-reading-aside], [data-bottom-nav]) {
+    display: none !important;
+  }
+  .night,
+  .night *,
+  body:has([data-night]) * {
+    color: black !important;
+  }
   body:has(.print-sheet) > :not(main) {
     display: none !important;
   }

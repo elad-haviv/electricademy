@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
+import { Night } from "@/components/Night";
 import { Tags } from "@/components/manage/Tags";
 import { isPublic } from "@electricademy/content/visibility";
 import { HiddenBadge } from "@/components/HiddenBadge";
@@ -67,6 +68,7 @@ export default async function SimulatorsPage() {
   };
   return (
     <>
+      <Night />
       <PageBanner title={<SiteText k="simulators.title" />} subtitle={<SiteText k="simulators.intro" />} {...(await siteBanner("simulators"))} />
       <SimulatorViewer items={viewer} />
       <div className="grid gap-4 md:grid-cols-2">

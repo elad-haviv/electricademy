@@ -1,3 +1,4 @@
+import { Night } from "@/components/Night";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -56,7 +57,8 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <header className="on-dark relative isolate flex items-center justify-between gap-4 overflow-hidden rounded-2xl bg-[#0d1a4a] p-5 text-white lg:rounded-3xl lg:px-10 lg:py-9">
+      <Night />
+      <header className="bleed night on-dark relative isolate -mt-6 overflow-hidden bg-[#0d1a4a] text-white">
         {image && (
           <div className="absolute inset-y-0 end-0 -z-10 hidden w-1/2 md:block">
             <Image src={image} alt="" fill sizes="(min-width: 768px) 40rem, 1px" className="object-cover opacity-70" priority />
@@ -64,14 +66,17 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
           </div>
         )}
         <ImageTools kind="banner" id="community" shown={Boolean(image)} className="absolute end-3 top-3 max-md:hidden" />
+        <div className="site-width mx-auto flex items-center justify-between gap-4 px-4 py-6 md:min-h-56">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight lg:text-4xl">קהילה</h1>
-          <p className="mt-1 text-sm text-brand-100 lg:text-base">שואלים, עונים ולומדים חשמל יחד</p>
+          <h1 className="text-3xl font-black tracking-tight lg:text-5xl">קהילה</h1>
+          <p className="mt-1 text-base text-brand-100 lg:text-lg">שואלים, עונים ולומדים חשמל יחד</p>
         </div>
         <Link href={newHref} className={buttonClass("spark", "min-h-11 shrink-0")}>
           <Plus className="size-4" aria-hidden />
           דיון חדש
         </Link>
+        </div>
+        <div aria-hidden className="live-line rounded-none!" />
       </header>
 
       <div className={cn("mt-6", withAside)}>

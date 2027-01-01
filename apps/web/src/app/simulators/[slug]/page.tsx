@@ -1,3 +1,5 @@
+import { PageHead } from "@/components/PageHead";
+import { Night } from "@/components/Night";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -31,21 +33,20 @@ export default async function SimulatorPage({ params }: { params: Promise<{ slug
 
   return (
     <div className="space-y-4">
-      <Link href="/simulators" className="text-sm text-brand-700 dark:text-brand-300">
-        → כל הסימולטורים
-      </Link>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      <Night />
+      <PageHead
+        crumbs={<Link href="/simulators">כל הסימולטורים</Link>}
+        title={<EditText kind="sim" id={sim.slug} field="title">{sim.name}</EditText>}
+        subtitle={<EditText kind="sim" id={sim.slug} field="description">{sim.description}</EditText>}
+        action={
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl"><EditText kind="sim" id={sim.slug} field="title">{sim.name}</EditText></h1>
             <Tags kind="sim" id={sim.slug} title={sim.name} tier={sim.tier === "pro" ? "pro" : "free"} ownTier />
             <Badge>{LEVEL_LABELS[sim.level] ?? sim.level}</Badge>
             <HiddenBadge item={sim} />
             <ItemTools kind="sim" id={sim.slug} title={sim.name} />
           </div>
-          <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400"><EditText kind="sim" id={sim.slug} field="description">{sim.description}</EditText></p>
-        </div>
-      </header>
+        }
+      />
 
       {!unlocked ? (
         <Paywall title={`${sim.name} זמין ב־Pro`} loggedIn={Boolean(user)} />

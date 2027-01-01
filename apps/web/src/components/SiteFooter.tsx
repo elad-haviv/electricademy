@@ -43,7 +43,7 @@ export async function SiteFooter() {
   const hidden = new Set<string>();
   for (const t of await getTracks()) if (!(await canView(t))) hidden.add(`/tracks/${t.slug}`);
   return (
-    <footer data-site-chrome className="on-dark border-t border-slate-800 bg-slate-900 text-slate-300 md:pt-14 md:pb-10">
+    <footer data-site-chrome className="night on-dark border-t border-slate-800 bg-slate-900 text-slate-300 md:pt-14 md:pb-10">
       <div className="site-width mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-xs md:hidden">
         <LegalLinks variant="footer" />
         <p className="text-slate-400">© {new Date().getFullYear()} Electricademy</p>

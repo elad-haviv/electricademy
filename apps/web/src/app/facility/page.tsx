@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Night } from "@/components/Night";
 import { SiteText } from "@/components/manage/EditText";
 import { Facility } from "@/components/world/Facility";
 import { siteText } from "@/lib/edits/catalog";
@@ -25,6 +26,7 @@ export default async function FacilityPage({ searchParams }: { searchParams: Pro
   );
   return (
     <div>
+      <Night />
       <h1 className="text-4xl font-black tracking-tight lg:text-5xl">
         <SiteText k="facility.title" />
       </h1>

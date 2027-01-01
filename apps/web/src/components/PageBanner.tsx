@@ -12,6 +12,9 @@ export function PageBanner({
   imageOf,
   eyebrow,
   stage,
+  tall = false,
+  crumbs,
+  strip,
   children,
 }: {
   title: ReactNode;
@@ -21,37 +24,51 @@ export function PageBanner({
   /** What the picture belongs to, for the manager's buttons that change it. */
   imageOf: ImageOf;
   eyebrow?: ReactNode;
-  /** A camera stop of the 3D world in place of the picture, across the whole banner. Only while the picture is the site's own: see siteStage. */
+  /** A camera stop of the 3D world in place of the picture, across the whole stage. Only while the picture is the site's own: see siteStage. */
   stage?: string;
+  /** For the page of one thing, such as a track, and not of a list. */
+  tall?: boolean;
+  /** The way back, above the title. */
+  crumbs?: ReactNode;
+  /** Facts along the bottom edge. */
+  strip?: ReactNode;
   children?: ReactNode;
 }) {
   return (
-    <header
-      className={cn(
-        "on-dark relative isolate mb-8 grid overflow-hidden rounded-2xl bg-[#0d1a4a] text-white dark:ring-1 dark:ring-slate-800",
-        stage ? "md:min-h-88" : image && "md:min-h-80 md:grid-cols-[1.1fr_1fr]",
-      )}
-    >
-      <div className={cn("relative z-10 flex flex-col justify-center gap-3 p-6 sm:p-10", stage && "md:pointer-events-none md:max-w-[36rem] md:justify-end md:[&>*]:pointer-events-auto")}>
-        {eyebrow}
-        <h1 className="text-4xl leading-tight font-black tracking-tight text-balance lg:text-5xl">{title}</h1>
-        {subtitle && <p className="max-w-xl text-lg text-brand-100">{subtitle}</p>}
-        {children}
-      </div>
-      <ImageTools {...imageOf} shown={Boolean(image)} className="absolute end-3 top-3 z-20" />
+    <header className="bleed night on-dark relative isolate -mt-6 mb-8 overflow-hidden bg-[#0d1a4a] text-white">
       {stage ? (
-        <div className="relative order-first h-56 md:absolute md:inset-0 md:-z-10 md:h-auto">
+        <div className="relative h-52 md:absolute md:inset-0 md:-z-10 md:h-auto">
           <Stage key={stage} stop={stage} priority shift={0.17} className="size-full" />
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1a4a] via-transparent via-30% to-transparent md:bg-gradient-to-l md:from-[#0d1a4a] md:via-[#0d1a4a]/60 md:via-40% md:to-transparent md:to-65%" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#0d1a4a] via-transparent via-40% to-transparent md:bg-linear-to-l md:via-[#0d1a4a]/70 md:via-45% md:to-75%" />
         </div>
       ) : (
         image && (
-          <div className="relative order-first aspect-[16/9] md:order-none md:aspect-auto">
-            <Image src={image} alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" priority />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0d1a4a] via-transparent to-transparent md:bg-gradient-to-l md:from-[#0d1a4a] md:via-[#0d1a4a]/10" />
+          <div className="relative aspect-[16/10] max-h-72 w-full md:absolute md:inset-y-0 md:end-0 md:-z-10 md:aspect-auto md:max-h-none md:w-[58%]">
+            <Image src={image} alt="" fill sizes="(min-width: 768px) 58vw, 100vw" className="object-cover" priority />
+            <div aria-hidden className="absolute inset-0 bg-linear-to-t from-[#0d1a4a] via-transparent via-45% to-transparent md:bg-linear-to-l md:via-[#0d1a4a]/15" />
           </div>
         )
       )}
+      <div
+        className={cn(
+          "site-width relative mx-auto flex flex-col justify-center px-4 pb-8 md:py-10",
+          (stage || image) && "-mt-10 md:mt-0",
+          !(stage || image) && "pt-8",
+          tall ? "md:min-h-[28rem]" : "md:min-h-72",
+          stage && "md:pointer-events-none md:[&_:is(a,button,input,form,[data-inline-text],[contenteditable])]:pointer-events-auto",
+        )}
+      >
+        <div className="flex flex-col gap-3 md:max-w-[50%] lg:max-w-[34rem]">
+          {crumbs}
+          {eyebrow}
+          <h1 className={cn("leading-[1.08] font-black tracking-tight text-balance", tall ? "text-4xl md:text-5xl lg:text-6xl" : "text-4xl lg:text-5xl")}>{title}</h1>
+          {subtitle && <div className="text-lg leading-relaxed text-brand-100">{subtitle}</div>}
+          {children}
+        </div>
+        <ImageTools {...imageOf} shown={Boolean(image)} className="absolute end-4 top-4 z-20" />
+      </div>
+      {strip && <div className="border-t border-white/15 bg-[#081031]/70">{strip}</div>}
+      <div aria-hidden className="live-line rounded-none!" />
     </header>
   );
 }

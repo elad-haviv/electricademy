@@ -2,14 +2,15 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Search as SearchIcon } from "lucide-react";
 import { LiveRail } from "@/components/world/LiveRail";
+import { Night } from "@/components/Night";
 import { PageBanner } from "@/components/PageBanner";
-import { type Track } from "@electricademy/content";
+import { countReadyLessons, type Track } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
 import { FilterSelect } from "@/components/categories/FilterSelect";
 import { groupByCategory, OTHER_ID } from "@/lib/categories";
 import { categoryFields, getLayout } from "@/lib/categoryStore";
 import { getLevels } from "@/lib/levelStore";
-import { TrackCard, trackGrid } from "@/components/tracks/TrackCard";
+import { firstCard, TrackCard, trackGrid } from "@/components/tracks/TrackCard";
 import { ListMenu } from "@/components/manage/ListMenu";
 import { PencilText } from "@/components/manage/PencilText";
 import { field, quietButton } from "@/components/community/styles";
@@ -81,6 +82,9 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         ? [...steps.map((l) => ({ id: l.id, name: l.name, items: tracks.filter((t) => of.get(t.slug) === l.id) })), { id: "no-level", name: "בלי רמה", items: tracks.filter((t) => !of.has(t.slug)) }]
         : chosen
   ).filter((g) => g.items.length > 0);
+  // a few tracks in many categories would leave a row with one card each: then they stand together, those to start with first
+  const flat = !sort && !admin && groups.filter((g) => g.items.length >= 3).length * 2 < groups.length;
+  const together = flat ? groups.flatMap((g) => g.items.map((track) => ({ track, category: g.name }))).sort((a, b) => Number(countReadyLessons(b.track) > 0) - Number(countReadyLessons(a.track) > 0)) : [];
   const categoryItems = byCategory.map((g, i) => ({ id: g.id, name: g.name, count: g.items.length, total: categories[i]!.items.length, href: href({ category: g.id }), fixed: g.id === OTHER_ID }));
   const categoryFilter = { label: "סינון לפי קטגוריה", value: category ?? null, all: { name: `כל הקטגוריות (${byCategory.reduce((n, g) => n + g.items.length, 0)})`, href: href({ category: undefined }) } };
   const levelItems = byLevel.map((l) => ({ id: l.id, name: l.name, count: l.count, total: l.total, href: href({ level: l.id }) }));
@@ -88,15 +92,17 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const fields = admin ? await categoryFields("tracks") : null;
   return (
     <>
-      <PageBanner title={<SiteText k="tracks.title" />} subtitle={<SiteText k="tracks.intro" />} {...(await siteBanner("tracks"))} />
-      <form role="search" action="/tracks" className="relative mt-6 max-w-xl">
-        {Object.entries({ category, tier, level, media, sort }).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
-        <input type="search" name="q" key={q} defaultValue={q} maxLength={80} enterKeyHint="search" aria-label="חיפוש במסלולי הלימוד" placeholder="חיפוש מסלול, יחידה או שיעור" className={cn(field, "w-full pe-12!")} />
-        <button aria-label="חיפוש" className="absolute end-0 top-0 grid size-11 place-items-center rounded-xl text-slate-700 dark:text-slate-200">
-          <SearchIcon className="size-5" aria-hidden />
-        </button>
-      </form>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <Night />
+      <PageBanner title={<SiteText k="tracks.title" />} subtitle={<SiteText k="tracks.intro" />} {...(await siteBanner("tracks"))}>
+        <form role="search" action="/tracks" className="relative mt-2">
+          {Object.entries({ category, tier, level, media, sort }).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
+          <input type="search" name="q" key={q} defaultValue={q} maxLength={80} enterKeyHint="search" aria-label="חיפוש במסלולי הלימוד" placeholder="חיפוש מסלול, יחידה או שיעור" className={cn(field, "h-13! w-full pe-12!")} />
+          <button aria-label="חיפוש" className="absolute end-0 top-0 grid size-13 place-items-center rounded-xl text-slate-700 dark:text-slate-200">
+            <SearchIcon className="size-5" aria-hidden />
+          </button>
+        </form>
+      </PageBanner>
+      <div className="flex items-center gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:pb-1 md:flex-wrap [&>*]:shrink-0">
         {admin ? <ListMenu list="tracks" items={categoryItems} filter={categoryFilter} /> : <FilterSelect {...asSelect(categoryFilter, categoryItems)} />}
         {admin ? <ListMenu list="levels" items={levelItems} filter={levelFilter} /> : levels.length > 0 && <FilterSelect {...asSelect(levelFilter, levelItems)} />}
         <FilterSelect
@@ -142,10 +148,22 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           {q ? "לא נמצאו מסלולים שמתאימים לחיפוש ולסינונים." : "אין מסלולים שמתאימים לכל הסינונים יחד."} <Link href="/tracks" className="font-bold text-brand-700 underline dark:text-brand-300">לכל מסלולי הלימוד</Link>
         </p>
       )}
+      {flat ? (
+        <>
+        <h2 className="sr-only">המסלולים</h2>
+        <ul className={cn(trackGrid, "mt-6")}>
+          {together.map(({ track, category }, i) => (
+            <li key={track.slug} className={cn("grid", i === 0 && together.length > 2 && firstCard(together.length))}>
+              <TrackCard track={track} found={found.get(track.slug)?.where} category={category} />
+            </li>
+          ))}
+        </ul>
+        </>
+      ) : (
       <LiveRail className="mt-8 space-y-12">
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`group-${g.id}`}>
-            <h2 id={`group-${g.id}`} data-node className="mb-5 text-3xl font-black">
+            <h2 id={`group-${g.id}`} data-node="" className="mb-5 text-3xl font-black">
               {!sort && fields?.[g.id] ? <PencilText field={fields[g.id]!}>{g.name}</PencilText> : g.name}
             </h2>
             <ul className={trackGrid}>
@@ -158,6 +176,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           </section>
         ))}
       </LiveRail>
+      )}
       {wholeCourses.length > 0 && (
         <section className="mt-10 space-y-4">
           <div>
