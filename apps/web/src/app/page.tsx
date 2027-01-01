@@ -6,6 +6,7 @@ import { getLayout } from "@/lib/categoryStore";
 import { formatDate } from "@/lib/labels";
 import { getCourses, getTracks, listArticles, siteImage } from "@/lib/edits/catalog";
 import { seesHidden, visibleTo } from "@/lib/visibility";
+import { Night } from "@/components/Night";
 import { Byline } from "@/components/profile/Byline";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
 import { ImageTools } from "@/components/manage/ImageTools";
@@ -34,6 +35,7 @@ export default async function HomePage() {
   const articles = allArticles.slice(0, 2);
   return (
     <div className="space-y-16 lg:space-y-20">
+      <Night />
       <Journey
         plain={manages}
         picture={hero === SITE_IMAGES.home.src ? undefined : hero}

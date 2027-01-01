@@ -1,7 +1,9 @@
+import { PageHead } from "@/components/PageHead";
+import { Night } from "@/components/Night";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { asc } from "drizzle-orm";
-import { Badge, buttonClass, Card, SectionHeading } from "@electricademy/ui";
+import { Badge, buttonClass, Card } from "@electricademy/ui";
 import { getDb, products } from "@electricademy/db";
 
 // Reads the database / session on every request.
@@ -15,7 +17,8 @@ export default async function ProductsPage() {
   const rows = await getDb().select().from(products).orderBy(asc(products.sortOrder));
   return (
     <>
-      <SectionHeading level={1} title="המוצרים שלנו" subtitle="כלים מקצועיים מבית Electricademy." />
+      <Night />
+      <PageHead className="mb-8" scene="lv" title="המוצרים שלנו" subtitle="כלים מקצועיים מבית Electricademy." />
       <div className="grid gap-4 md:grid-cols-2">
         {rows.map((p) => (
           <Card key={p.slug} id={p.slug} className="flex scroll-mt-24 flex-col">

@@ -1,3 +1,4 @@
+import { Night } from "@/components/Night";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -88,6 +89,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-10 lg:space-y-12">
+      <Night />
       {checkout === "success" && <p className="rounded-xl bg-emerald-50 p-4 text-emerald-800">התשלום התקבל, תודה!</p>}
       <ProfileHero
         me={{

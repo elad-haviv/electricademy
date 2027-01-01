@@ -58,7 +58,7 @@ export function LawIndex({ groups }: { groups: LawIndexGroup[] }) {
               {g.title}
             </h2>
             <p className="mt-1 mb-4 text-sm text-slate-600 dark:text-slate-400">{g.description}</p>
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid gap-3 md:grid-cols-2 [&>li:last-child:nth-child(odd)]:md:col-span-2">
               {g.items.map((i) => (
                 <li key={i.slug}>
                   <Link

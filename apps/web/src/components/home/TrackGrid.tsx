@@ -1,8 +1,9 @@
+import { cn } from "@electricademy/ui";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import type { Track } from "@electricademy/content";
-import { TrackCard, trackGrid } from "@/components/tracks/TrackCard";
+import { firstCard, TrackCard, trackGrid } from "@/components/tracks/TrackCard";
 
 /** The home page's few chosen tracks; the rest are on /tracks. */
 export function TrackGrid({ tracks, title, intro }: { tracks: Track[]; title: ReactNode; intro: ReactNode }) {
@@ -22,8 +23,10 @@ export function TrackGrid({ tracks, title, intro }: { tracks: Track[]; title: Re
       </div>
 
       <div className={trackGrid}>
-        {tracks.map((t) => (
-          <TrackCard key={t.slug} track={t} />
+        {tracks.map((t, i) => (
+          <div key={t.slug} className={cn("grid", i === 0 && tracks.length > 2 && firstCard(tracks.length))}>
+            <TrackCard track={t} />
+          </div>
         ))}
       </div>
     </>

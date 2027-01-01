@@ -1,6 +1,8 @@
+import { PageHead } from "@/components/PageHead";
+import { Night } from "@/components/Night";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { Badge, Card, cn, SectionHeading } from "@electricademy/ui";
+import { Badge, Card, cn } from "@electricademy/ui";
 import { listArticles } from "@/lib/edits/catalog";
 import { CardLink, EditText, SiteText } from "@/components/manage/EditText";
 import { ManageLink } from "@/components/manage/ManageLink";
@@ -41,8 +43,10 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   const categoryName = new Map(groups.flatMap((g) => g.items.map((a) => [a.slug, g.name])));
   return (
     <>
-      <SectionHeading
-        level={1}
+      <Night />
+      <PageHead
+        className="mb-8"
+        scene="line"
         title={<SiteText k="articles.title" />}
         subtitle={<SiteText k="articles.intro" />}
         action={<RssButton path="/articles/rss.xml" />}
@@ -67,15 +71,15 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
       {selected?.items.length === 0 && <p>עוד אין מאמרים בקטגוריה הזאת. משייכים אליה מאמר דרך &quot;ניהול קטגוריות&quot;.</p>}
       <div className="grid items-start gap-4 md:grid-cols-2">
         {articles.map((a) => (
-          <div key={a.slug} className={cn("relative h-full", (a.image || alone.has(a)) && "lg:col-span-2")}>
+          <div key={a.slug} className={cn("relative h-full", (a.image || alone.has(a)) && "md:col-span-2")}>
           <CardLink href={`/articles/${a.slug}`} label={a.title}>
-            <Card className={cn("h-full overflow-hidden transition hover:ring-brand-400", a.image && "lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-8")}>
+            <Card className={cn("h-full overflow-hidden transition hover:ring-brand-400", a.image && "md:grid md:grid-cols-[minmax(0,1fr)_44%] md:gap-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-8")}>
               {a.image && (
-                <div className="relative -mx-5 -mt-5 mb-4 aspect-[3/2] bg-[#0d1a4a] lg:order-last lg:-my-5 lg:ms-0">
+                <div className="relative -mx-5 -mt-5 mb-4 aspect-[3/2] bg-[#0d1a4a] md:order-last md:-my-5 md:ms-0 md:aspect-auto md:min-h-56 lg:aspect-[3/2]">
                   <Image src={a.image} alt="" fill sizes="(min-width: 768px) 560px, 100vw" className="object-cover" />
                 </div>
               )}
-              <div className={cn(a.image && "lg:self-center lg:ps-5")}>
+              <div className={cn(a.image && "md:self-center md:ps-5")}>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 has-[[data-tag-tool]]:pe-8 dark:text-slate-400">
                 <Badge tone="brand">{categoryName.get(a.slug)}</Badge>
                 <Tags kind="article" id={a.slug} title={a.title} />

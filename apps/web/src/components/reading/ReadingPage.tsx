@@ -6,7 +6,7 @@ import { asideColumn, asideGrid, besideAside } from "./columns";
 
 /**
  * The page of a text to read: an article, a lesson, an interpretation. On phones and tablets it is one plain column.
- * From lg up it fills the site's width: a navy header, with the picture when there is one, the text on a white sheet,
+ * From lg up: a navy head from edge to edge, with the picture when there is one, the text on the light page itself,
  * and beside it (left, where a Hebrew line ends) a column that stays in sight. Typography: .reading-sheet in globals.css.
  */
 export function ReadingPage({
@@ -32,29 +32,26 @@ export function ReadingPage({
 }) {
   return (
     <article>
-      {back}
-      <header
-        className={cn(
-          "reading-header relative mt-4 lg:grid lg:overflow-hidden lg:rounded-2xl lg:bg-[#0d1a4a] lg:text-white",
-          image && "lg:min-h-80 lg:grid-cols-[minmax(0,1fr)_26rem] min-[90rem]:grid-cols-[minmax(0,1fr)_30rem]",
-        )}
-      >
-        <div className="lg:flex lg:flex-col lg:justify-center lg:p-10 min-[90rem]:p-12">
-          {meta && <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 lg:text-brand-100 dark:text-slate-400 dark:lg:text-brand-100">{meta}</div>}
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight lg:mt-3 lg:text-balance lg:text-4xl lg:leading-tight min-[90rem]:text-[2.625rem]">{title}</h1>
-          {summary && <div className="mt-2 text-lg text-slate-600 lg:mt-4 lg:max-w-2xl lg:text-brand-100 dark:text-slate-400 dark:lg:text-brand-100">{summary}</div>}
-        </div>
-        {imageOf && <ImageTools {...imageOf} shown={Boolean(image)} className="absolute end-3 top-3 z-20 hidden lg:flex" />}
-        <span aria-hidden className="live-line absolute inset-x-0 bottom-0 hidden lg:block" />
+      <header className="bleed night on-dark reading-header relative isolate -mt-6 overflow-hidden bg-[#0d1a4a] text-white">
         {image && (
-          <div className="relative hidden lg:block">
-            <Image src={image} alt="" fill sizes="(min-width: 1440px) 480px, (min-width: 1024px) 416px, 1px" className="object-cover" />
-            <div aria-hidden className="absolute inset-y-0 start-0 w-24 bg-linear-to-l from-[#0d1a4a] to-transparent" />
+          <div className="absolute inset-y-0 end-0 -z-10 w-[48%] max-lg:hidden">
+            <Image src={image} alt="" fill sizes="(min-width: 1024px) 48vw, 1px" className="object-cover" />
+            <div aria-hidden className="absolute inset-0 bg-linear-to-l from-[#0d1a4a] via-transparent via-45% to-transparent" />
           </div>
         )}
+        <div className={cn("site-width relative mx-auto flex flex-col justify-center px-4 py-8 lg:py-12", image && "lg:min-h-96")}>
+          <div className={cn(image ? "lg:max-w-[50%]" : "max-w-4xl")}>
+            <div className="text-brand-200 [&_a]:text-brand-200!">{back}</div>
+            {meta && <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-brand-100">{meta}</div>}
+            <h1 className="mt-3 text-4xl leading-[1.12] font-black tracking-tight text-balance lg:text-5xl">{title}</h1>
+            {summary && <div className="mt-4 text-lg leading-relaxed text-brand-100">{summary}</div>}
+          </div>
+          {imageOf && <ImageTools {...imageOf} shown={Boolean(image)} className="absolute end-4 top-4 z-20 hidden lg:flex" />}
+        </div>
+        <div aria-hidden className="live-line rounded-none!" />
       </header>
 
-      <div className={cn("mt-8", Boolean(aside) && asideGrid)}>
+      <div className={cn("mt-8 lg:mt-12", Boolean(aside) && asideGrid)}>
         {/* Before the text in the document, so the keyboard and a screen reader meet the contents first. */}
         {aside && (
           <div
@@ -64,7 +61,7 @@ export function ReadingPage({
             {aside}
           </div>
         )}
-        <div className={cn(besideAside, "reading-sheet relative lg:rounded-2xl lg:bg-white lg:p-10 lg:ring-1 lg:ring-slate-200 min-[90rem]:p-12 dark:lg:bg-slate-900 dark:lg:ring-slate-800")}>
+        <div className={cn(besideAside, "reading-sheet relative")}>
           {children}
         </div>
       </div>

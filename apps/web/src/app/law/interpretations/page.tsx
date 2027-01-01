@@ -1,3 +1,4 @@
+import { Night } from "@/components/Night";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { INTERPRETATION_CATEGORIES, INTERPRETATIONS_IEC_URL, INTERPRETATIONS_SOURCE_URL, listInterpretations, type InterpretationCategory } from "@electricademy/content";
@@ -25,10 +26,15 @@ export default async function InterpretationsPage() {
 
   return (
     <div className="space-y-8">
-      <nav aria-label="פירורי לחם" className="text-sm text-brand-700 dark:text-brand-300">
-        <Link href="/law">→ חוק החשמל ותקנותיו</Link>
-      </nav>
+      <Night />
       <PageBanner
+        crumbs={
+          <nav aria-label="פירורי לחם">
+            <Link href="/law" className="inline-flex min-h-8 items-center text-sm text-brand-200 underline underline-offset-4">
+              חוק החשמל ותקנותיו
+            </Link>
+          </nav>
+        }
         title="פירושים לחוק החשמל"
         subtitle="החלטות ועדת הפירושים ופירושי מינהל החשמל לחוק ולתקנות, לפי נושאים, עם קישור לתקנה שעליה הם חלים."
         image={await siteImage("interpretations")} imageOf={{ kind: "banner", id: "interpretations" }}

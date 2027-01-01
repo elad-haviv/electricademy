@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/PageHead";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,19 +44,28 @@ export default async function ToolPage({ params }: { params: Promise<{ tool: str
 
   return (
     <div className="space-y-6">
-      <nav aria-label="פירורי לחם" className="text-sm text-brand-700 dark:text-brand-300">
-        <Link href="/tools">כלים</Link>
-        <span className="mx-2 text-slate-400">/</span>
-        <Link href={`/tools#${category.slug}`}>{category.title}</Link>
-      </nav>
-      <header>
-        <h1 className="flex flex-wrap items-center gap-2 text-3xl font-extrabold tracking-tight">
-          <span aria-hidden>{tool.icon}</span>
-          {tool.title}
-          {tool.tier === "pro" && <Badge tone="pro">Pro</Badge>}
-        </h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-400">{tool.description}</p>
-      </header>
+      <PageHead
+        scene={category.slug === "design" ? "lv" : "mv"}
+        crumbs={
+          <>
+            <Link href="/tools">כלים</Link>
+            <span className="mx-2" aria-hidden>
+              /
+            </span>
+            <Link href={`/tools#${category.slug}`}>{category.title}</Link>
+          </>
+        }
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-300 ring-1 ring-brand-400/40 shadow-[0_0_24px_-6px] shadow-brand-500 max-md:hidden">
+              <tool.icon className="size-7" />
+            </span>
+            {tool.title}
+            {tool.tier === "pro" && <Badge tone="pro">Pro</Badge>}
+          </span>
+        }
+        subtitle={tool.description}
+      />
       {unlocked ? <Calculator /> : <Paywall title="מחשבון מקצועי למנויי Pro" loggedIn={loggedIn} />}
       {unlocked && <ReportMistake about={`tool:${tool.slug}`} />}
     </div>

@@ -56,8 +56,9 @@ export function CompleteAndNextButton({ lessonPath, href, label }: { lessonPath:
   const router = useRouter();
   return (
     <Button
+      variant="spark"
       disabled={pending}
-      className="min-h-12 text-base"
+      className="min-h-13 px-6 text-base!"
       onClick={() =>
         startTransition(async () => {
           await toggleLessonComplete(lessonPath, true);

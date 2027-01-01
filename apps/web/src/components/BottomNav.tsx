@@ -13,7 +13,7 @@ export function BottomNav() {
       aria-label="ניווט תחתון"
       data-site-chrome
       data-bottom-nav
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-slate-800 dark:bg-slate-950/95"
+      className="night fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="flex">
         {NAV_ITEMS.map((item) => {
@@ -28,9 +28,7 @@ export function BottomNav() {
                   active ? "font-bold text-brand-700 dark:text-brand-300" : "text-slate-600 dark:text-slate-400",
                 )}
               >
-                <span aria-hidden className="text-lg leading-6">
-                  {item.icon}
-                </span>
+                <item.icon aria-hidden className="size-6" strokeWidth={1.75} />
                 {item.short}
               </Link>
             </li>

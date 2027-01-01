@@ -15,8 +15,8 @@ import { BodyEditorPage } from "@/components/manage/BodyEditorPage";
 import { EditText } from "@/components/manage/EditText";
 import { PageTools } from "@/components/manage/PageTools";
 import { Contents } from "@/components/reading/Contents";
-import { ModuleLessons } from "@/components/reading/ModuleLessons";
-import { ReadingPage } from "@/components/reading/ReadingPage";
+import { LessonOutline } from "@/components/reading/LessonOutline";
+import { LessonPlayer } from "@/components/reading/LessonPlayer";
 import { Paywall } from "@/components/Paywall";
 import { ProductBanner } from "@/components/ProductBanner";
 import { CompleteAndNextButton, LessonCompleteButton } from "@/components/forms";
@@ -85,8 +85,8 @@ export default async function LessonPage({ params, searchParams }: { params: Par
   const idx = module.lessons.findIndex((l) => l.slug === ref.slug);
   const isCourse = track.slug === FINAL_PROJECT_TRACK;
 
-  // The unit introduction and the list beside the text mark every finished lesson of the module.
-  const paths = module.lessons.map((l) => lessonPath(track.slug, module.slug, l.slug));
+  // The unit introduction and the list beside the text mark every finished lesson.
+  const paths = track.modules.flatMap((m) => m.lessons.map((l) => lessonPath(track.slug, m.slug, l.slug)));
   const finished = new Set(
     user
       ? (
@@ -173,77 +173,77 @@ export default async function LessonPage({ params, searchParams }: { params: Par
       </div>
 
       {allowed && lesson && !editor && <ReportMistake about={`lesson:${path}`} />}
-      {allowed && !editor && <LessonQuestions path={path} />}
-      {allowed && !editor && (
-        <LessonFooter
-          path={path}
-          written={Boolean(lesson)}
-          loggedIn={Boolean(user)}
-          completed={completed}
-          previous={linkTo(previous)}
-          next={linkTo(next)}
-          moreToCome={moreToCome}
-          trackHref={`/tracks/${track.slug}`}
-          moduleWord={isCourse ? "יחידה" : "מודול"}
-        />
-      )}
     </>
+  );
+  const questions = allowed && !editor && <LessonQuestions path={path} />;
+  const footer = allowed && !editor && (
+    <LessonFooter
+      path={path}
+      written={Boolean(lesson)}
+      loggedIn={Boolean(user)}
+      completed={completed}
+      previous={linkTo(previous)}
+      next={linkTo(next)}
+      moreToCome={moreToCome}
+      trackHref={`/tracks/${track.slug}`}
+      moduleWord={isCourse ? "יחידה" : "מודול"}
+    />
   );
   if (!inCourse) {
     const headings = lesson && allowed && !editor ? await mdxHeadings(lesson.body) : [];
     // the visual editor has its own bar, and nothing beside it is edited meanwhile
     const manage = admin && !editor ? { kind: "lesson" as const, id: path, revision: (await readEdit(editKey("lesson", path, "body")))?.revision ?? 0 } : null;
+    const sections = headings.length >= (manage ? 1 : MIN_HEADINGS) ? <Contents title="בשיעור הזה" headings={headings} manage={manage} /> : undefined;
+    const open = (m: typeof module, l: (typeof module.lessons)[number]) => (admin || isLessonPublic(track, m, l)) && hasLesson(track.slug, m.slug, l.slug);
+    // only what can be read is counted, so that the next of "1" is "2"
+    const written = module.lessons.filter((l) => open(module, l)).map((l) => l.slug);
+    const place = written.includes(ref.slug) ? `שיעור ${written.indexOf(ref.slug) + 1} מתוך ${written.length}${written.length < module.lessons.length ? " מוכנים" : ""}` : null;
     return (
-      <ReadingPage
-        back={
-          isCourse ? (
-            <nav aria-label="מיקום בקורס" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-slate-900 px-3 py-1 text-sm text-white dark:bg-slate-800">
-              <Link href={`/tracks/${track.slug}`} className="inline-flex min-h-11 items-center font-bold text-spark-300">
-                {module.label ? `יחידה ${module.label}` : track.title}
-              </Link>
-              <span className="min-w-0 flex-1 truncate">{module.title}</span>
-              <span className="font-mono" aria-label={`שיעור ${idx + 1} מתוך ${module.lessons.length}`}>
-                <bdi dir="ltr">
-                  {idx + 1}/{module.lessons.length}
-                </bdi>
-              </span>
-            </nav>
-          ) : (
-            <nav aria-label="פירורי לחם" className="text-sm text-slate-500 dark:text-slate-400">
-              <Link href={`/tracks/${track.slug}`} className="text-brand-700 underline underline-offset-4 dark:text-brand-300">
-                {track.title}
-              </Link>{" "}
-              / {module.title}
-            </nav>
-          )
-        }
-        meta={hidden || undefined}
-        title={titleText}
-        summary={summary}
+      <LessonPlayer
+        back={{ href: `/tracks/${track.slug}`, title: track.title }}
+        place={place}
         image={track.image}
-        aside={
+        previous={linkTo(previous)}
+        next={linkTo(next)}
+        outline={
           <>
-            {headings.length >= (manage ? 1 : MIN_HEADINGS) && <Contents title="בשיעור הזה" headings={headings} manage={manage} />}
-            <ModuleLessons
-              title={module.title}
-              trackHref={`/tracks/${track.slug}`}
+            {/* between the owner's tools of the lessons there is no room for those of the sections */}
+            {manage && sections && <div className="mb-8">{sections}</div>}
+            <LessonOutline
+              track={{ href: `/tracks/${track.slug}`, title: track.title }}
+              module={module.slug}
               current={ref.slug}
+              sections={manage ? undefined : sections}
               manage={manage && `${track.slug}/${module.slug}`}
-              lessons={module.lessons.map((l) => ({
-                slug: l.slug,
-                title: l.title,
-                href: `/tracks/${lessonPath(track.slug, module.slug, l.slug)}`,
-                ready: (admin || isLessonPublic(track, module, l)) && hasLesson(track.slug, module.slug, l.slug),
-                done: finished.has(lessonPath(track.slug, module.slug, l.slug)),
-                public: l.public !== false,
+              modules={track.modules.map((m) => ({
+                slug: m.slug,
+                title: m.title,
+                lessons: m.lessons.map((l) => ({
+                  slug: l.slug,
+                  title: l.title,
+                  href: `/tracks/${lessonPath(track.slug, m.slug, l.slug)}`,
+                  ready: open(m, l),
+                  done: finished.has(lessonPath(track.slug, m.slug, l.slug)),
+                  public: l.public !== false,
+                })),
               }))}
             />
           </>
         }
+        meta={
+          <div className="mb-2 flex flex-wrap items-center gap-2 font-semibold text-brand-200">
+            {module.title}
+            {hidden}
+          </div>
+        }
+        title={titleText}
+        summary={summary}
+        tools={<PageTools kind="lesson" id={path} title={ref.title} editor={editor} readable={Boolean(lesson && allowed)} corner />}
+        end={footer}
+        after={questions}
       >
-        <PageTools kind="lesson" id={path} title={ref.title} editor={editor} readable={Boolean(lesson && allowed)} corner />
         {body}
-      </ReadingPage>
+      </LessonPlayer>
     );
   }
 
@@ -266,7 +266,11 @@ export default async function LessonPage({ params, searchParams }: { params: Par
         <PageTools kind="lesson" id={path} title={ref.title} editor={editor} />
         <div className="mt-2 text-slate-600 dark:text-slate-400">{summary}</div>
         {opensUnit ? <UnitIntro unit={module.slug} lessons={lessons} /> : <LessonLead unit={module.slug} lesson={ref.slug} />}
-        <div className="mt-8">{body}</div>
+        <div className="mt-8">
+          {body}
+          <div className="mt-12 empty:hidden">{questions}</div>
+          <div className="mt-12 border-t border-slate-200 pt-6 dark:border-slate-800">{footer}</div>
+        </div>
       </CourseShell>
     </ProjectProvider>
   );
@@ -304,9 +308,9 @@ function LessonFooter({
   const canMark = written && loggedIn;
   const onward = !next?.module ? "לשיעור הבא" : moduleWord === "יחידה" ? "ליחידה הבאה" : "למודול הבא";
   return (
-    <footer className="mt-12 space-y-3 border-t border-slate-200 pt-6 dark:border-slate-800">
+    <footer className="space-y-4">
       {next ? (
-        <p>
+        <p className="text-xl">
           <strong>{!next.module ? "השיעור הבא:" : moduleWord === "יחידה" ? "היחידה הבאה:" : "המודול הבא:"}</strong> {next.module ?? next.title}
         </p>
       ) : (
@@ -316,7 +320,7 @@ function LessonFooter({
         {next && canMark && !completed ? (
           <CompleteAndNextButton lessonPath={path} href={next.href} label={`סיימתי, ${onward}`} />
         ) : next ? (
-          <Link href={next.href} className={buttonClass("primary", "min-h-12 text-base")}>
+          <Link href={next.href} className={buttonClass("spark", "min-h-13 px-6 text-base!")}>
             {onward} ←
           </Link>
         ) : null}

@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/PageHead";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -29,12 +30,8 @@ export default async function LawPage({ params }: { params: Promise<{ slug: stri
 
   return (
     <div className="space-y-6">
-      <nav aria-label="פירורי לחם" className="text-sm text-brand-700 dark:text-brand-300">
-        <Link href="/law">→ חוק החשמל ותקנותיו</Link>
-      </nav>
-      <header className="space-y-3 border-b border-slate-200 pb-6 dark:border-slate-800">
-        <h1 className="text-2xl leading-tight font-black tracking-tight sm:text-3xl">{doc.title}</h1>
-        <p className="max-w-3xl text-slate-600 dark:text-slate-400">{entry.summary}</p>
+      <PageHead crumbs={<Link href="/law">חוק החשמל ותקנותיו</Link>} title={doc.title} subtitle={entry.summary} />
+      <div className="space-y-3 border-b border-slate-200 pb-6 dark:border-slate-800">
         {doc.sources && (
           <details className="text-xs text-slate-500 dark:text-slate-400">
             <summary className="cursor-pointer font-semibold">פרסומים ותיקונים</summary>
@@ -74,7 +71,7 @@ export default async function LawPage({ params }: { params: Promise<{ slug: stri
             </ul>
           </details>
         )}
-      </header>
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <LawDocument doc={doc} />

@@ -1,3 +1,4 @@
+import { Night } from "@/components/Night";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, Scale } from "lucide-react";
@@ -31,6 +32,7 @@ export default async function LawIndexPage() {
 
   return (
     <div className="space-y-8">
+      <Night />
       <PageBanner
         title="חוק החשמל ותקנותיו"
         subtitle="החוק ו־22 תקנות החשמל בנוסח משולב, עם תוכן עניינים וקישור ישיר לכל סעיף ותקנה."

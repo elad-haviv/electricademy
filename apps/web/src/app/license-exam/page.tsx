@@ -1,3 +1,5 @@
+import { Library, Target, Timer } from "lucide-react";
+import { Night } from "@/components/Night";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge, buttonClass, Card } from "@electricademy/ui";
@@ -21,21 +23,21 @@ const OFFICIAL_PAGE = "https://www.gov.il/he/pages/electricity-questions";
 const MODES = [
   {
     href: "/license-exam/exam",
-    icon: "⏱️",
+    icon: Timer,
     title: "סימולציית בחינה",
     text: `${EXAM_SIZE} שאלות אקראיות לפי סוג הרישיון, עם שעון, סימון שאלות לבדיקה וסיכום מפורט בסוף.`,
     cta: "להתחיל בחינה",
   },
   {
     href: "/license-exam/practice",
-    icon: "🎯",
+    icon: Target,
     title: "תרגול לפי נושא",
     text: "בוחרים נושאים ומתרגלים שאלה אחר שאלה, או חוזרים על השאלות ששמרתם.",
     cta: "לתרגול",
   },
   {
     href: "/license-exam/browse",
-    icon: "🗂️",
+    icon: Library,
     title: "עיון במאגר",
     text: "כל השאלות במאגר, עם חיפוש וסינון לפי נושא ורישיון.",
     cta: "לעיון במאגר",
@@ -48,6 +50,7 @@ export default async function LicenseExamPage() {
   const published = meta.published ? new Date(meta.published).toLocaleDateString("he-IL", { month: "long", year: "numeric" }) : null;
   return (
     <div className="space-y-8">
+      <Night />
       <PageBanner
         title="סימולטור בחינות רישוי חשמלאים"
         subtitle="מתכוננים לבחינת הרישוי על השאלות של המאגר הרשמי: חשמלאי טכנאי, הנדסאי ומהנדס."
@@ -71,9 +74,9 @@ export default async function LicenseExamPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         {MODES.map((m) => (
           <Card key={m.href} className="flex flex-col">
-            <p className="text-2xl" aria-hidden>
-              {m.icon}
-            </p>
+            <span aria-hidden className="grid size-14 place-items-center rounded-xl bg-brand-500/15 text-brand-300 ring-1 ring-brand-400/40">
+              <m.icon className="size-7" />
+            </span>
             <h2 className="mt-2 font-bold">{m.title}</h2>
             <p className="mt-1 flex-1 text-sm text-slate-600 dark:text-slate-400">{m.text}</p>
             <Link href={m.href} className={buttonClass("secondary", "mt-4 self-start")}>

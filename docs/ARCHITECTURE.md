@@ -62,7 +62,9 @@ An admin changes names, summaries, order, publicity and the texts of lessons and
 
 ### Reading pages
 
-Articles, lessons and interpretations share `components/reading/ReadingPage.tsx`. Below `lg` it is one plain column; from `lg` up it has a navy header (with the article's picture, if any), the text on a white sheet, and a sticky side column that repeats nothing the reader must see. The contents list is built from the text's `##` headings (`lib/headings.ts`, run when the MDX is compiled) and shows from three headings up. Typography is under `.reading-sheet` in `globals.css`. Lessons of the final-project course keep their own frame (`CourseShell`). The width of the header, page and footer is the `site-width` utility.
+Articles and interpretations share `components/reading/ReadingPage.tsx`: a navy head from edge to edge (with the article's picture from `lg` up), the text on the light page, and from `lg` up a sticky side column that repeats nothing the reader must see. The contents list is built from the text's `##` headings (`lib/headings.ts`, run when the MDX is compiled) and shows from three headings up. Typography is under `.reading-sheet` in `globals.css`. The width of the header, page and footer is the `site-width` utility.
+
+A lesson of a written track is a course player, `components/reading/LessonPlayer.tsx`: its own sticky bar (`[data-player]` lets the site's header scroll away and hides the tab bar), the whole track beside the text (`LessonOutline.tsx`; below `lg` the same element is a popover drawer), and a navy end with the one next step. The lesson's number counts only lessons that this reader can open. The reading surface is light on purpose. Lessons of the final-project course (`CourseShell`) and of course apps keep their own frames.
 
 ### Categories
 Tracks and articles are divided into categories, each item in one. An admin edits the division at `/admin/categories` (404 for anyone else): names, order, which item is where, and which tracks are on the home page. It is saved in the `category_layout` table and needs no deploy.
@@ -254,6 +256,11 @@ The site follows the GDPR, the ePrivacy Directive art. 5(3) and EDPB guidance (G
 ## The 3D world
 
 The site's design follows one line, from the power station to the socket: the home page's journey (`components/world/Journey.tsx`), the facility (`/facility`, `Facility.tsx`), the dark banners, and the live line beside lists (`LiveRail.tsx`).
+
+- **Dark pages:** `<Night />` turns a page dark for everyone, whatever the device's theme; the class `night` does it for one block. Both turn the slate greys into the world's navy, and make `dark:` variants apply. Lists and landing pages are dark; texts to read, calculators and forms follow the device.
+- **Heads:** every main page opens with a head from edge to edge (the `bleed` utility): `PageBanner` where the owner can change the picture, `PageHead` with a still of the world (`scene`) elsewhere.
+- **`LiveRail`:** draws the line beside `[data-node]` elements: `""` reached, `here` the next step, `ready` can be opened, `off` not written yet; `data-small` for a lesson between module stations. Nodes must be real modules, lessons or groups.
+- **Track cards:** `firstCard(n)` widens the first card so that the last row of the grid has no hole.
 
 - **One world:** `lib/world/world.js` builds every model in code (three.js, no model files) and `STOPS` holds its camera stops. It is plain JavaScript with types in `world.d.ts`. `lib/world/engine.ts` keeps one world and one canvas for the whole site, and moves the canvas to the stage in view. Pages use `<Stage>`, `<Journey>` or `<Facility>`, never the engine directly.
 - **A picture first, always:** each stage shows `/images/world/<stop>.webp`, and the journey `journey-<stop>.webp` and `journey-<stop>-phone.webp`. The 3D loads after the page, only when a stage is in view. The pictures stay when the device asks to save data, has little memory or no WebGL 2, or can't keep up. After a change to a model or a camera stop, take its pictures again.

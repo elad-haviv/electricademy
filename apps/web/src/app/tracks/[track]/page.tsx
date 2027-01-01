@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import { LockKeyhole } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
@@ -8,6 +9,7 @@ import { getLessonMinutes, hasLesson, isLessonPublic, lessonPath, requiredFeatur
 import { getDb, lessonProgress } from "@electricademy/db";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
 import { LiveRail } from "@/components/world/LiveRail";
+import { Night } from "@/components/Night";
 import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
@@ -17,8 +19,11 @@ import { TrackLevel } from "@/components/manage/TrackLevel";
 import { Tags } from "@/components/manage/Tags";
 import { ItemTools } from "@/components/manage/ItemTools";
 import { getCurrentAccess, getSessionUser } from "@/lib/session";
-import { getTrack, hasOwnTier } from "@/lib/edits/catalog";
-import { canView, seesHidden } from "@/lib/visibility";
+import { groupByCategory } from "@/lib/categories";
+import { getLayout } from "@/lib/categoryStore";
+import { firstCard, TrackCard, trackGrid } from "@/components/tracks/TrackCard";
+import { getTrack, getTracks, hasOwnTier } from "@/lib/edits/catalog";
+import { canView, seesHidden, visibleTo } from "@/lib/visibility";
 import { findCourse } from "@/lib/courses/access";
 import { loadProgress } from "@/lib/courses/progressStore";
 import { doneLessons, dueCards, lastPlace, placeHref, toolTitle, TOOLS_MODULE } from "@/lib/courses/trackPlaces";
@@ -127,7 +132,8 @@ function buildView(track: Track, done: Set<string>, canOpen: (m: Module) => bool
   });
   // The extensions of the project course are the learner's choice, so they do not hold back the progress.
   const counted = modules.filter((m) => !m.slug.startsWith("ext-"));
-  const total = counted.reduce((n, m) => n + m.lessons.length, 0);
+  // out of what is written, as in the personal area
+  const total = counted.reduce((n, m) => n + m.lessons.filter((l) => l.state !== "soon").length, 0);
   const completed = counted.reduce((n, m) => n + m.done, 0);
   return {
     modules,
@@ -166,71 +172,83 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
   const course = track.feature === "final_project";
   const due = dueCards(state);
   // The module holding the next lesson opens by default; otherwise the first one.
-  const reached = Math.max(...view.modules.map((m, i) => (m.done > 0 ? i : -1)));
   const openModule = view.modules.find((m) => m.lessons.some((l) => l.state === "next"))?.slug ?? view.modules[0]?.slug;
+
+  const lessonCount = view.modules.reduce((n, m) => n + m.lessons.length, 0);
+  const started = view.completed > 0 || Boolean(last);
+  const facts = [
+    { label: app ? "פרקים" : course ? "יחידות" : "מודולים", value: app ? app.chapters.length : view.modules.length },
+    { label: "שיעורים", value: lessonCount },
+    ...(view.ready < lessonCount ? [{ label: "מוכנים ללימוד", value: view.ready }] : []),
+    ...(view.minutes > 0 ? [{ label: "זמן לימוד", value: formatDuration(view.minutes) }] : []),
+  ];
+  const others = await relatedTracks(track);
 
   return (
     <div className="space-y-6">
-      <nav aria-label="פירורי לחם" className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
-        <Link href="/" className="hover:text-brand-700 dark:hover:text-brand-300">
-          דף הבית
-        </Link>
-        <span aria-hidden>‹</span>
-        <Link href="/tracks" className="hover:text-brand-700 dark:hover:text-brand-300">
-          מסלולי לימוד
-        </Link>
-        <span aria-hidden>‹</span>
-        <span aria-current="page" className="text-slate-700 dark:text-slate-300">
-          {track.title}
-        </span>
-      </nav>
-
+      <Night />
       <PageBanner
+        tall
         title={<EditText kind="track" id={track.slug} field="title">{track.title}</EditText>}
         subtitle={<EditText kind="track" id={track.slug} field="description">{track.description}</EditText>}
         image={track.image}
         imageOf={{ kind: "track", id: track.slug }}
+        crumbs={
+          <nav aria-label="פירורי לחם" className="text-sm text-brand-100">
+            <Link href="/tracks" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-white">
+              כל מסלולי הלימוד
+            </Link>
+          </nav>
+        }
         eyebrow={
-          <span className="flex flex-wrap items-center gap-2 text-sm text-brand-200">
-            <TrackLevel slug={track.slug} title={track.title} after=" ·" />
-            <EditText kind="track" id={track.slug} field="audience">{track.audience}</EditText>
+          <span className="flex flex-wrap items-center gap-2 text-brand-100">
             <Tags kind="track" id={track.slug} title={track.title} tier={track.tier} ownTier={hasOwnTier(track)} price={course ? "קורס בתשלום" : undefined} />
+            <TrackLevel slug={track.slug} title={track.title} />
             {[...videos.values()].some(Boolean) && <VideoMark />}
             <HiddenBadge item={track} />
             <ItemTools kind="track" id={track.slug} title={track.title} label="הגדרות המסלול" />
           </span>
         }
+        strip={
+          <dl className="site-width mx-auto grid grid-cols-2 gap-x-10 gap-y-3 px-4 py-4 sm:flex sm:flex-wrap md:gap-x-14">
+            {facts.map((f) => (
+              <div key={f.label} className="flex flex-col-reverse">
+                <dt className="text-sm text-brand-100">{f.label}</dt>
+                <dd className="text-2xl font-extrabold tabular-nums">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        }
       >
-        <ul className="mt-2 flex flex-wrap gap-2 text-sm text-brand-100">
-          <MetaChip>
-            {app ? app.chapters.length : view.modules.length} {app ? "פרקים" : course ? "יחידות" : "מודולים"}
-          </MetaChip>
-          <MetaChip>{lessonCountText(view.modules.reduce((n, m) => n + m.lessons.length, 0), view.ready)}</MetaChip>
-          {view.minutes > 0 && <MetaChip>{formatDuration(view.minutes)}</MetaChip>}
-        </ul>
+        <p className="text-brand-100">
+          למי זה מתאים: <EditText kind="track" id={track.slug} field="audience">{track.audience}</EditText>
+        </p>
+        <div className="mt-3 sm:max-w-sm">
+          <ContinueCta track={track} next={view.next} started={started} locked={locked} loggedIn={Boolean(user)} />
+        </div>
       </PageBanner>
 
       {(track.slug === "licensing" || track.slug === "professionals") && <LawCallout />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section aria-labelledby="modules-heading" className="space-y-3">
-          <h2 id="modules-heading" className="text-xl font-bold">
-            {app ? "הפרקים" : course ? "היחידות" : "מודולים ושיעורים"}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
+        <section aria-labelledby="modules-heading">
+          <h2 id="modules-heading" className="mb-6 pe-14 text-3xl font-black">
+            {app ? "הפרקים" : course ? "מה לומדים, יחידה אחר יחידה" : "מה לומדים, תחנה אחר תחנה"}
           </h2>
           {/* The line is lit as far as the learner got. */}
-          <LiveRail className="space-y-3" button="-top-13">
-          {view.modules.map((m, i) => (
+          <LiveRail button="-top-15">
+          {view.modules.map((m) => (
             <Fragment key={m.slug}>
               {m.part && (
-                <h3 className="pt-4 text-base font-bold text-slate-700 dark:text-slate-300">{m.part}</h3>
+                <h3 className="pt-6 pb-1 text-base font-bold text-brand-700 dark:text-brand-300">{m.part}</h3>
               )}
-              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} reached={i <= reached} video={videoOf(videos.get(m.slug))} />
+              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} video={videoOf(videos.get(m.slug))} />
             </Fragment>
           ))}
           </LiveRail>
         </section>
 
-        <aside className="order-first space-y-4 lg:sticky lg:top-20 lg:order-none" aria-label="ההתקדמות שלי">
+        <aside className={cn("space-y-4 lg:sticky lg:top-24", !user && "max-lg:hidden")} aria-label="ההתקדמות שלי">
           <Card className="space-y-5">
             <div className="flex items-center gap-4">
               <ProgressRing pct={view.pct} />
@@ -241,7 +259,9 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
                 </p>
               </div>
             </div>
-            <ContinueCta track={track} next={view.next} started={view.completed > 0 || Boolean(last)} locked={locked} loggedIn={Boolean(user)} />
+            <div className="max-lg:hidden">
+              <ContinueCta track={track} next={view.next} started={started} locked={locked} loggedIn={Boolean(user)} />
+            </div>
           </Card>
 
           {app && !locked && (
@@ -279,44 +299,30 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
             </Card>
           )}
 
-          <Card className="hidden lg:block">
-            <p className="mb-3 text-sm font-semibold text-slate-500 dark:text-slate-400">מפת המסלול</p>
-            <ol className="relative space-y-3 before:absolute before:inset-y-2 before:start-[7px] before:w-px before:bg-slate-200 dark:before:bg-slate-800">
-              {view.modules.map((m) => {
-                const complete = m.done === m.lessons.length && m.lessons.length > 0;
-                const current = m.slug === openModule && !complete;
-                return (
-                  <li key={m.slug} className="relative flex items-center gap-3">
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "relative z-10 grid size-[15px] shrink-0 place-items-center rounded-full ring-2 ring-white dark:ring-slate-900",
-                        complete ? "bg-emerald-500" : current ? "bg-brand-500" : "bg-slate-300 dark:bg-slate-700",
-                      )}
-                    >
-                      {complete && <CheckIcon className="size-2.5 text-white" />}
-                    </span>
-                    <a
-                      href={`#module-${m.slug}`}
-                      className={cn(
-                        "flex-1 truncate text-sm hover:text-brand-700 dark:hover:text-brand-300",
-                        current ? "font-semibold" : "text-slate-600 dark:text-slate-400",
-                      )}
-                    >
-                      {m.title}
-                    </a>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                      {m.done}/{m.lessons.length}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </Card>
         </aside>
       </div>
+
+      {others.length > 0 && (
+        <section aria-labelledby="others-heading" className="pt-10">
+          <h2 id="others-heading" className="mb-6 text-3xl font-black">עוד מסלולי לימוד</h2>
+          <div className={trackGrid}>
+            {others.map((t, i) => (
+              <div key={t.slug} className={cn("grid", i === 0 && others.length === 3 && firstCard(3))}>
+                <TrackCard track={t} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
+}
+
+/** Three other tracks, those of the same category first. */
+async function relatedTracks(track: Track): Promise<Track[]> {
+  const groups = groupByCategory("tracks", await getLayout("tracks"), await visibleTo(await getTracks()));
+  const mine = groups.find((g) => g.items.some((t) => t.slug === track.slug));
+  return [...(mine?.items ?? []), ...groups.filter((g) => g !== mine).flatMap((g) => g.items)].filter((t) => t.slug !== track.slug).slice(0, 3);
 }
 
 function ContinueCta({
@@ -334,7 +340,7 @@ function ContinueCta({
 }) {
   // Nothing is written yet, so there is nothing to sell or to sign in for.
   if (!next && !started) {
-    return <p className="text-center text-sm text-slate-500 dark:text-slate-400">השיעורים בהכנה. בקרוב!</p>;
+    return <p className="font-semibold text-slate-700 dark:text-slate-200">השיעורים בהכנה. בינתיים אפשר לראות כאן מה יהיה במסלול.</p>;
   }
   if (locked) {
     if (track.feature === "final_project" && !loggedIn) {
@@ -361,19 +367,16 @@ function ContinueCta({
     <div className="space-y-2">
       <Link
         href={next.href}
-        className={buttonClass("spark", "w-full py-3 text-base shadow-[0_0_24px_-6px] shadow-spark-400")}
+        className={buttonClass("spark", "min-h-13 w-full text-base! shadow-[0_0_24px_-6px] shadow-spark-400")}
       >
-        {started ? "המשך ללמוד" : "להתחיל ללמוד"} ←
+        <span className="truncate">{started ? "להמשיך" : "להתחיל"}: {next.title}</span> <span aria-hidden>←</span>
       </Link>
-      <p className="truncate text-center text-xs text-slate-500 dark:text-slate-400">
-        הבא בתור: {next.number} {next.title}
-      </p>
       {!loggedIn && (
         <Link
           href={`/login?callbackUrl=/tracks/${track.slug}`}
-          className="block text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+          className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300"
         >
-          התחברות
+          התחברות, כדי לשמור התקדמות
         </Link>
       )}
     </div>
@@ -386,7 +389,6 @@ function ModuleCard({
   unit,
   chapterOf,
   defaultOpen,
-  reached,
   video,
 }: {
   track: string;
@@ -396,8 +398,6 @@ function ModuleCard({
   /** Slug of the track made of a course app that this is a chapter of. */
   chapterOf?: string;
   defaultOpen: boolean;
-  /** The track's line is lit as far as here. */
-  reached: boolean;
   /** Its lessons can be watched. */
   video: { lessons: number; minutes: number } | null;
 }) {
@@ -405,36 +405,24 @@ function ModuleCard({
   const complete = m.lessons.length > 0 && m.done === m.lessons.length;
   const inProgress = !complete && m.done > 0;
   const isChapter = Boolean(chapterOf) && m.lessons.length > 1;
-  const comingSoon = m.lessons.every((l) => l.state === "soon");
+  const ready = m.lessons.filter((l) => l.state !== "soon").length;
   return (
     <details
       id={`module-${m.slug}`}
-      data-node={reached ? "" : "off"}
       open={defaultOpen}
-      className={cn(
-        "group scroll-mt-20 rounded-(--radius-card) bg-white ring-1 ring-slate-200 transition open:shadow-sm dark:bg-slate-900 dark:ring-slate-800",
-        defaultOpen && "open:ring-brand-300 dark:open:ring-brand-800",
-      )}
+      className="group/module scroll-mt-20 border-b border-slate-200 dark:border-slate-800"
     >
-      <summary className={cn("flex cursor-pointer list-none gap-4 p-5 [&::-webkit-details-marker]:hidden", video ? "items-start" : "items-center")}>
-        <span
-          aria-hidden
-          className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold",
-            complete
-              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-              : "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300",
-          )}
-        >
-          {complete ? <CheckIcon className="size-5" /> : m.label}
-        </span>
+      <summary
+        data-node={m.done > 0 ? "" : ready > 0 ? "ready" : "off"}
+        className={cn("flex cursor-pointer list-none gap-4 rounded-lg py-5 hover:text-brand-700 dark:hover:text-brand-300 [&::-webkit-details-marker]:hidden", video ? "items-start" : "items-center")}
+      >
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold">
-            {chapterOf && !isChapter ? "" : `${unit ? "יחידה" : isChapter ? "פרק" : "מודול"} ${m.label}: `}
+          <h3 className="text-xl font-extrabold">
+            {!(chapterOf && !isChapter) && <span className="block text-sm font-semibold text-slate-600 dark:text-slate-400">{unit ? "יחידה" : isChapter ? "פרק" : "מודול"} {m.label}</span>}
             <EditText kind="module" id={`${track}/${m.slug}`} field="title">{m.title}</EditText> {m.heldBack && <HiddenBadge item={{ public: false }} />}
           </h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {m.lessons.length === 1 ? "שיעור אחד" : `${m.lessons.length} שיעורים`}{m.minutes > 0 && ` · ${formatDuration(m.minutes)}`}
+          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+            {lessonCountText(m.lessons.length, ready)}{m.minutes > 0 && ` · ${formatDuration(m.minutes)}`}
           </p>
           {video && (
             <Link
@@ -458,17 +446,15 @@ function ModuleCard({
           <Badge tone="brand">
             בלמידה · {m.done}/{m.lessons.length}
           </Badge>
-        ) : comingSoon ? (
-          <Badge>בקרוב</Badge>
         ) : unit && m.preview ? (
           <Badge tone="success">פתוח לנרשמים</Badge>
         ) : null}
-        <ChevronIcon className="size-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
+        <ChevronIcon className="size-5 shrink-0 text-slate-400 transition group-open/module:rotate-180" />
       </summary>
 
-      <div className="px-5 pb-5">
+      <div className="pb-6">
         <ItemTools kind="module" id={`${track}/${m.slug}`} title={m.title} label={unit ? "הגדרות היחידה" : "הגדרות המודול"} className="mb-3" />
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mb-4 max-w-2xl text-slate-600 dark:text-slate-400">
           {unit && <span className="font-semibold text-slate-700 dark:text-slate-300">התוצר לספר הפרויקט: </span>}
           <EditText kind="module" id={`${track}/${m.slug}`} field="description">{m.description}</EditText>
         </p>
@@ -482,18 +468,34 @@ function ModuleCard({
             </ul>
           </div>
         )}
-        <ol className="relative space-y-2 before:absolute before:inset-y-4 before:start-[15px] before:w-0.5 before:rounded-full before:bg-slate-100 dark:before:bg-slate-800">
-          {m.lessons.map((l) => (
-            <Fragment key={l.slug}>
-              {l.chapter && (
-                <li className="relative bg-white pt-3 pb-1 first:pt-0 dark:bg-slate-900">
-                  <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">{l.chapter}</h4>
-                </li>
-              )}
-              <LessonRow lesson={l} locked={locked} tools={<ItemTools kind="lesson" id={l.href.slice("/tracks/".length)} title={l.title} />} />
-            </Fragment>
-          ))}
-        </ol>
+        {runsOf(m.lessons).map((run) => {
+          const rows = (
+            <ol key={run[0]!.slug}>
+              {run.map((l) => (
+                <Fragment key={l.slug}>
+                  {l.chapter && (
+                    <li className="pt-5 pb-1">
+                      <h4 className="text-sm font-bold text-brand-700 dark:text-brand-300">{l.chapter}</h4>
+                    </li>
+                  )}
+                  <LessonRow lesson={l} locked={locked} tools={<ItemTools kind="lesson" id={l.href.slice("/tracks/".length)} title={l.title} />} />
+                </Fragment>
+              ))}
+            </ol>
+          );
+          // a long run of lessons that can't be entered yet does not stand between those that can
+          return ready > 0 && run[0]!.state === "soon" && run.length > 2 ? (
+            <details key={run[0]!.slug} className="group/run">
+              <summary data-node="off" data-small="" className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-slate-600 hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300 [&::-webkit-details-marker]:hidden">
+                עוד {run.length} שיעורים בהכנה
+                <ChevronIcon className="size-4 transition group-open/run:rotate-180" />
+              </summary>
+              {rows}
+            </details>
+          ) : (
+            rows
+          );
+        })}
         {isChapter && !locked && (
           <p className="mt-3 flex flex-wrap gap-x-5 text-sm">
             {[
@@ -516,15 +518,28 @@ function ModuleCard({
   );
 }
 
+/** The lessons, divided where the written ones and the coming ones meet. */
+function runsOf(lessons: LessonView[]): LessonView[][] {
+  const runs: LessonView[][] = [];
+  for (const l of lessons) {
+    const run = runs.at(-1);
+    if (run && (run[0]!.state === "soon") === (l.state === "soon")) run.push(l);
+    else runs.push([l]);
+  }
+  return runs;
+}
+
+const NODE_OF: Record<LessonState, string> = { done: "", next: "here", open: "ready", soon: "off" };
+
+/** A stop on the track's line. */
 function LessonRow({ lesson: l, locked, tools }: { lesson: LessonView; locked: boolean; tools: ReactNode }) {
-  const clickable = l.state !== "soon";
   const id = l.href.slice("/tracks/".length);
   const isNext = l.state === "next" && !locked;
   const body = (
     <>
+      <span className="w-9 shrink-0 text-sm text-slate-500 tabular-nums dark:text-slate-400">{l.number}</span>
       <span className="min-w-0 flex-1">
-        <span className="me-2 text-xs font-semibold text-slate-500 tabular-nums dark:text-slate-400">{l.number}</span>
-        <span className={cn("font-medium", l.state === "soon" && "text-slate-500 dark:text-slate-400", l.state === "done" && "text-slate-600 dark:text-slate-400")}>
+        <span className={cn("font-semibold", l.state === "soon" && "font-normal text-slate-600 dark:text-slate-400")}>
           <EditText kind="lesson" id={id} field="title">{l.title}</EditText>
         </span>
         {l.heldBack && (
@@ -532,85 +547,42 @@ function LessonRow({ lesson: l, locked, tools }: { lesson: LessonView; locked: b
             <HiddenBadge item={{ public: false }} />
           </span>
         )}
-        {l.state === "done" && <span className="sr-only"> (הושלם)</span>}
-        {isNext && (
-          <span className="ms-2 inline-block whitespace-nowrap rounded-full bg-spark-400 px-2 py-0.5 text-[11px] font-bold text-slate-900">הבא בתור</span>
-        )}
+        {isNext && <span className="ms-2 inline-block rounded-full bg-spark-400 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-slate-950">הבא בתור</span>}
         {l.state === "soon" && l.summary && (
           <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-400"><EditText kind="lesson" id={id} field="summary">{l.summary}</EditText></span>
         )}
       </span>
-      {l.state === "soon" ? (
-        <Badge>בקרוב</Badge>
-      ) : (
-        l.minutes !== null && (
-          <span
-            className={cn(
-              "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
-              l.state === "done"
-                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-            )}
-          >
-            {l.minutes} דק׳
-          </span>
-        )
+      {l.state !== "soon" && (
+        <span className="flex shrink-0 items-center gap-1.5 text-sm text-slate-600 tabular-nums dark:text-slate-300">
+          {l.state === "done" && (
+            <>
+              <CheckIcon className="size-4 text-brand-600 dark:text-brand-300" />
+              <span className="sr-only">הושלם</span>
+            </>
+          )}
+          {locked && l.state !== "done" && (
+            <>
+              <LockKeyhole className="size-4" aria-hidden />
+              <span className="sr-only">נעול</span>
+            </>
+          )}
+          {l.minutes !== null && `${l.minutes} דק׳`}
+        </span>
       )}
     </>
   );
-  const rowClass = cn(
-    "flex flex-1 items-center gap-3 rounded-xl px-4 py-3 ring-1 transition",
-    isNext
-      ? "bg-spark-300/10 ring-spark-400 dark:bg-spark-400/10"
-      : "bg-slate-50 ring-transparent dark:bg-slate-800/50",
-    clickable && !isNext && "hover:bg-brand-50 hover:ring-brand-200 dark:hover:bg-brand-950/40 dark:hover:ring-brand-900",
-  );
+  const row = "flex min-h-13 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 -mx-3";
   return (
-    <li className="relative flex items-center gap-3">
-      <StatusNode state={l.state} locked={locked} />
-      {clickable ? (
-        <CardLink href={l.href} label={l.title} className={rowClass}>
+    <li data-node={NODE_OF[l.state]} data-small="" className="flex items-center gap-3">
+      {l.state === "soon" ? (
+        <div className={row}>{body}</div>
+      ) : (
+        <CardLink href={l.href} label={l.title} className={cn(row, "transition-colors", isNext ? "bg-white ring-1 ring-spark-400 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800" : "hover:bg-slate-200/60 dark:hover:bg-slate-800")}>
           {body}
         </CardLink>
-      ) : (
-        <div className={rowClass}>{body}</div>
       )}
       {tools}
     </li>
-  );
-}
-
-function StatusNode({ state, locked }: { state: LessonState; locked: boolean }) {
-  const base = "relative z-10 grid size-8 shrink-0 place-items-center rounded-full ring-4 ring-white dark:ring-slate-900";
-  if (state === "done")
-    return (
-      <span aria-hidden className={cn(base, "bg-emerald-500 text-white")}>
-        <CheckIcon className="size-4" />
-      </span>
-    );
-  if (locked && state !== "soon")
-    return (
-      <span aria-hidden className={cn(base, "bg-slate-100 text-sm dark:bg-slate-800")}>
-        🔒
-      </span>
-    );
-  if (state === "next")
-    return (
-      <span aria-hidden className={cn(base, "bg-brand-600 text-white")}>
-        <span className="absolute inset-0 rounded-full bg-brand-500/50 motion-safe:animate-ping" />
-        <PlayIcon className="relative size-3.5" />
-      </span>
-    );
-  if (state === "open")
-    return (
-      <span aria-hidden className={cn(base, "bg-white dark:bg-slate-900")}>
-        <span className="size-3 rounded-full border-2 border-brand-400" />
-      </span>
-    );
-  return (
-    <span aria-hidden className={cn(base, "bg-slate-50 dark:bg-slate-900")}>
-      <span className="size-2 rounded-full bg-slate-300 dark:bg-slate-700" />
-    </span>
   );
 }
 
@@ -639,10 +611,6 @@ function ProgressRing({ pct }: { pct: number }) {
 }
 
 const videoOf = (unit: Awaited<ReturnType<typeof getUnitVideos>> | undefined) => (unit ? { lessons: unit.videos.length, minutes: Math.max(1, Math.round(unit.duration / 60)) } : null);
-
-function MetaChip({ children }: { children: ReactNode }) {
-  return <li className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-white/15">{children}</li>;
-}
 
 function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes} דק׳`;
