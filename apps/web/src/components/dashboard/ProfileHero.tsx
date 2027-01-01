@@ -26,10 +26,11 @@ export interface Me {
 export function ProfileHero({ me, editable, pro, facts, children }: { me: Me; /** Not in "visitor view". */ editable: boolean; pro: boolean; facts: string[]; children: ReactNode }) {
   const light = !me.picture && "bg-spark-400! text-[#0d1a4a]!";
   return (
-    <header className="on-dark relative z-10 rounded-2xl bg-[#0d1a4a] p-5 text-white lg:rounded-3xl lg:px-10 lg:py-9">
+    <header className="on-dark relative z-10 rounded-2xl bg-[#0d1a4a] p-5 text-white lg:rounded-2xl lg:px-10 lg:py-9">
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
-        <Image src="/images/hero-substation.webp" alt="" fill sizes="(min-width: 1280px) 1280px, 100vw" className="object-cover object-left opacity-50" />
+        <Image src="/images/world/journey-hero.webp" alt="" fill sizes="(min-width: 1280px) 1280px, 100vw" className="object-cover object-left opacity-80" />
         <div className="absolute inset-0 bg-gradient-to-l from-[#0d1a4a] via-[#0d1a4a]/90 to-[#0d1a4a]/30" />
+        <span className="live-line absolute inset-x-0 bottom-0" />
       </div>
       <div className="grid items-center gap-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-8">
         <div className="contents max-lg:flex max-lg:items-center max-lg:gap-4">

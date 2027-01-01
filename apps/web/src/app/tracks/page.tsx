@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Search as SearchIcon } from "lucide-react";
+import { LiveRail } from "@/components/world/LiveRail";
 import { PageBanner } from "@/components/PageBanner";
 import { type Track } from "@electricademy/content";
 import { CourseCard } from "@/components/courses/CourseCard";
@@ -13,7 +14,7 @@ import { ListMenu } from "@/components/manage/ListMenu";
 import { PencilText } from "@/components/manage/PencilText";
 import { field, quietButton } from "@/components/community/styles";
 import { cn } from "@electricademy/ui";
-import { getCourses, getTracks, siteImage } from "@/lib/edits/catalog";
+import { getCourses, getTracks, siteBanner } from "@/lib/edits/catalog";
 import { SiteText } from "@/components/manage/EditText";
 import { ManageLink } from "@/components/manage/ManageLink";
 import { byDay } from "@/lib/trackOrder";
@@ -87,7 +88,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const fields = admin ? await categoryFields("tracks") : null;
   return (
     <>
-      <PageBanner title={<SiteText k="tracks.title" />} subtitle={<SiteText k="tracks.intro" />} image={await siteImage("tracks")} imageOf={{ kind: "banner", id: "tracks" }} />
+      <PageBanner title={<SiteText k="tracks.title" />} subtitle={<SiteText k="tracks.intro" />} {...(await siteBanner("tracks"))} />
       <form role="search" action="/tracks" className="relative mt-6 max-w-xl">
         {Object.entries({ category, tier, level, media, sort }).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
         <input type="search" name="q" key={q} defaultValue={q} maxLength={80} enterKeyHint="search" aria-label="חיפוש במסלולי הלימוד" placeholder="חיפוש מסלול, יחידה או שיעור" className={cn(field, "w-full pe-12!")} />
@@ -141,10 +142,10 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           {q ? "לא נמצאו מסלולים שמתאימים לחיפוש ולסינונים." : "אין מסלולים שמתאימים לכל הסינונים יחד."} <Link href="/tracks" className="font-bold text-brand-700 underline dark:text-brand-300">לכל מסלולי הלימוד</Link>
         </p>
       )}
-      <div className="mt-6 space-y-10">
+      <LiveRail className="mt-8 space-y-12">
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`group-${g.id}`}>
-            <h2 id={`group-${g.id}`} className="mb-4 text-2xl font-black">
+            <h2 id={`group-${g.id}`} data-node className="mb-5 text-3xl font-black">
               {!sort && fields?.[g.id] ? <PencilText field={fields[g.id]!}>{g.name}</PencilText> : g.name}
             </h2>
             <ul className={trackGrid}>
@@ -156,7 +157,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             </ul>
           </section>
         ))}
-      </div>
+      </LiveRail>
       {wholeCourses.length > 0 && (
         <section className="mt-10 space-y-4">
           <div>

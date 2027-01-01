@@ -28,6 +28,9 @@ export async function SiteHeader() {
           <Link href="/law" className={buttonClass("ghost", "px-3 whitespace-nowrap max-lg:hidden")}>
             חוק ותקנות
           </Link>
+          <Link href="/facility" className={buttonClass("ghost", "px-3 whitespace-nowrap max-xl:hidden")}>
+            המתקן
+          </Link>
           <Link href="/products" className={buttonClass("ghost", "px-3 whitespace-nowrap max-xl:hidden")}>
             מוצרים
           </Link>

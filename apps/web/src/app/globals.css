@@ -11,6 +11,11 @@
     @apply bg-slate-50 text-slate-900 antialiased selection:bg-spark-400 selection:text-slate-950 dark:bg-slate-950 dark:text-slate-100;
   }
 
+  /* The home page's journey is as wide as the window, scroll bar included. `clip` and not `hidden`, which would break `position: sticky`. */
+  body {
+    overflow-x: clip;
+  }
+
   /* Accessibility: one visible keyboard-focus style everywhere (WCAG 2.4.7). Components may add their own ring. */
   :focus-visible {
     outline: 2px solid var(--color-brand-600);
@@ -48,6 +53,29 @@
   max-width: 72rem;
   @media (width >= 90rem) {
     max-width: 80rem;
+  }
+}
+
+/* A live conductor: blue, with a pulse of energy that runs along it three times, under the five seconds after which movement needs a pause button. */
+@utility live-line {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--color-brand-500);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--color-brand-500) 65%, transparent);
+  &::after {
+    content: "";
+    display: block;
+    width: 6rem;
+    height: 100%;
+    margin-inline-start: -6rem;
+    background: linear-gradient(to left, transparent, var(--color-spark-400), transparent);
+    animation: live-line 1.5s 0.4s ease-in-out 3;
+  }
+}
+@keyframes live-line {
+  to {
+    margin-inline-start: 100%;
   }
 }
 

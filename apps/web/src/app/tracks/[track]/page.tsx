@@ -7,6 +7,7 @@ import { can } from "@electricademy/auth";
 import { getLessonMinutes, hasLesson, isLessonPublic, lessonPath, requiredFeature, type Module, type Track } from "@electricademy/content";
 import { getDb, lessonProgress } from "@electricademy/db";
 import { Badge, buttonClass, Card, cn } from "@electricademy/ui";
+import { LiveRail } from "@/components/world/LiveRail";
 import { PageBanner } from "@/components/PageBanner";
 import { LawCallout } from "@/components/law/LawCallout";
 import { HiddenBadge } from "@/components/HiddenBadge";
@@ -215,14 +216,17 @@ export default async function TrackPage({ params }: { params: Promise<{ track: s
           <h2 id="modules-heading" className="text-xl font-bold">
             {app ? "הפרקים" : course ? "היחידות" : "מודולים ושיעורים"}
           </h2>
+          {/* The line is lit as far as the learner got. */}
+          <LiveRail className="space-y-3">
           {view.modules.map((m) => (
             <Fragment key={m.slug}>
               {m.part && (
                 <h3 className="pt-4 text-base font-bold text-slate-700 dark:text-slate-300">{m.part}</h3>
               )}
-              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} video={videoOf(videos.get(m.slug))} />
+              <ModuleCard track={track.slug} module={m} unit={course} chapterOf={app ? track.slug : undefined} defaultOpen={m.slug === openModule} here={m.slug === openModule} video={videoOf(videos.get(m.slug))} />
             </Fragment>
           ))}
+          </LiveRail>
         </section>
 
         <aside className="order-first space-y-4 lg:sticky lg:top-20 lg:order-none" aria-label="ההתקדמות שלי">
@@ -381,6 +385,7 @@ function ModuleCard({
   unit,
   chapterOf,
   defaultOpen,
+  here,
   video,
 }: {
   track: string;
@@ -390,6 +395,8 @@ function ModuleCard({
   /** Slug of the track made of a course app that this is a chapter of. */
   chapterOf?: string;
   defaultOpen: boolean;
+  /** Where the learner stands on the track's line. */
+  here: boolean;
   /** Its lessons can be watched. */
   video: { lessons: number; minutes: number } | null;
 }) {
@@ -401,6 +408,7 @@ function ModuleCard({
   return (
     <details
       id={`module-${m.slug}`}
+      data-node={here ? "here" : ""}
       open={defaultOpen}
       className={cn(
         "group scroll-mt-20 rounded-(--radius-card) bg-white ring-1 ring-slate-200 transition open:shadow-sm dark:bg-slate-900 dark:ring-slate-800",

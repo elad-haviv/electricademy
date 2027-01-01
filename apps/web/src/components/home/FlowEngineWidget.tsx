@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell, ChevronLeft, Clipboard, Check, Activity, Lock, Play, RotateCcw, TriangleAlert, Zap } from "lucide-react";
 import {
@@ -17,6 +17,7 @@ import {
   INITIAL,
   LOAD_FAULT_A,
   type LoadId,
+  type Network,
   operate,
   toggleFault,
   totalFlow,
@@ -65,11 +66,16 @@ interface LogEntry {
 const PAGE = "/products/flow-engine";
 const LOGO_BOX = "flex h-11 min-w-0 items-center gap-2 justify-self-start rounded-2xl border border-slate-800 bg-slate-900/90 px-2.5";
 
-/** `onOwnPage`: on the page of Flow Engine itself, where the links to that page are left out. */
-export function FlowEngineWidget({ onOwnPage = false }: { onOwnPage?: boolean }) {
+/**
+ * `onOwnPage`: on the page of Flow Engine itself, where the links to that page are left out. `compact`: in the narrow
+ * column beside the board on the home page, without the switching log. `onChange` gets the network whenever it changes.
+ */
+export function FlowEngineWidget({ onOwnPage = false, compact = false, onChange }: { onOwnPage?: boolean; compact?: boolean; onChange?: (net: Network) => void }) {
   const [net, setNet] = useState(INITIAL);
   const [selected, setSelected] = useState<CompId>("q2");
   const [log, setLog] = useState<LogEntry[]>([]);
+
+  useEffect(() => onChange?.(net), [net, onChange]);
 
   const live = busLive(net);
   const alerts = net.faults.length + Object.values(net.breakers).filter((s) => s === "trip").length;
@@ -181,7 +187,7 @@ export function FlowEngineWidget({ onOwnPage = false }: { onOwnPage?: boolean })
             <Logo />
           </div>
         ) : (
-          <Link href={PAGE} aria-label="Flow Engine: לעמוד המוצר" className={`${LOGO_BOX} transition-colors hover:border-slate-600 hover:bg-slate-800`}>
+          <Link href={PAGE} aria-label="Flow Engine: לעמוד המוצר" className={`${LOGO_BOX} ${compact ? "[&>span]:hidden" : ""} transition-colors hover:border-slate-600 hover:bg-slate-800`}>
             <Logo />
           </Link>
         )}
@@ -222,7 +228,7 @@ export function FlowEngineWidget({ onOwnPage = false }: { onOwnPage?: boolean })
         <p className="px-3 pt-1 text-xs text-slate-400">
           לחצו על רכיב כדי לראות את הנתונים שלו ולהפעיל אותו
         </p>
-        <svg viewBox="96 6 408 306" className="h-auto w-full select-none [direction:ltr]" role="group" aria-label="תרשים חד־קווי של רשת חלוקה לדוגמה">
+        <svg viewBox="96 6 408 306" className={`h-auto w-full select-none [direction:ltr] ${compact ? "max-h-[max(13rem,calc(100svh-37rem))]" : ""}`} role="group" aria-label="תרשים חד־קווי של רשת חלוקה לדוגמה">
           {/* Cables first, the devices over them */}
           {wire(300, 50, 60, true, flowing, MV)}
           {wire(300, 112, 122, true, flowing)}
@@ -295,8 +301,8 @@ export function FlowEngineWidget({ onOwnPage = false }: { onOwnPage?: boolean })
       </div>
 
       {/* The app's side panels, under the canvas */}
-      <div className="grid gap-2 p-2 sm:grid-cols-2">
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-3 sm:order-2 sm:min-h-[14.5rem]">
+      <div className={`grid gap-2 p-2 ${compact ? "" : "sm:grid-cols-2"}`}>
+        <section className={`rounded-2xl border border-slate-800 bg-slate-900/90 p-3 ${compact ? "min-h-52" : "sm:order-2 sm:min-h-[14.5rem]"}`}>
           <h2 className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-white">
             <Activity className="size-4 text-blue-400" aria-hidden />
             מצב סימולציה
@@ -304,6 +310,7 @@ export function FlowEngineWidget({ onOwnPage = false }: { onOwnPage?: boolean })
           <SimCard id={selected} net={net} onOperate={switchBreaker} onFault={setFault} />
         </section>
 
+        {!compact && (
         <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-3" aria-live="polite">
           <h2 className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-white">
             <Clipboard className="size-4 text-blue-400" aria-hidden />
@@ -327,6 +334,7 @@ export function FlowEngineWidget({ onOwnPage = false }: { onOwnPage?: boolean })
             </ol>
           )}
         </section>
+        )}
       </div>
 
       {!onOwnPage && (

@@ -45,7 +45,7 @@ function Bar({ study, className }: { study: Study; className?: string }) {
       aria-valuemax={100}
       aria-label={`התקדמות: ${study.title}`}
     >
-      <div className="h-full min-w-2 rounded-full bg-brand-600 dark:bg-brand-400" style={{ width: `${study.percent}%` }} />
+      <div className="live-line h-full! min-w-2" style={{ width: `${study.percent}%` }} />
     </div>
   );
 }

@@ -5,7 +5,9 @@ import { Tags } from "@/components/manage/Tags";
 import { HiddenBadge } from "@/components/HiddenBadge";
 import { EditText, SiteText } from "@/components/manage/EditText";
 import { ItemTools } from "@/components/manage/ItemTools";
-import { siteImage } from "@/lib/edits/catalog";
+import { siteBanner } from "@/lib/edits/catalog";
+import { SimulatorViewer } from "@/components/world/SimulatorViewer";
+import { SIMULATOR_SHOTS } from "@/lib/simulatorShots";
 import { PageBanner } from "@/components/PageBanner";
 import { LEVEL_LABELS } from "@/lib/labels";
 import { getCurrentAccess } from "@/lib/session";
@@ -27,6 +29,10 @@ export default async function SimulatorsPage() {
   const inGroup = rows.filter((s) => s.topics.includes(GROUP.topic));
   const grouped = inGroup.length >= GROUP.min ? inGroup : [];
   const rest = rows.filter((s) => !grouped.includes(s));
+  const viewer = SIMULATOR_SHOTS.flatMap((shots) => {
+    const sim = rows.find((s) => s.slug === shots.slug);
+    return sim ? [{ slug: sim.slug, name: sim.name, stop: shots.stop, text: shots.subtitle, shot: shots.shots[0] }] : [];
+  });
   const card = (s: SimulatorRow, Heading: "h2" | "h3") => {
     const unlocked = canUseSimulator(s, access);
     return (
@@ -60,7 +66,8 @@ export default async function SimulatorsPage() {
   };
   return (
     <>
-      <PageBanner title={<SiteText k="simulators.title" />} subtitle={<SiteText k="simulators.intro" />} image={await siteImage("simulators")} imageOf={{ kind: "banner", id: "simulators" }} />
+      <PageBanner title={<SiteText k="simulators.title" />} subtitle={<SiteText k="simulators.intro" />} {...(await siteBanner("simulators"))} />
+      <SimulatorViewer items={viewer} />
       <div className="grid gap-4 md:grid-cols-2">
         {rest.map((s) => card(s, "h2"))}
       </div>

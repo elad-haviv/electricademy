@@ -45,6 +45,7 @@ const PAGES = [
   ["lesson", "/tracks/basics/circuits/ohms-law"],
   ["course", "/courses/building-maintenance"],
   ["simulators", "/simulators"],
+  ["facility", "/facility"],
   ["simulator", "/simulators/hv-edu"],
   ["tools", "/tools"],
   ["tool-cable", "/tools/cable-selection"],

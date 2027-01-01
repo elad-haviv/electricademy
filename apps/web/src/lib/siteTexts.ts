@@ -6,15 +6,33 @@ import { ACCESSIBILITY_CONTACT, PRIVACY_DETAILS, SITE_OWNER } from "./siteOwner"
  */
 export const SITE_TEXTS = {
   "home.badge": { group: "home", label: "דף הבית: תווית מעל הכותרת", text: "מאפס למומחיות" },
-  "home.title-start": { group: "home", label: "דף הבית: תחילת הכותרת", text: "לומדים חשמל," },
-  "home.title-mark": { group: "home", label: "דף הבית: החלק המודגש בכותרת", text: "מהנורה הראשונה" },
-  "home.title-end": { group: "home", label: "דף הבית: סוף הכותרת", text: "ועד תחנת הכוח." },
+  "home.title-start": { group: "home", label: "דף הבית: תחילת הכותרת", text: "מהתחנה" },
+  "home.title-mark": { group: "home", label: "דף הבית: החלק המודגש בכותרת", text: "עד השקע" },
+  "home.title-end": { group: "home", label: "דף הבית: סוף הכותרת", text: "שלכם" },
   "home.intro": {
     group: "home",
     label: "דף הבית: פתיח",
-    text: "מסלולי לימוד מובנים, סימולטורים אינטראקטיביים, מחשבונים מקצועיים והכנה לבחינות הרישוי. במקום אחד, ובעברית.",
+    text: "כל מה שלומדים כאן יושב על קו אחד. גוללים, והמתח יורד מ־400 אלף וולט עד 230. מסלולי לימוד, סימולטורים, מחשבונים והכנה לבחינות הרישוי, בעברית.",
   },
   "home.start": { group: "home", label: "דף הבית: הכפתור הראשי", text: "מתחילים מאפס" },
+  "home.stop-sub-title": { group: "home", label: "דף הבית, תחנת משנה: כותרת", text: "תחנת משנה" },
+  "home.stop-sub-text": { group: "home", label: "דף הבית, תחנת משנה: הסבר", text: "שנאים מורידים את המתח בשלבים, ומפסקים מגינים על כל חלק ברשת בנפרד." },
+  "home.stop-pole-title": { group: "home", label: "דף הבית, רשת החלוקה: כותרת", text: "רשת החלוקה" },
+  "home.stop-pole-text": { group: "home", label: "דף הבית, רשת החלוקה: הסבר", text: "22 קילו־וולט. בעברית זה כבר \"מתח גבוה\". מכאן יוצאים קווים לשכונות, למפעלים ולשדות התעופה." },
+  "home.stop-station-title": { group: "home", label: "דף הבית, תחנת הטרנספורמציה: כותרת", text: "תחנת הטרנספורמציה" },
+  "home.stop-station-text": { group: "home", label: "דף הבית, תחנת הטרנספורמציה: הסבר", text: "מסדר מתח גבוה מקבל את הקו ומזין שני שנאים יבשים. מכל שנאי יוצאים 400 וולט אל הלוח הראשי." },
+  "home.stop-lv-title": { group: "home", label: "דף הבית, לוח מתח נמוך: כותרת", text: "לוח מתח נמוך" },
+  "home.stop-lv-text": { group: "home", label: "דף הבית, לוח מתח נמוך: הסבר", text: "הפעילו מפסק או צרו קצר, והלוח מגיב." },
+  "home.stop-backup-title": { group: "home", label: "דף הבית, כשהרשת נופלת: כותרת", text: "כשהרשת נופלת" },
+  "home.stop-backup-text": { group: "home", label: "דף הבית, כשהרשת נופלת: הסבר", text: "האל־פסק מחזיק את השרתים בלי הפסקה, עד ששלושה גנרטורים עולים, מסתנכרנים ולוקחים את העומס." },
+  "home.stop-loads-title": { group: "home", label: "דף הבית, מי צריך את החשמל: כותרת", text: "מי צריך את החשמל" },
+  "home.stop-loads-text": { group: "home", label: "דף הבית, מי צריך את החשמל: הסבר", text: "חוות שרתים, צ׳ילרים על הגג ומכון שאיבה. לכל אחד סדר חזרה אחר אחרי הפסקה." },
+  "home.stop-scada-title": { group: "home", label: "דף הבית, חדר הבקרה: כותרת", text: "חדר הבקרה" },
+  "home.stop-scada-text": { group: "home", label: "דף הבית, חדר הבקרה: הסבר", text: "מערכת SCADA אוספת את מצב המפסקים והמדידות מכל המתקן, ומציגה אותם בתרשים אחד." },
+  "home.stop-flat-title": { group: "home", label: "דף הבית, הדירה והשקע: כותרת", text: "הדירה והשקע" },
+  "home.stop-flat-text": { group: "home", label: "דף הבית, הדירה והשקע: הסבר", text: "פאזה, אפס והארקה. כאן מתחילים, וכאן פוגשים את מפסק המגן (ממסר פחת)." },
+  "facility.title": { group: "home", label: "עמוד המתקן: כותרת", text: "המתקן" },
+  "facility.intro": { group: "home", label: "עמוד המתקן: פתיח", text: "מפילים את הרשת, ורואים איך המתקן חוזר לעבוד: מצברים, גנרטורים, סנכרון ועומסים לפי סדר." },
   "home.tracks-title": { group: "home", label: "דף הבית: כותרת המסלולים", text: "למי זה מתאים? מתחילים כאן" },
   "home.tracks-intro": {
     group: "home",
@@ -66,14 +84,14 @@ export const SITE_TEXTS = {
 
 /** The pictures of the dark block at the top of the site's own pages. The key is stored with a change, so don't rename one. */
 export const SITE_IMAGES = {
-  home: { label: "דף הבית", src: "/images/hero-substation.webp", href: "/" },
-  tracks: { label: "עמוד המסלולים", src: "/images/tracks/academic.webp", href: "/tracks" },
+  home: { label: "דף הבית", src: "/images/world/hero.webp", href: "/" },
+  tracks: { label: "עמוד המסלולים", src: "/images/tracks/academic.webp", href: "/tracks", stage: "line" },
   simulators: { label: "עמוד הסימולטורים", src: "/images/simulators.webp", href: "/simulators" },
   community: { label: "עמוד הקהילה", src: "/images/community.webp", href: "/community" },
-  law: { label: "חוק החשמל ותקנותיו", src: "/images/license-exam.webp", href: "/law" },
+  law: { label: "חוק החשמל ותקנותיו", src: "/images/license-exam.webp", href: "/law", stage: "lv" },
   interpretations: { label: "פירושים לחוק החשמל", src: "/images/license-exam.webp", href: "/law/interpretations" },
-  "license-exam": { label: "בחינות הרישוי", src: "/images/license-exam.webp", href: "/license-exam" },
-} as const satisfies Record<string, { label: string; src: string; href: string }>;
+  "license-exam": { label: "בחינות הרישוי", src: "/images/license-exam.webp", href: "/license-exam", stage: "dry" },
+} as const satisfies Record<string, { label: string; src: string; href: string; /** A camera stop of the 3D world that stands in for the picture until the owner changes it. */ stage?: string }>;
 
 export type SiteImageKey = keyof typeof SITE_IMAGES;
 

@@ -46,6 +46,7 @@
     "remark-parse": "^11.0.0",
     "remark-stringify": "^11.0.0",
     "server-only": "^0.0.1",
+    "three": "~0.188.0",
     "unified": "^11.0.5",
     "zod": "^4.1.0"
   },
