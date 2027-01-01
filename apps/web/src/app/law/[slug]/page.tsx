@@ -50,7 +50,7 @@ export default async function LawPage({ params }: { params: Promise<{ slug: stri
           .
         </p>
         {interpretations.length > 0 && (
-          <details className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <details className="rounded-xl bg-white px-4 py-3 text-sm dark:bg-slate-900 shadow-plate">
             <summary className="cursor-pointer font-bold">פירושים לתקנות אלה ({interpretations.length})</summary>
             <ul className="mt-2 space-y-1">
               {interpretations.map((i) => {
@@ -77,11 +77,11 @@ export default async function LawPage({ params }: { params: Promise<{ slug: stri
         <LawDocument doc={doc} />
         {toc.length > 3 && (
           <aside className="order-first lg:order-none">
-            <details className="rounded-2xl border border-slate-200 bg-white p-4 lg:hidden dark:border-slate-800 dark:bg-slate-900">
+            <details className="rounded-2xl bg-white p-4 lg:hidden dark:bg-slate-900 shadow-plate">
               <summary className="cursor-pointer text-sm font-black">תוכן עניינים ({toc.length})</summary>
               <Toc toc={toc} />
             </details>
-            <nav aria-label="תוכן עניינים" className="hidden rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto dark:border-slate-800 dark:bg-slate-900">
+            <nav aria-label="תוכן עניינים" className="hidden rounded-2xl bg-white p-4 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto dark:bg-slate-900 shadow-plate">
               <p className="text-sm font-black">תוכן עניינים</p>
               <Toc toc={toc} />
             </nav>

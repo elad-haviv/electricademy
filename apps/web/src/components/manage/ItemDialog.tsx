@@ -40,7 +40,7 @@ export function ItemDialog({ kind, id, title, onClose }: { kind: EditKind; id: s
     <Modal title={kind === "site" ? "עריכת טקסט" : `עריכה: ${info?.title ?? title}`} size="lg" onClose={() => (dirty ? setLeaving(true) : onClose())} className="max-h-[92dvh]">
       <div className="space-y-6 overflow-y-auto px-5 pb-5">
         {leaving && (
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-700">
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold dark:bg-amber-950">
             לצאת בלי לשמור?
             <ManageButton onClick={() => setLeaving(false)}>המשך עריכה</ManageButton>
             <ManageButton look="quiet" onClick={onClose}>
@@ -81,7 +81,7 @@ function Publicity({ info, onSaved }: { info: ItemInfo; onSaved: () => void }) {
   }
 
   return (
-    <section aria-label="פרסום" className="space-y-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-slate-800/50 dark:ring-slate-700">
+    <section aria-label="פרסום" className="space-y-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-bold">
           {p.value ? <Eye className="size-5 text-emerald-700 dark:text-emerald-300" aria-hidden /> : <EyeOff className="size-5 text-rose-700 dark:text-rose-300" aria-hidden />}
@@ -193,13 +193,13 @@ function Fields({ info, onDirty, onSaved }: { info: ItemInfo; onDirty: (dirty: b
           <div key={f.field} className="space-y-1.5">
             <label htmlFor={props.id} className="flex flex-wrap items-center gap-2 text-sm font-bold">
               {name}
-              {f.draft !== null && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-900 dark:bg-violet-950 dark:text-violet-200">יש טיוטה שעוד לא באתר</span>}
+              {f.draft !== null && <span className="rounded-md bg-violet-100 px-2 py-0.5 text-xs text-violet-900 dark:bg-violet-950 dark:text-violet-200">יש טיוטה שעוד לא באתר</span>}
             </label>
             {f.field === "image" ? (
               <div className="flex flex-wrap items-center gap-3">
                 {valueOf(f) && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={valueOf(f)} alt="" className="aspect-[3/2] w-36 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700" />
+                  <img src={valueOf(f)} alt="" className="aspect-[3/2] w-36 rounded-xl object-cover" />
                 )}
                 <button type="button" id={props.id} className={manageButtonClass()} onClick={() => setPicking(f.field)}>
                   {valueOf(f) ? "החלפת התמונה" : "בחירת תמונה"}
@@ -219,7 +219,7 @@ function Fields({ info, onDirty, onSaved }: { info: ItemInfo; onDirty: (dirty: b
               <input type="text" {...props} />
             )}
             {f.state === "conflict" && (
-              <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-700">
+              <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950">
                 <p className="font-semibold">הטקסט השתנה בינתיים גם בקוד האתר. צריך לבחור נוסח.</p>
                 <p>הנוסח החדש: {f.base}</p>
                 <div className="flex flex-wrap gap-2">
@@ -304,7 +304,7 @@ function Order({ info, onDirty, onSaved }: { info: ItemInfo; onDirty: (dirty: bo
   }
 
   return (
-    <details className="rounded-2xl ring-1 ring-slate-200 dark:ring-slate-700">
+    <details className="rounded-2xl bg-slate-100 dark:bg-slate-800/60">
       <summary className="flex min-h-12 cursor-pointer items-center px-4 font-bold">{o.label}</summary>
       <ol className="divide-y divide-slate-200 px-2 dark:divide-slate-700">
         {items.map((item, i) => (

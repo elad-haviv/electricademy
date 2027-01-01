@@ -12,7 +12,7 @@ export function RegQuote(props: RegQuoteProps) {
   const entry = getLegislationEntry(doc);
   if (!entry || !quoteParagraphs(doc, quote)) {
     return (
-      <aside className="my-6 rounded-xl bg-amber-50 p-4 text-sm ring-1 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800">
+      <aside className="my-6 rounded-xl bg-amber-50 p-4 text-sm dark:bg-amber-950/40">
         <p className="font-bold">{reg}: הציטוט הוסר</p>
         <p className="mt-1">
           הנוסח שנכתב כאן אינו זהה לנוסח שבמאגר החקיקה של האתר, ולכן אינו מוצג.{" "}
@@ -33,13 +33,13 @@ export function InterpretationQuote({ id, quotes, verified }: { id: string; quot
   const href = `/law/interpretations/${id}`;
   if (!item || quotes.some((q) => !interpretationHasQuote(id, q))) {
     return (
-      <aside className="my-6 rounded-xl bg-amber-50 p-4 text-sm ring-1 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800">
+      <aside className="my-6 rounded-xl bg-amber-50 p-4 text-sm dark:bg-amber-950/40">
         <p className="font-bold">פירוש {id}: הציטוט הוסר, כי הוא אינו זהה לנוסח שבמאגר.</p>
       </aside>
     );
   }
   return (
-    <figure className="quote-box my-6 rounded-xl bg-white p-4 ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
+    <figure className="quote-box my-6 rounded-xl bg-white p-4 dark:bg-slate-900 shadow-plate">
       <p className="!mt-0 !mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
         <span className="rounded-md bg-slate-900 px-2 py-0.5 text-spark-300 dark:bg-slate-700">
           ועדת הפירושים, <bdi dir="ltr">{id}</bdi>

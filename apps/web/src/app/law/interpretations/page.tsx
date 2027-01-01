@@ -41,7 +41,7 @@ export default async function InterpretationsPage() {
         eyebrow={<span className="text-sm font-bold text-spark-300">ספרייה מקצועית</span>}
       />
       <InterpretationIndex groups={groups} />
-      <aside className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+      <aside className="rounded-2xl bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
         <p className="font-bold">על הפירושים</p>
         <p className="mt-1">
           החלטות ועדת הפירושים נלקחו מ

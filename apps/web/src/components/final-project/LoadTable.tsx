@@ -267,7 +267,7 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
             </button>
           ))}
         </div>
-        {example ? <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-950 dark:bg-amber-900 dark:text-amber-50">ארגז חול, לא נשמר</span> : <SaveState store={store} snap={snap} />}
+        {example ? <span className="rounded-md bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-950 dark:bg-amber-900 dark:text-amber-50">ארגז חול, לא נשמר</span> : <SaveState store={store} snap={snap} />}
         <div className="ms-auto flex">
           <button type="button" disabled={!snap.canUndo} onClick={store.undo} className={linkButton}>
             ביטול פעולה
@@ -281,7 +281,7 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
       </div>
 
       {snap.status === "conflict" && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
           <span className="font-semibold">התיק השתנה במכשיר אחר או בלשונית אחרת. מה שהקלדתם כאן עוד לא נשמר.</span>
           <span className="flex flex-wrap gap-2">
             <button type="button" onClick={() => store.resolve("theirs")} className={buttonClass("secondary", "min-h-11")}>
@@ -339,7 +339,7 @@ function LoadTable({ store, example, onExample }: { store: ProjectStore; example
         {toast && <span key={toast.id}>{toast.text}</span>}
       </p>
       {toast && (
-        <div className="fixed inset-x-0 bottom-6 z-30 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-white/20 max-lg:hidden dark:bg-slate-100 dark:text-slate-900">
+        <div className="fixed inset-x-0 bottom-6 z-30 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg max-lg:hidden dark:bg-slate-100 dark:text-slate-900">
           {toast.text}
           {toast.undo && (
             <button type="button" onClick={() => endMessage(true)} className="min-h-11 px-2 text-spark-300 underline dark:text-brand-800">
@@ -555,7 +555,7 @@ function Grid(props: LayoutProps & { example: boolean }) {
         original.current = { el, value: isText(el) ? el.value : "" };
       }}
       className={cn(// Where the whole table fits, nothing scrolls sideways and the column heads can stay in view.
-        "load-grid hidden overflow-x-auto xl:group-data-[panel=closed]/lesson:overflow-visible rounded-(--radius-card) bg-white ring-1 lg:block dark:bg-slate-900", props.example ? "ring-2 ring-amber-400" : "ring-slate-300 dark:ring-slate-700")}
+        "load-grid hidden overflow-x-auto xl:group-data-[panel=closed]/lesson:overflow-visible rounded-(--radius-card) bg-white shadow-plate lg:block dark:bg-slate-900", props.example ? "picked [--picked:var(--color-amber-400)]" : "")}
     >
       <table className={cn("w-full table-fixed border-collapse text-sm", compact ? "min-w-[47.9rem]" : "min-w-[61rem]")}>
         <caption className="sr-only">טבלת העומסים לפי לוחות. מקלידים בתאים, והעמודות המחושבות מתעדכנות מיד.</caption>
@@ -757,7 +757,7 @@ function PanelName({ store, panel, className }: { store: ProjectStore; panel: Pr
       placeholder="שם הלוח, למשל ל-1 קירור"
       onChange={(e) => store.setPanel(panel.id, { name: e.target.value })}
       onBlur={() => void store.flush()}
-      className={cn("h-11 min-w-0 rounded-lg bg-white px-2 text-base font-bold ring-1 ring-slate-300 outline-hidden placeholder:font-normal placeholder:text-slate-500 focus:ring-2 focus:ring-brand-600 lg:h-8 lg:text-sm dark:bg-slate-950 dark:ring-slate-600 dark:placeholder:text-slate-400 dark:focus:ring-brand-300", className)}
+      className={cn("h-11 min-w-0 rounded-lg bg-white px-2 text-base font-bold outline-hidden placeholder:font-normal placeholder:text-slate-500 focus:ring-2 focus:ring-brand-600 lg:h-8 lg:text-sm dark:bg-slate-950 dark:placeholder:text-slate-400 dark:focus:ring-brand-300 shadow-plate", className)}
     />
   );
 }
@@ -769,7 +769,7 @@ function FedFrom({ store, panel, panels }: { store: ProjectStore; panel: Project
       <select
         value={panel.fedFrom ?? ""}
         onChange={(e) => store.setPanel(panel.id, { fedFrom: e.target.value || null })}
-        className="h-11 max-w-44 rounded-lg bg-white px-2 text-base ring-1 ring-slate-300 lg:h-8 lg:text-sm dark:bg-slate-950 dark:ring-slate-600"
+        className="h-11 max-w-44 rounded-lg bg-white px-2 text-base lg:h-8 lg:text-sm dark:bg-slate-950 shadow-plate"
       >
         <option value="">הלוח הראשי</option>
         {panels
@@ -792,7 +792,7 @@ function Under({ row, result, ask, explained, verdict, checkGuess }: { row: Draf
   const value = toNumber(guess);
   const check = () => Number.isFinite(value) && checkGuess(row, value);
   return (
-    <div className="sticky start-2 max-w-3xl space-y-2 rounded-xl bg-brand-50 p-3 text-sm ring-1 ring-brand-200 dark:bg-brand-950/40 dark:ring-brand-900">
+    <div className="sticky start-2 max-w-3xl space-y-2 rounded-xl bg-brand-50 p-3 text-sm dark:bg-brand-950/40">
       {ask && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <label htmlFor={`g-${row.key}`} className="font-semibold">
@@ -814,7 +814,7 @@ function Under({ row, result, ask, explained, verdict, checkGuess }: { row: Draf
                 e.preventDefault();
                 check();
               }}
-              className="h-11 w-24 rounded-lg bg-white px-2 font-mono text-base ring-1 ring-control dark:bg-slate-950 dark:ring-control-dark"
+              className="h-11 w-24 rounded-lg bg-slate-100 px-2 font-mono text-base dark:bg-slate-950 field-line"
             />
             <button type="button" disabled={!Number.isFinite(value)} onClick={check} className={buttonClass("primary", "min-h-11")}>
               בדיקה
@@ -913,7 +913,7 @@ function RowMenu({
       role="dialog"
       aria-label={`פעולות: ${row.name.trim() || row.id}`}
       style={{ left: at.left, top: at.top, right: "auto", bottom: "auto" }}
-      className="lesson-widget fixed m-0 w-64 rounded-xl bg-white p-1.5 text-slate-900 shadow-xl ring-1 ring-slate-300 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-600"
+      className="lesson-widget fixed m-0 w-64 rounded-xl bg-white p-1.5 text-slate-900 shadow-xl dark:bg-slate-900 dark:text-slate-100 shadow-plate"
     >
       <p className="px-3 py-1 text-xs text-slate-600 dark:text-slate-400">
         שורה <Ltr>{row.id}</Ltr>
@@ -928,7 +928,7 @@ function RowMenu({
         <div className="flex items-end gap-1 px-3 py-1.5">
         <label className="block min-w-0 flex-1 text-sm font-semibold">
           העברה ללוח
-          <select value={target} onChange={(e) => setTarget(e.target.value)} className="mt-1 h-11 w-full rounded-lg bg-white px-2 text-base font-normal ring-1 ring-control dark:bg-slate-950 dark:ring-control-dark">
+          <select value={target} onChange={(e) => setTarget(e.target.value)} className="mt-1 h-11 w-full rounded-lg bg-slate-100 px-2 text-base font-normal dark:bg-slate-950 field-line">
             {panels.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.id === MAIN_BOARD_ID ? MAIN_GROUP : panelName(p)}
@@ -970,7 +970,7 @@ function Cards({ notice, noticeAt, ...props }: LayoutProps & { notice: ReactNode
         return (
           <Fragment key={g.panel.id}>
             {noticeAt === g.panel.id && notice}
-            <section data-panel-group={g.panel.id} aria-label={main ? MAIN_GROUP : panelName(g.panel)} className="overflow-hidden rounded-(--radius-card) bg-white ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
+            <section data-panel-group={g.panel.id} aria-label={main ? MAIN_GROUP : panelName(g.panel)} className="overflow-hidden rounded-(--radius-card) bg-white dark:bg-slate-900 shadow-plate">
               <div className="space-y-1.5 bg-slate-100 p-2 dark:bg-slate-800">
                 <div className="flex items-center gap-1">
                   <Chevron open={shown} name={main ? MAIN_GROUP : panelName(g.panel)} onClick={() => toggle(g.panel.id)} />
@@ -1137,7 +1137,7 @@ function CardRow({ store, row, ghost, ask, explained, verdict, paste, checkGuess
               errorId={focus.shown.includes(f.field) ? errorId : undefined}
               onFocusCell={focus.setActive} onBlurCell={focus.leaveCell}
               paste={paste}
-              className={cn("min-h-11 rounded-lg", f.field !== "name" && f.field !== "note" && "h-11", !focus.shown.includes(f.field) && "bg-white ring-1 ring-control focus:ring-2 dark:bg-slate-950 dark:ring-control-dark")}
+              className={cn("min-h-11 rounded-lg", f.field !== "name" && f.field !== "note" && "h-11", !focus.shown.includes(f.field) && "bg-slate-100 field-line focus:ring-2 dark:bg-slate-950")}
             />
           </div>
         ))}
@@ -1182,10 +1182,10 @@ function Installation({ store, snap }: { store: ProjectStore; snap: ProjectSnaps
   const ks = simultaneityOf(table);
   const sum = summarizeLoads(results);
   const main = ks === null ? null : summarizeLoads(results, { simultaneity: ks });
-  const field = "h-11 w-full rounded-lg bg-white px-2 text-base ring-1 ring-control outline-hidden focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark dark:focus:ring-brand-300";
+  const field = "h-11 w-full rounded-lg bg-slate-100 px-2 text-base outline-hidden focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:focus:ring-brand-300 field-line";
   const bad = touched && ks === null;
   return (
-    <section aria-label="כל המתקן" className="space-y-3 rounded-(--radius-card) bg-white p-4 ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
+    <section aria-label="כל המתקן" className="space-y-3 rounded-(--radius-card) bg-white p-4 dark:bg-slate-900 shadow-plate">
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
         <h3 className="font-bold">כל המתקן</h3>
         <span className="text-sm">

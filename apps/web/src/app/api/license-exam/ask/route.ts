@@ -36,8 +36,8 @@ export async function POST(request: Request) {
     return fail(
       429,
       settings.tier === "free"
-        ? "ניצלתם את מכסת ההתייעצות היומית עם AI. היא מתחדשת מחר בחצות, ובמנוי יש מכסה גדולה יותר ומודל מתקדם יותר."
-        : "ניצלתם את מכסת ההתייעצות היומית עם AI. היא מתחדשת מחר בחצות.",
+        ? "ניצלתם את מכסת ההתייעצות היומית עם AI. היא מתחדשת הלילה בחצות, ובמנוי יש מכסה גדולה יותר ומודל מתקדם יותר."
+        : "ניצלתם את מכסת ההתייעצות היומית עם AI. היא מתחדשת הלילה בחצות.",
       "day",
       { quota: { tier: settings.tier, used: settings.tokensPerDay, limit: settings.tokensPerDay }, ...(settings.tier === "free" ? { upgrade: true } : {}) },
     );

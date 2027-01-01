@@ -9,9 +9,9 @@ import type { LessonVideo, UnitVideos } from "@/lib/videos";
 import { readSaved, save } from "./position";
 
 const RATES = [1, 1.25, 1.5, 2];
-const chip = "inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-sm font-semibold ring-1 transition";
-const chipOff = "bg-white text-slate-700 ring-slate-300 hover:ring-brand-500 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700";
-const chipOn = "bg-brand-700 text-white ring-brand-700 dark:bg-brand-600";
+const chip = "inline-flex min-h-11 items-center gap-2 rounded-md px-3.5 text-sm font-semibold transition";
+const chipOff = "bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-200";
+const chipOn = "bg-brand-700 text-white dark:bg-brand-600";
 
 function showCaptions(video: HTMLVideoElement | null, on: boolean) {
   const track = video?.textTracks[0];
@@ -139,7 +139,7 @@ export function UnitPlayer({ id, title, unit, first, previousUnit, nextUnit }: {
         </div>
 
         {broken && (
-          <div role="alert" className="rounded-xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-300 dark:bg-amber-950/50 dark:text-amber-100 dark:ring-amber-800">
+          <div role="alert" className="rounded-xl bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
             <p className="font-semibold">הסרטון לא נטען. אולי אין קליטה, או שהעמוד פתוח כבר זמן רב.</p>
             {/* a new page brings new addresses, and the film goes on from where it was */}
             <button type="button" onClick={() => window.location.reload()} className={buttonClass("primary", "mt-3 min-h-11")}>
@@ -220,7 +220,7 @@ export function UnitPlayer({ id, title, unit, first, previousUnit, nextUnit }: {
         </section>
 
         {current.chapters.length > 1 && (
-          <details className="rounded-xl ring-1 ring-slate-200 dark:ring-slate-800">
+          <details className="rounded-xl">
             <summary className="flex min-h-12 cursor-pointer items-center px-4 font-bold">מה יש בשיעור</summary>
             <ol className="px-2 pb-2">
               {current.chapters.map((c) => (
@@ -276,7 +276,7 @@ function Row({ video: v, number, here, watched, onOpen }: { video: LessonVideo; 
       type="button"
       onClick={onOpen}
       aria-current={here ? "true" : undefined}
-      className={cn("flex w-full items-center gap-3 rounded-xl p-2 text-start ring-1 transition", here ? "bg-brand-50 ring-brand-500 dark:bg-brand-950" : "ring-transparent hover:bg-slate-100 dark:hover:bg-slate-900")}
+      className={cn("flex w-full items-center gap-3 rounded-xl p-2 text-start transition", here ? "bg-brand-50 dark:bg-brand-950" : "ring-transparent hover:bg-slate-100 dark:hover:bg-slate-900")}
     >
       {/* the poster comes from a signed address, so it is not for the image optimizer */}
       {/* eslint-disable-next-line @next/next/no-img-element */}

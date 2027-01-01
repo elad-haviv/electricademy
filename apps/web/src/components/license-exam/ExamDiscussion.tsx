@@ -91,7 +91,7 @@ export async function ExamDiscussion({ n, userId }: { n: number; userId: string 
 function Comment({ c, userId, n, canMark, manages }: { c: ExamCommentView; userId: string | null; n: number; canMark: boolean; manages: boolean }) {
   if (c.deleted) return <p className="text-sm text-slate-500 italic dark:text-slate-400">התגובה נמחקה.</p>;
   return (
-    <article className={cn("space-y-1", c.helped && "rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:ring-emerald-900")}>
+    <article className={cn("space-y-1", c.helped && "rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40")}>
       {c.helped && (
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-emerald-900 dark:text-emerald-200">
           <CheckCircle2 className="size-4 shrink-0" aria-hidden />

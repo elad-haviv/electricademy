@@ -27,7 +27,7 @@ export default function ToolsCatalogPage() {
                 <Link href={`/tools/${tool.slug}`} className="group block h-full rounded-(--radius-card) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
                   <Card className="flex h-full flex-col transition group-hover:ring-brand-400 dark:group-hover:ring-brand-600">
                     <div className="flex items-start justify-between gap-2">
-                      <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-300 ring-1 ring-brand-400/40 shadow-[0_0_24px_-6px] shadow-brand-500">
+                      <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#1b3a86] text-brand-200">
                         <tool.icon className="size-7" />
                       </span>
                       {tool.tier === "pro" ? <Badge tone="pro">Pro</Badge> : <Badge tone="success">חינם</Badge>}

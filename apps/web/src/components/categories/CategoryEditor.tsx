@@ -168,7 +168,7 @@ export function CategoryEditor({ kind, items, initial, revision: initialRevision
         <Plus className="size-4" aria-hidden />
         קטגוריה חדשה
       </Button>
-      <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-300 bg-white p-3 shadow-lg md:bottom-4 dark:border-slate-700 dark:bg-slate-900">
+      <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow-lg md:bottom-4 dark:bg-slate-900 shadow-plate">
         <Button type="button" onClick={save} disabled={!dirty || saving}>
           {saving ? "שומר..." : "שמירה"}
         </Button>

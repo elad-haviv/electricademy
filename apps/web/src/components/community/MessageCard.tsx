@@ -421,7 +421,7 @@ function EditBox({ asManager, onClose, onDone, ...m }: MessageCardProps & { asMa
     onClose();
   }
   return (
-    <div className={cn("space-y-3", asManager && "rounded-2xl bg-violet-50 p-3 ring-1 ring-violet-200 lg:p-4 dark:bg-violet-950/60 dark:ring-violet-800")}>
+    <div className={cn("space-y-3", asManager && "rounded-2xl bg-violet-50 p-3 lg:p-4 dark:bg-violet-950/60")}>
       {asManager && (
         <div className="space-y-1 text-sm">
           <p className="text-base font-bold">עריכת ההודעה של <bdi>{m.author.name}</bdi></p>

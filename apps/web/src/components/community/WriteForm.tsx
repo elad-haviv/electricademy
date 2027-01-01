@@ -129,7 +129,7 @@ function Notes({ w, children }: { w: Writing; children?: ReactNode }) {
       )}
       {children}
       {w.asked && (
-        <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900">
+        <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           נראה שיש כאן {w.asked === "phone" ? "מספר טלפון" : "כתובת מייל"}. ההודעה גלויה לכל מי שנכנס לאתר. אם זה בסדר, לחצו שוב על הפרסום.
         </p>
       )}

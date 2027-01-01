@@ -18,7 +18,7 @@ export function MiniQuiz({
   const [picked, setPicked] = useState<number | null>(null);
   const answered = picked !== null;
   return (
-    <section className="my-8 rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+    <section className="my-8 rounded-2xl bg-white p-5 dark:bg-slate-900 shadow-plate">
       <p className="mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300">שאלת בדיקה</p>
       <p className="mb-4 font-semibold">
         <Mixed text={question} />
@@ -31,11 +31,11 @@ export function MiniQuiz({
             disabled={answered}
             onClick={() => setPicked(i)}
             className={cn(
-              "rounded-xl px-4 py-3 text-start ring-1 transition",
-              !answered && "ring-slate-200 hover:bg-slate-50 dark:ring-slate-700 dark:hover:bg-slate-800",
-              answered && i === answer && "bg-emerald-50 ring-2 ring-emerald-500 dark:bg-emerald-950/50",
-              answered && i === picked && i !== answer && "bg-rose-50 ring-2 ring-rose-500 dark:bg-rose-950/50",
-              answered && i !== answer && i !== picked && "opacity-60 ring-slate-200 dark:ring-slate-700",
+              "rounded-xl px-4 py-3 text-start transition",
+              !answered && "bg-brand-100/60 hover:bg-brand-200 dark:bg-slate-800 dark:hover:bg-slate-700",
+              answered && i === answer && "bg-emerald-50 picked [--picked:var(--color-emerald-500)] dark:bg-emerald-950/50",
+              answered && i === picked && i !== answer && "bg-rose-50 picked [--picked:var(--color-rose-500)] dark:bg-rose-950/50",
+              answered && i !== answer && i !== picked && "opacity-60",
             )}
           >
             <span dir="auto">

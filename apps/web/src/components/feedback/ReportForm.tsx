@@ -95,7 +95,7 @@ export function ReportForm({ about, marked, onClose }: { about: string; marked?:
           {(Object.entries(FEEDBACK_KINDS) as [FeedbackKind, string][]).map(([key, label]) => (
             <label
               key={key}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-white px-3.5 text-sm font-semibold ring-1 ring-control has-checked:bg-slate-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 md:min-h-9 dark:bg-slate-950 dark:ring-control-dark dark:has-checked:bg-slate-100 dark:has-checked:text-slate-900"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-slate-100 px-3.5 text-sm font-semibold has-checked:bg-slate-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 md:min-h-9 dark:bg-slate-950 dark:has-checked:bg-slate-100 dark:has-checked:text-slate-900 field-line"
             >
               {/* a second click takes the choice off, as it is not a must */}
               <input type="radio" name={name} className="sr-only" checked={kind === key} onChange={() => setKind(key)} onClick={() => kind === key && setKind(null)} />

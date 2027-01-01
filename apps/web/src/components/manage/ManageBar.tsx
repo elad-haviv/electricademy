@@ -63,7 +63,7 @@ export function ManageMenu({ attention }: { attention: number }) {
               <Link href="/admin" className={row} onClick={close}>
                 <LayoutDashboard className={icon} aria-hidden />
                 מרכז הניהול
-                {attention > 0 && <span className="ms-auto rounded-full bg-rose-100 px-2.5 py-0.5 text-xs text-rose-800 dark:bg-rose-950 dark:text-rose-200">{attention} מחכים</span>}
+                {attention > 0 && <span className="ms-auto rounded-md bg-rose-100 px-2.5 py-0.5 text-xs text-rose-800 dark:bg-rose-950 dark:text-rose-200">{attention} מחכים</span>}
               </Link>
             </li>
             <li className="py-2">

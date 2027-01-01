@@ -38,7 +38,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <button className={manageButtonClass("solid")}>חיפוש</button>
       </form>
       <h2 className="mb-3 text-lg font-bold">{words ? "תוצאות" : "מנהלים ומנויי Pro"}</h2>
-      <ul className="divide-y divide-slate-200 rounded-2xl bg-white ring-1 ring-slate-200 dark:divide-slate-700 dark:bg-slate-900 dark:ring-slate-700">
+      <ul className="divide-y divide-slate-200 rounded-2xl bg-white dark:divide-slate-700 dark:bg-slate-900 shadow-plate">
         {rows.map((u) => {
           const mine = plans.filter((p) => p.email === u.email);
           const paid = mine.some((p) => ![MANUAL_PROVIDER, "grant"].includes(p.provider));

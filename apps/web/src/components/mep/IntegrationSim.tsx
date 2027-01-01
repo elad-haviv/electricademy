@@ -4,9 +4,9 @@ import { useState } from "react";
 import { cn } from "@electricademy/ui";
 import { SCENARIOS, SYSTEMS, type SystemKey } from "./regime";
 
-const button = "min-h-11 rounded-xl px-4 py-2 text-start ring-1 transition disabled:opacity-60";
-const idle = "bg-white ring-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:ring-slate-700 dark:hover:bg-slate-800";
-const chosen = "bg-brand-50 ring-2 ring-brand-600 dark:bg-brand-950/50";
+const button = "min-h-11 rounded-xl px-4 py-2 text-start transition disabled:opacity-60";
+const idle = "bg-brand-100/60 hover:bg-brand-200 dark:bg-slate-800 dark:hover:bg-slate-700";
+const chosen = "bg-brand-200 picked [--picked:var(--color-brand-600)] dark:bg-brand-950/50";
 const primary = "mt-4 min-h-11 rounded-xl bg-brand-700 px-5 py-2 font-semibold text-white hover:bg-brand-800";
 
 /**
@@ -30,7 +30,7 @@ export function IntegrationSim() {
   }
 
   return (
-    <section aria-label="סימולטור: בדיקת אינטגרציה" className="lesson-widget my-8 rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+    <section aria-label="סימולטור: בדיקת אינטגרציה" className="lesson-widget my-8 rounded-2xl bg-white p-5 dark:bg-slate-900 shadow-plate">
       <p className="mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300">מתרגלים: בדיקת אינטגרציה בבניין הליווי</p>
       <p className="mb-3 font-semibold">בוחרים אירוע, מסמנים מה צפוי לפעול, ואז מוצאים את החריגה.</p>
       <div role="group" aria-label="האירוע" className="grid gap-2 sm:grid-cols-2">
@@ -75,7 +75,7 @@ export function IntegrationSim() {
               const missed = guess.includes(key) !== due;
               return (
                 <li key={key} className="!m-0">
-                  <button type="button" aria-pressed={picked} onClick={() => setReported(key)} className={cn(button, "w-full", picked ? (right ? "bg-emerald-50 ring-2 ring-emerald-600 dark:bg-emerald-950/50" : "bg-rose-50 ring-2 ring-rose-600 dark:bg-rose-950/50") : idle)}>
+                  <button type="button" aria-pressed={picked} onClick={() => setReported(key)} className={cn(button, "w-full", picked ? (right ? "bg-emerald-50 picked [--picked:var(--color-emerald-600)] dark:bg-emerald-950/50" : "bg-rose-50 picked [--picked:var(--color-rose-600)] dark:bg-rose-950/50") : idle)}>
                     <span className="block font-semibold">{name}</span>
                     <span className="block text-sm text-slate-600 dark:text-slate-400">
                       לפי המשטר: {due ? "פועלת" : "אין שינוי במצב"} · דיווח: {seen}

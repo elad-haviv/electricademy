@@ -35,7 +35,7 @@ export function QueueTools({ target, hidden, author }: { target: { type: "thread
         )}
       </div>
       {open && (
-        <div className="space-y-3 rounded-xl bg-violet-50 p-4 ring-1 ring-violet-200 dark:bg-violet-950/60 dark:ring-violet-800">
+        <div className="space-y-3 rounded-xl bg-violet-50 p-4 dark:bg-violet-950/60">
           {open === "suspend" && <Chips legend={`השעיית הכתיבה של ${author.name}: לכמה זמן`} options={SUSPENSIONS} value={period} onChange={setPeriod} />}
           <WhyFields value={why} onChange={setWhy} who={open === "suspend" ? "רק המושעה יראה אותה" : undefined} />
           <ManageButton

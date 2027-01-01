@@ -64,7 +64,7 @@ interface LogEntry {
 }
 
 const PAGE = "/products/flow-engine";
-const LOGO_BOX = "flex h-11 min-w-0 items-center gap-2 justify-self-start rounded-2xl border border-slate-800 bg-slate-900/90 px-2.5";
+const LOGO_BOX = "flex h-11 min-w-0 items-center gap-2 justify-self-start rounded-2xl bg-slate-900/90 px-2.5";
 
 /**
  * `onOwnPage`: on the page of Flow Engine itself, where the links to that page are left out. `compact`: in the narrow
@@ -192,7 +192,7 @@ export function FlowEngineWidget({ onOwnPage = false, compact = false, onChange 
           </Link>
         )}
 
-        <div role="radiogroup" aria-label="מצב עבודה" className="grid h-11 w-48 grid-cols-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-1">
+        <div role="radiogroup" aria-label="מצב עבודה" className="grid h-11 w-48 grid-cols-2 rounded-2xl bg-slate-900/90 p-1">
           {/* aria-disabled and not disabled, so that the keyboard and the tooltip still reach the reason */}
           <button
             type="button"
@@ -217,7 +217,7 @@ export function FlowEngineWidget({ onOwnPage = false, compact = false, onChange 
           onClick={reset}
           aria-label="איפוס הרשת"
           title="איפוס"
-          className="grid size-11 place-items-center justify-self-end rounded-2xl border border-slate-800 bg-slate-900/90 text-slate-300 hover:text-white"
+          className="grid size-11 place-items-center justify-self-end rounded-2xl bg-slate-900/90 text-slate-300 hover:text-white"
         >
           <RotateCcw className="size-4" aria-hidden />
         </button>
@@ -293,7 +293,7 @@ export function FlowEngineWidget({ onOwnPage = false, compact = false, onChange 
           })}
         </svg>
         <span
-          className={`absolute end-3 top-8 flex items-center gap-1.5 rounded-full border bg-slate-900/90 px-3 py-1.5 text-xs font-bold ${alerts ? "border-red-800 text-red-300" : "border-slate-700 text-slate-200"}`}
+          className={`absolute end-3 top-8 flex items-center gap-1.5 rounded-md border bg-slate-900/90 px-3 py-1.5 text-xs font-bold ${alerts ? "border-red-800 text-red-300" : "border-slate-700 text-slate-200"}`}
         >
           <Bell className="size-3.5" aria-hidden />
           {alerts ? "תקלה" : "תקין"}
@@ -302,7 +302,7 @@ export function FlowEngineWidget({ onOwnPage = false, compact = false, onChange 
 
       {/* The app's side panels, under the canvas */}
       <div className={`grid gap-2 p-2 ${compact ? "" : "sm:grid-cols-2"}`}>
-        <section className={`rounded-2xl border border-slate-800 bg-slate-900/90 p-3 ${compact ? "min-h-52" : "sm:order-2 sm:min-h-[14.5rem]"}`}>
+        <section className={`rounded-2xl bg-slate-900/90 p-3 ${compact ? "min-h-52" : "sm:order-2 sm:min-h-[14.5rem]"}`}>
           <h2 className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-white">
             <Activity className="size-4 text-blue-400" aria-hidden />
             מצב סימולציה
@@ -311,7 +311,7 @@ export function FlowEngineWidget({ onOwnPage = false, compact = false, onChange 
         </section>
 
         {!compact && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-3" aria-live="polite">
+        <section className="rounded-2xl bg-slate-900/90 p-3" aria-live="polite">
           <h2 className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-white">
             <Clipboard className="size-4 text-blue-400" aria-hidden />
             יומן מיתוגים
@@ -321,9 +321,9 @@ export function FlowEngineWidget({ onOwnPage = false, compact = false, onChange 
           ) : (
             <ol className="max-h-48 space-y-1.5 overflow-y-auto" tabIndex={0} aria-label="שורות היומן">
               {log.map((e) => (
-                <li key={e.id} className="rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5">
+                <li key={e.id} className="rounded-xl bg-slate-800 px-2.5 py-1.5">
                   <span className="flex items-center justify-between">
-                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-blue-700 px-1 text-[11px] font-bold text-white">{e.id}</span>
+                    <span className="grid h-5 min-w-5 place-items-center rounded-md bg-blue-700 px-1 text-[11px] font-bold text-white">{e.id}</span>
                     <span dir="ltr" className="font-mono text-[11px] text-slate-300">
                       {e.time}
                     </span>
@@ -358,7 +358,7 @@ function CardHead({ id, badge, state }: { id: CompId; badge?: { text: string; to
   const { name, type } = describe(id);
   return (
     <div className="flex items-center gap-2.5">
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800">
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-800">
         <svg viewBox="-8 -2 56 48" className="size-9" aria-hidden>
           <CompSymbol id={id} />
         </svg>
@@ -367,7 +367,7 @@ function CardHead({ id, badge, state }: { id: CompId; badge?: { text: string; to
         <h3 className="truncate text-base leading-tight font-bold text-white">{name}</h3>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-300">
           {type !== name && type}
-          {badge && <span className={`rounded-full px-2 py-0.5 font-semibold ${badge.tone}`}>{badge.text}</span>}
+          {badge && <span className={`rounded-md px-2 py-0.5 font-semibold ${badge.tone}`}>{badge.text}</span>}
         </p>
       </div>
       {state && <span className={`ms-auto self-start text-lg leading-tight font-extrabold ${STATE[state].tone}`}>{STATE[state].name}</span>}
@@ -502,7 +502,7 @@ function Tiles({ items }: { items: [string, string, string][] }) {
   return (
     <div className="grid grid-cols-3 gap-1.5">
       {items.map(([k, v, unit]) => (
-        <div key={k} className="rounded-xl border border-slate-700 px-2 py-1.5">
+        <div key={k} className="rounded-xl px-2 py-1.5">
           <div className="text-[11px] text-slate-400">{k}</div>
           <div dir="ltr" className="text-end text-sm font-bold whitespace-nowrap text-white">
             {v}

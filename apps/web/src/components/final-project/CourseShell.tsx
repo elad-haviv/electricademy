@@ -128,7 +128,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => remember(!open)}
-          className="hidden min-h-11 items-center gap-2 rounded-lg px-3 font-semibold ring-1 ring-white/40 ring-inset hover:bg-white/10 lg:inline-flex"
+          className="hidden min-h-11 items-center gap-2 rounded-lg px-3 font-semibold hover:bg-white/10 lg:inline-flex"
         >
           <span aria-hidden>{open ? "⇤" : "⇥"}</span>
           {open ? "מזעור התיק" : "תיק הפרויקט"} {badge}
@@ -142,7 +142,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
             setSheet(true);
           }}
           aria-haspopup="dialog"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold whitespace-nowrap ring-1 ring-white/40 ring-inset lg:hidden"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold whitespace-nowrap lg:hidden"
         >
           תיק הפרויקט {badge}
         </button>
@@ -151,7 +151,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
       <div className={cn(open && "lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-8")}>
         <article data-panel={open ? "open" : "closed"} className={cn("group/lesson mx-auto w-full max-w-3xl", open && "lg:max-w-none")}>
           {fromCheck && (
-            <p className="mb-4 flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-brand-50 px-4 py-1 text-sm ring-1 ring-brand-300 dark:bg-brand-950/50 dark:ring-brand-800">
+            <p className="mb-4 flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-brand-50 px-4 py-1 text-sm dark:bg-brand-950/50">
               הגעתם מבדיקת העקביות. תקנו כאן, וחזרו לראות שהסתירה נעלמה.
               <Link href="/tracks/final-project/finish/own-project#consistency" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline dark:text-brand-300">
                 חזרה לבדיקה
@@ -167,7 +167,7 @@ export function CourseShell({ place, children }: { place: ShellPlace; children: 
           onKeyDown={(e) => {
             if (e.key === "Escape") minimise();
           }}
-          className={cn("max-lg:hidden", open && "sticky top-[8.75rem] max-h-[calc(100dvh-9.75rem)] self-start overflow-y-auto overscroll-contain rounded-(--radius-card) bg-white ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700")}
+          className={cn("max-lg:hidden", open && "sticky top-[8.75rem] max-h-[calc(100dvh-9.75rem)] self-start overflow-y-auto overscroll-contain rounded-(--radius-card) bg-white dark:bg-slate-900 shadow-plate")}
         >
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white ps-4 pe-1 dark:border-slate-700 dark:bg-slate-900">
             <h2 className="font-bold">תיק הפרויקט שלי</h2>
@@ -199,7 +199,7 @@ function PanelContents({ place, tasks, isDone, tick, onGo }: { place: ShellPlace
           {tasks.map((t) => {
             const done = isDone(t);
             const mark = (
-              <span aria-hidden className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold", done ? "bg-emerald-700 text-white" : "ring-2 ring-slate-400 ring-inset dark:ring-slate-500")}>
+              <span aria-hidden className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold", done ? "bg-emerald-700 text-white" : "bg-slate-300 dark:bg-slate-600")}>
                 {done && "✓"}
               </span>
             );

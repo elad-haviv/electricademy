@@ -14,7 +14,7 @@ import { num } from "./format";
  */
 
 const SECTIONS = [25, 35, 50, 70] as const;
-const stepClass = "grid size-11 shrink-0 place-items-center rounded-xl bg-white text-xl font-bold ring-1 ring-slate-300 disabled:opacity-40 dark:bg-slate-950 dark:ring-slate-700";
+const stepClass = "grid size-11 shrink-0 place-items-center rounded-xl bg-white text-xl font-bold disabled:opacity-40 dark:bg-slate-950 shadow-plate";
 const CURRENT = 57;
 const POWER_FACTOR = 0.85;
 const BUDGET = 2;
@@ -45,7 +45,7 @@ export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: 
   const right = Number.isFinite(replied) && Math.abs(replied - answer) <= tolerance;
 
   return (
-    <section className="lesson-widget my-8 rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+    <section className="lesson-widget my-8 rounded-2xl bg-white p-5 dark:bg-slate-900 shadow-plate">
       <p className="mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300">משימה בסימולציה · רשות</p>
       <p className="mb-4 font-semibold">
         <Mixed text={task} />
@@ -68,7 +68,7 @@ export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: 
       </svg>
 
       <p className="my-3 flex flex-wrap items-center gap-2 text-sm">
-        <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold", tone.badge)} role="status">
+        <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-bold", tone.badge)} role="status">
           <span aria-hidden>{tone.icon}</span>
           {tone.word}
         </span>
@@ -98,7 +98,7 @@ export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: 
             type="button"
             aria-pressed={section === s}
             onClick={() => setSection(s)}
-            className={cn("min-h-11 rounded-xl font-mono text-sm font-bold ring-1", section === s ? "bg-slate-900 text-white ring-slate-900 dark:bg-slate-100 dark:text-slate-900" : "bg-white text-slate-800 ring-slate-300 dark:bg-slate-950 dark:text-slate-200 dark:ring-slate-700")}
+            className={cn("min-h-11 rounded-xl font-mono text-sm font-bold", section === s ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "bg-white text-slate-800 dark:bg-slate-950 dark:text-slate-200")}
           >
             <bdi dir="ltr">{s} mm²</bdi>
           </button>
@@ -126,7 +126,7 @@ export function FeederSim({ task, answer, tolerance = 2, explanation }: { task: 
               setReply(e.target.value);
               setChecked(false);
             }}
-            className="min-h-11 w-full rounded-xl bg-white px-3 font-mono text-base ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark"
+            className="min-h-11 w-full rounded-xl bg-slate-100 px-3 font-mono text-base outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 field-line"
           />
         </div>
         <button type="submit" disabled={reply.trim() === ""} className="min-h-11 rounded-xl bg-slate-900 px-5 font-semibold text-white disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900">

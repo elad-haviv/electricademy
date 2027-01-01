@@ -123,7 +123,7 @@ export function SimFrame({
               <button
                 type="button"
                 onClick={() => void wrapRef.current?.requestFullscreen()}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <Maximize2 className="size-3.5" aria-hidden />
                 מסך מלא
@@ -133,7 +133,7 @@ export function SimFrame({
               href={url}
               target="_blank"
               rel="noopener"
-              className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <ExternalLink className="size-3.5" aria-hidden />
               בלשונית חדשה
@@ -143,7 +143,7 @@ export function SimFrame({
       )}
 
       {allowed ? (
-        <div ref={wrapRef} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-lg dark:border-slate-800">
+        <div ref={wrapRef} className="overflow-hidden rounded-2xl bg-slate-950 shadow-lg">
           <iframe
             ref={frameRef}
             src={url}
@@ -173,7 +173,7 @@ export function SimFrame({
           {entries.map(([mod, s]) => (
             <span
               key={mod}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-bold ${
                 s.completed ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
               }`}
             >
@@ -190,7 +190,7 @@ export function SimFrame({
 function Status({ link, loggedIn }: { link: Link_; loggedIn: boolean }) {
   if (link === "connected") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+      <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
         <Radio className="size-3.5" aria-hidden />
         {loggedIn ? "מחובר: ההתקדמות נשמרת באזור שלכם" : "מחובר"}
         {!loggedIn && (
@@ -222,7 +222,7 @@ function EmbedPlaceholder({ slug, name, url, loaded }: { slug: string; name: str
   return (
     <section
       aria-labelledby="embed-consent-title"
-      className="flex min-h-[420px] flex-col justify-center rounded-2xl bg-white p-6 ring-1 ring-slate-200 sm:p-10 dark:bg-slate-900 dark:ring-slate-800"
+      className="flex min-h-[420px] flex-col justify-center rounded-2xl bg-white p-6 sm:p-10 dark:bg-slate-900 shadow-plate"
     >
       <div className="mx-auto max-w-xl space-y-4">
         <h2 id="embed-consent-title" className="text-xl font-extrabold">
@@ -258,7 +258,7 @@ function EmbedPlaceholder({ slug, name, url, loaded }: { slug: string; name: str
             href={url}
             target="_blank"
             rel="noopener"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold ring-1 ring-slate-300 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:ring-slate-700 dark:hover:bg-slate-800"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-slate-800"
           >
             <ExternalLink className="size-4" aria-hidden />
             פתיחה בלשונית חדשה

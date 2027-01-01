@@ -12,7 +12,7 @@ export function Drawing({ title, label, width, height, children, note }: { title
   return (
     <figure className="lesson-widget my-6">
       <figcaption className="mb-2 text-sm font-bold">{title}</figcaption>
-      <div role="region" aria-label={title} tabIndex={0} dir="ltr" className="overflow-x-auto rounded-xl bg-white p-2 sm:p-3 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div role="region" aria-label={title} tabIndex={0} dir="ltr" className="overflow-x-auto rounded-xl bg-white p-2 sm:p-3 dark:bg-slate-900 shadow-plate">
         <svg viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width * 1.5 }} className="mx-auto h-auto w-full [direction:ltr]" role="img" aria-label={label}>
           {children}
         </svg>

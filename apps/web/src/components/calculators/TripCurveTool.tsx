@@ -39,9 +39,9 @@ const EXPLAIN: Record<string, string> = {
 function Dial({ name, title, fn, options, index, format, sub, onChange }: { name: string; title: string; fn: TripFunction; options: number; index: number; format: string; sub: string; onChange: (index: number) => void }) {
   const angle = -135 + (270 * index) / (options - 1);
   const color = FN_COLOR[fn];
-  const step = `${CLEAR} grid h-11 w-7 shrink-0 place-items-center rounded-lg bg-slate-800 text-lg font-bold text-white ring-1 ring-slate-600 hover:bg-slate-700 disabled:opacity-35 min-[360px]:w-9 sm:w-11`;
+  const step = `${CLEAR} grid h-11 w-7 shrink-0 place-items-center rounded-lg bg-slate-800 text-lg font-bold text-white hover:bg-slate-700 disabled:opacity-35 min-[360px]:w-9 sm:w-11`;
   return (
-    <div className="rounded-xl bg-slate-900/70 p-2.5 ring-1 ring-slate-700">
+    <div className="rounded-xl bg-slate-900/70 p-2.5">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-xs text-slate-300">{title}</span>
         <bdi dir="ltr" className="font-mono text-lg font-extrabold" style={{ color }}>
@@ -96,7 +96,7 @@ function Toggle({ label, pressed, onClick, color }: { label: ReactNode; pressed:
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={cn(CLEAR, "inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-900/70 px-3 text-sm font-bold text-white ring-1 ring-slate-600 hover:bg-slate-800")}
+      className={cn(CLEAR, "inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-900/70 px-3 text-sm font-bold text-white hover:bg-slate-800")}
     >
       <span aria-hidden className="relative h-5 w-9 rounded-full transition-colors" style={{ background: pressed ? color : "#475569" }}>
         <span className={cn("absolute top-0.5 size-4 rounded-full bg-white transition-all", pressed ? "left-4.5" : "left-0.5")} />
@@ -155,7 +155,7 @@ export function TripCurveTool() {
       <div className="space-y-4 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-5 lg:space-y-0">
         {/* On a phone the chart stays in view while the dials below it are turned: `contents` makes the whole tool its scroll area. */}
         <div className="contents lg:col-span-7 lg:block">
-          <div className="sticky top-16 z-10 rounded-2xl bg-[#08112a] p-2 shadow-xl ring-1 ring-sky-400/35 lg:static lg:p-4">
+          <div className="sticky top-16 z-10 rounded-2xl bg-[#08112a] p-2 shadow-xl lg:static lg:p-4">
             <TripCurveChart
               settings={s}
               kept={kept}
@@ -172,7 +172,7 @@ export function TripCurveTool() {
               <span className="mb-1 block font-bold text-white">
                 זרם נומינלי <Ltr>In</Ltr>
               </span>
-              <select value={s.In} dir="ltr" onChange={(e) => setRating(Number(e.target.value))} className="min-h-11 w-full rounded-xl bg-slate-900 px-3 font-mono font-bold text-white ring-1 ring-slate-500">
+              <select value={s.In} dir="ltr" onChange={(e) => setRating(Number(e.target.value))} className="min-h-11 w-full rounded-xl bg-slate-900 px-3 font-mono font-bold text-white field-line">
                 {TRIP_OPTIONS.In.map((v) => (
                   <option key={v} value={v}>
                     {amps(v)}
@@ -180,7 +180,7 @@ export function TripCurveTool() {
                 ))}
               </select>
             </label>
-            <button type="button" onClick={() => setKept(kept ? null : s)} aria-pressed={kept !== null} className="min-h-11 rounded-xl bg-slate-900 px-3 text-sm font-bold text-white ring-1 ring-slate-500 hover:bg-slate-800">
+            <button type="button" onClick={() => setKept(kept ? null : s)} aria-pressed={kept !== null} className="min-h-11 plate [--plate:#33508f] px-4 text-sm font-bold text-white hover:[--plate:#4262a6]">
               {kept ? "הסתרת ההשוואה" : "שמירה להשוואה"}
             </button>
             <button

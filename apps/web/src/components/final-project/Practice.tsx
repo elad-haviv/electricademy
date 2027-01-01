@@ -6,12 +6,12 @@ import { cn } from "@electricademy/ui";
 import { Mixed } from "./Mixed";
 import { useStored, useTicks } from "./useStored";
 
-const choiceBase = "min-h-12 w-full rounded-xl px-4 py-3 text-start ring-1 transition";
-const choiceIdle = "bg-white ring-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:ring-slate-700 dark:hover:bg-slate-800";
-const choiceRight = "bg-emerald-50 ring-2 ring-emerald-600 dark:bg-emerald-950/50 dark:ring-emerald-500";
-const choiceWrong = "bg-rose-50 ring-2 ring-rose-600 dark:bg-rose-950/50 dark:ring-rose-500";
-const choiceDim = "bg-white opacity-60 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700";
-const box = "lesson-widget my-8 rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800";
+const choiceBase = "min-h-12 w-full rounded-xl px-4 py-3 text-start transition";
+const choiceIdle = "bg-brand-100/60 hover:bg-brand-200 dark:bg-slate-800 dark:hover:bg-slate-700";
+const choiceRight = "bg-emerald-50 picked [--picked:var(--color-emerald-600)] dark:bg-emerald-950/50";
+const choiceWrong = "bg-rose-50 picked [--picked:var(--color-rose-600)] dark:bg-rose-950/50";
+const choiceDim = "bg-brand-100/60 opacity-60 dark:bg-slate-800";
+const box = "lesson-widget my-8 rounded-2xl bg-white p-5 dark:bg-slate-900 shadow-plate";
 const eyebrow = "mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300";
 
 /**
@@ -45,7 +45,7 @@ export function Predict({
         </h2>
         <div role="group" aria-label="אפשרויות" className="grid gap-2 sm:grid-cols-2">
           {choices.map((c, i) => (
-            <button key={i} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)} className={cn(choiceBase, picked === i ? "bg-brand-50 ring-2 ring-brand-600 dark:bg-brand-950/50" : choiceIdle)}>
+            <button key={i} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)} className={cn(choiceBase, picked === i ? "bg-brand-200 picked [--picked:var(--color-brand-600)] dark:bg-[#1b3a86]" : choiceIdle)}>
               <Mixed text={c} />
             </button>
           ))}
@@ -66,12 +66,12 @@ export function Predict({
         {children}
       </div>
       {picked === null && unsure && (
-        <aside className="lesson-widget my-6 rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-300 dark:bg-emerald-950/40 dark:ring-emerald-800">
+        <aside className="lesson-widget my-6 rounded-xl bg-emerald-50 p-4 dark:bg-emerald-950/40">
           <strong>התשובה: <Mixed text={choices[answer]!} />.</strong> <Mixed text={feedback[answer] ?? ""} />
         </aside>
       )}
       {picked !== null && (
-        <aside className={cn("lesson-widget my-6 rounded-xl p-4 ring-1", picked === answer ? "bg-emerald-50 ring-emerald-300 dark:bg-emerald-950/40 dark:ring-emerald-800" : "bg-amber-50 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800")}>
+        <aside className={cn("lesson-widget my-6 rounded-xl p-4", picked === answer ? "bg-emerald-50 dark:bg-emerald-950/40" : "bg-amber-50 dark:bg-amber-950/40")}>
           <p>
             <strong>
               {picked === answer ? "נכון. " : "לא בדיוק. "}ניחשתם: <Mixed text={choices[picked]!} />.
@@ -208,7 +208,7 @@ export function FindMistake({
               <span className="min-w-0">
                 <Mixed text={text} />
               </span>
-              {found && i === wrong && <span className="ms-auto shrink-0 rounded-full bg-rose-700 px-2 py-0.5 text-xs font-bold text-white">הטעות</span>}
+              {found && i === wrong && <span className="ms-auto shrink-0 rounded-md bg-rose-700 px-2 py-0.5 text-xs font-bold text-white">הטעות</span>}
             </button>
           </li>
         ))}
@@ -256,7 +256,7 @@ export function ExaminerQuestion({ id, about, question, points }: { id: string; 
       {mark === "explained" && !open && <p className="mb-1 text-sm font-bold text-emerald-800 dark:text-emerald-300">✓ כבר הסברתם את זה</p>}
       <p className="text-sm text-slate-600 dark:text-slate-400">ענו בקול, כמו בהגנה על הפרויקט. אחר כך בדקו את עצמכם.</p>
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="mt-4 min-h-11 rounded-xl px-4 font-semibold text-brand-700 ring-1 ring-brand-300 dark:text-brand-300 dark:ring-brand-800">
+        <button type="button" onClick={() => setOpen(true)} className="mt-4 min-h-11 rounded-xl px-4 font-semibold text-brand-700 dark:text-brand-300">
           עניתי, להציג נקודות לתשובה
         </button>
       ) : (
@@ -271,7 +271,7 @@ export function ExaminerQuestion({ id, about, question, points }: { id: string; 
             <button type="button" aria-pressed={mark === "explained"} onClick={() => setMark("explained")} className={cn(choiceBase, mark === "explained" ? choiceRight : choiceIdle)}>
               הסברתי בלי להציץ
             </button>
-            <button type="button" aria-pressed={mark === "revisit"} onClick={() => setMark("revisit")} className={cn(choiceBase, mark === "revisit" ? "bg-amber-50 ring-2 ring-amber-500 dark:bg-amber-950/50" : choiceIdle)}>
+            <button type="button" aria-pressed={mark === "revisit"} onClick={() => setMark("revisit")} className={cn(choiceBase, mark === "revisit" ? "bg-amber-50 picked [--picked:var(--color-amber-500)] dark:bg-amber-950/50" : choiceIdle)}>
               לחזור לזה
             </button>
           </div>

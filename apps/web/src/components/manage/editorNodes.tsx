@@ -248,15 +248,15 @@ export const MediaNode = Node.create({
 });
 
 const CALLOUTS: Record<string, { name: string; icon: string; look: string }> = {
-  note: { name: "הערה", icon: "📝", look: "bg-slate-50 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800" },
-  tip: { name: "טיפ", icon: "💡", look: "bg-brand-50 ring-brand-200 dark:bg-brand-950/50 dark:ring-brand-900" },
-  warning: { name: "אזהרה", icon: "⚠️", look: "bg-amber-50 ring-amber-200 dark:bg-amber-950/40 dark:ring-amber-900" },
+  note: { name: "הערה", icon: "📝", look: "bg-slate-50 dark:bg-slate-900" },
+  tip: { name: "טיפ", icon: "💡", look: "bg-brand-50 dark:bg-brand-950/50" },
+  warning: { name: "אזהרה", icon: "⚠️", look: "bg-amber-50 dark:bg-amber-950/40" },
 };
 
 function CalloutView(props: ReactNodeViewProps) {
   const type = CALLOUTS[String(props.node.attrs.type)] ?? CALLOUTS.note!;
   return (
-    <NodeViewWrapper className={cn("group/block relative my-6 flex gap-3 rounded-xl p-4 ring-1 [&_p]:my-0!", type.look)}>
+    <NodeViewWrapper className={cn("group/block relative my-6 flex gap-3 rounded-xl p-4 [&_p]:my-0!", type.look)}>
       <BlockBar {...props} label="תיבה">
         <select
           aria-label="סוג התיבה"

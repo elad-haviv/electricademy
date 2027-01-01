@@ -1,3 +1,4 @@
+import { Hourglass, Moon } from "lucide-react";
 import { cn } from "@electricademy/ui";
 
 export interface Notice {
@@ -26,13 +27,11 @@ export function LimitNotice({ notice, className }: { notice: Notice | null; clas
       role="status"
       aria-live="polite"
       className={cn(
-        "flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-950 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-900",
+        "flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100",
         className,
       )}
     >
-      <span aria-hidden className="text-lg leading-none">
-        {notice.retry === "minute" ? "⏳" : "🌙"}
-      </span>
+      {notice.retry === "minute" ? <Hourglass aria-hidden className="size-5 shrink-0" /> : <Moon aria-hidden className="size-5 shrink-0" />}
       <div className="space-y-1">
         <p className="font-bold">{TITLES[notice.retry]}</p>
         <p className="leading-relaxed">{notice.message}</p>

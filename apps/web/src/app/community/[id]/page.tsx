@@ -111,7 +111,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
               head: (
                 <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-brand-100">
-              <Link href={`/community?tag=${t.tag}`} className="inline-flex min-h-6 items-center rounded-full bg-white/10 px-3 font-semibold text-brand-100 hover:underline">
+              <Link href={`/community?tag=${t.tag}`} className="inline-flex min-h-6 items-center rounded-md bg-white/10 px-3 font-semibold text-brand-100 hover:underline">
                 {COMMUNITY_TAGS[t.tag] ?? t.tag}
               </Link>
               {t.pinned && (
@@ -163,7 +163,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
               after: t.accepted && (
                 <>
           {t.accepted?.risk && (
-            <p className="mx-4 mb-5 flex flex-wrap items-center gap-x-2 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-950 ring-1 ring-amber-300 lg:mx-8 lg:mb-8 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800">
+            <p className="mx-4 mb-5 flex flex-wrap items-center gap-x-2 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-950 lg:mx-8 lg:mb-8 dark:bg-amber-950/40 dark:text-amber-100">
               {t.accepted.risk === "warned" ? "לתשובה שסומנה נוספה אזהרת בטיחות. קראו אותה לפני שפועלים." : "דווח שהתשובה שסומנה אולי מסוכנת. אל תפעלו לפיה עד שנבדוק."}
               <Link href={messageHref(t.id, t.accepted.id)} className="inline-flex min-h-11 items-center underline underline-offset-4 md:min-h-8">
                 לתשובה
@@ -171,7 +171,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             </p>
           )}
           {t.accepted && !t.accepted.risk && (
-            <div className="mx-4 mb-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950 ring-1 ring-emerald-200 lg:mx-8 lg:mb-8 dark:bg-emerald-950/40 dark:text-emerald-100 dark:ring-emerald-900">
+            <div className="mx-4 mb-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950 lg:mx-8 lg:mb-8 dark:bg-emerald-950/40 dark:text-emerald-100">
               <p className="flex flex-wrap items-center gap-x-2 font-bold">
                 <CheckCircle2 className="size-4" aria-hidden />
                 <span>
@@ -226,7 +226,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
 
           <section id="reply" aria-label="כתיבת תגובה" className="scroll-mt-24 space-y-4 border-t border-slate-300 py-6 lg:px-8 dark:border-slate-700">
             {t.locked && (
-              <div className="rounded-xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-900">
+              <div className="rounded-xl bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
                 <p className="flex items-center gap-2 font-bold">
                   <Lock className="size-4 shrink-0" aria-hidden />
                   הדיון ננעל על ידי מנהל האתר, ואי אפשר להוסיף תגובות.
@@ -246,7 +246,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             ) : (
               !reader &&
               !t.locked && (
-                <div className="space-y-3 rounded-2xl bg-white p-5 text-center ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+                <div className="space-y-3 rounded-2xl bg-white p-5 text-center dark:bg-slate-900 shadow-plate">
                   <p className="text-lg font-bold">יש לכם תשובה או שאלת המשך?</p>
                   {signedIn ? (
                     <p>כאן מופיע לחבר קהילה טופס התגובה.</p>

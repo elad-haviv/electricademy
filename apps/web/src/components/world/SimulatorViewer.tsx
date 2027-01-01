@@ -36,7 +36,7 @@ export function SimulatorViewer({ items }: { items: Item[] }) {
                 type="button"
                 aria-pressed={i.slug === item.slug}
                 onClick={() => setSlug(i.slug)}
-                className="grid w-full grid-cols-[7rem_minmax(0,1fr)] items-center gap-3.5 rounded-2xl bg-white p-2 text-start leading-snug font-semibold ring-1 ring-slate-200 hover:ring-brand-600 aria-pressed:bg-brand-50 aria-pressed:ring-2 aria-pressed:ring-brand-600 dark:bg-slate-900 dark:ring-slate-800 dark:hover:ring-brand-400 dark:aria-pressed:bg-brand-950 dark:aria-pressed:ring-brand-400"
+                className="grid w-full grid-cols-[7rem_minmax(0,1fr)] items-center gap-3.5 rounded-2xl bg-white p-2 text-start leading-snug font-semibold aria-pressed:bg-brand-100 aria-pressed:picked dark:bg-slate-900 dark:aria-pressed:bg-[#1b3a86] hover:energized shadow-plate"
               >
                 <Image src={`/images/world/${i.stop}.webp`} alt="" width={1200} height={760} sizes="112px" className="aspect-[1.6] rounded-xl object-cover" />
                 <span>
@@ -47,7 +47,7 @@ export function SimulatorViewer({ items }: { items: Item[] }) {
             </li>
           ))}
         </ul>
-        <div className="on-dark overflow-hidden rounded-2xl bg-[#0d1a4a] text-white dark:ring-1 dark:ring-slate-800">
+        <div className="on-dark overflow-hidden rounded-2xl bg-[#0d1a4a] text-white">
           <Stage key={item.stop} stop={item.stop} name={item.name} className="h-64 sm:h-96" />
           <div className="grid items-center gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_15rem] sm:p-6" aria-live="polite">
             <div>
@@ -58,7 +58,7 @@ export function SimulatorViewer({ items }: { items: Item[] }) {
                 <ChevronLeft className="size-5" aria-hidden />
               </Link>
             </div>
-            <Image src={item.shot.src} alt={item.shot.caption} width={1200} height={750} sizes="(min-width: 640px) 240px, 100vw" className="aspect-[16/10] w-full rounded-xl object-cover object-top ring-1 ring-white/20" />
+            <Image src={item.shot.src} alt={item.shot.caption} width={1200} height={750} sizes="(min-width: 640px) 240px, 100vw" className="aspect-[16/10] w-full rounded-xl object-cover object-top" />
           </div>
         </div>
       </div>

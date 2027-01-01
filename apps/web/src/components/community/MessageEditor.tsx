@@ -287,7 +287,7 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
     <div
       ref={box}
       data-composer
-      className="relative rounded-2xl border border-control bg-white focus-within:outline-2 focus-within:outline-brand-600 dark:border-control-dark dark:bg-slate-950 dark:focus-within:outline-brand-300"
+      className="relative rounded-2xl bg-slate-100 focus-within:outline-2 focus-within:outline-brand-600 dark:bg-slate-900 dark:focus-within:outline-brand-300 field-line"
     >
       <Toolbar editor={editor} />
       <EditorContent editor={editor} />
@@ -297,7 +297,7 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
         </p>
       )}
       {open && (
-        <ul id={listId} role="listbox" aria-label="אנשים לתיוג" style={{ top: picker.top, right: picker.right }} className="absolute z-20 w-64 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-600">
+        <ul id={listId} role="listbox" aria-label="אנשים לתיוג" style={{ top: picker.top, right: picker.right }} className="absolute z-20 w-64 overflow-hidden rounded-xl bg-white py-1 shadow-lg dark:bg-slate-900 shadow-plate">
           {people.map((p, i) => (
             <li
               key={p.id}
@@ -320,7 +320,7 @@ export function MessageEditor({ label, placeholder, initial, threadId, autoFocus
         </ul>
       )}
       {picker && query && nobody === query && (
-        <p style={{ top: picker.top, right: picker.right }} className="absolute z-20 w-64 rounded-xl bg-white p-3 text-sm shadow-lg ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-600">
+        <p style={{ top: picker.top, right: picker.right }} className="absolute z-20 w-64 rounded-xl bg-white p-3 text-sm shadow-lg dark:bg-slate-900 shadow-plate">
           לא מצאנו כאן את השם הזה. בלי בחירה מהרשימה לא תישלח התראה.
         </p>
       )}

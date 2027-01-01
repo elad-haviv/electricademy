@@ -42,7 +42,7 @@ function Group({ id, title, rows, none, counted = true, children }: { id: string
       {rows.length === 0 && <p>{none}</p>}
       <ul className="space-y-3">
         {rows.map((f) => (
-          <li key={f.id} className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+          <li key={f.id} className="space-y-3 rounded-2xl bg-white p-4 dark:bg-slate-900 shadow-plate">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h3 className="font-bold">
                 {/* an ordinary link: the router does not scroll to the words */}
@@ -53,7 +53,7 @@ function Group({ id, title, rows, none, counted = true, children }: { id: string
               </h3>
               {f.place && <span className="text-sm text-slate-600 dark:text-slate-400">{f.place}</span>}
               {f.kind && (
-                <span className={f.kind === "danger" ? "rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-200" : "rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200"}>
+                <span className={f.kind === "danger" ? "rounded-md bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-200" : "rounded-md bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200"}>
                   {FEEDBACK_KINDS[f.kind]}
                 </span>
               )}

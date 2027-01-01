@@ -45,7 +45,7 @@ function QuoteText({ quote, ranges }: { quote: string; ranges: Range[] }) {
 export function RegQuoteView({ doc, quote, reg, section, verified, highlight, part, title, children }: RegQuoteProps & { title: string; /** In place of the words, while they are being marked. */ children?: ReactNode }) {
   const ranges = readRanges(highlight, quote.length);
   return (
-    <figure className="quote-box my-6 rounded-xl bg-white p-4 ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
+    <figure className="quote-box my-6 rounded-xl bg-white p-4 dark:bg-slate-900 shadow-plate">
       <p className="!mt-0 !mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
         <span className="rounded-md bg-slate-900 px-2 py-0.5 text-spark-300 dark:bg-slate-700">{reg}</span>
         <span className="text-slate-600 dark:text-slate-400">{part ? "קטע מהתקנה, מילה במילה" : "נוסח התקנה, מילה במילה"}</span>

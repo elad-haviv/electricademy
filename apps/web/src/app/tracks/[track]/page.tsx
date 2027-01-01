@@ -367,7 +367,7 @@ function ContinueCta({
     <div className="space-y-2">
       <Link
         href={next.href}
-        className={buttonClass("spark", "min-h-13 w-full text-base! shadow-[0_0_24px_-6px] shadow-spark-400")}
+        className={buttonClass("spark", "min-h-13 w-full text-base!")}
       >
         <span className="truncate">{started ? "להמשיך" : "להתחיל"}: {next.title}</span> <span aria-hidden>←</span>
       </Link>
@@ -428,7 +428,7 @@ function ModuleCard({
             <Link
               href={`/tracks/${track}/${m.slug}/video`}
               prefetch={false}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-bold text-white transition hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-700 px-4 text-sm font-bold text-white transition hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500"
             >
               <PlayIcon className="size-3.5" />
               <span>
@@ -547,7 +547,7 @@ function LessonRow({ lesson: l, locked, tools }: { lesson: LessonView; locked: b
             <HiddenBadge item={{ public: false }} />
           </span>
         )}
-        {isNext && <span className="ms-2 inline-block rounded-full bg-spark-400 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-slate-950">הבא בתור</span>}
+        {isNext && <span className="ms-2 inline-block rounded-md bg-spark-400 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-slate-950">הבא בתור</span>}
         {l.state === "soon" && l.summary && (
           <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-400"><EditText kind="lesson" id={id} field="summary">{l.summary}</EditText></span>
         )}
@@ -577,7 +577,7 @@ function LessonRow({ lesson: l, locked, tools }: { lesson: LessonView; locked: b
       {l.state === "soon" ? (
         <div className={row}>{body}</div>
       ) : (
-        <CardLink href={l.href} label={l.title} className={cn(row, "transition-colors", isNext ? "bg-white ring-1 ring-spark-400 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800" : "hover:bg-slate-200/60 dark:hover:bg-slate-800")}>
+        <CardLink href={l.href} label={l.title} className={cn(row, "transition-colors", isNext ? "bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800" : "hover:bg-slate-200/60 dark:hover:bg-slate-800")}>
           {body}
         </CardLink>
       )}

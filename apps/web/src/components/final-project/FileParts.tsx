@@ -236,7 +236,7 @@ function Cards({ data }: { data: ProjectFileData }) {
                     מפל בקטע <Ltr>{num(e.drop.percent, 2)}%</Ltr>, עד סופו <Ltr>{num(e.pathPercent, 2)}%</Ltr> {e.withinLimit ? "מתוך" : "מעל"} <Ltr>3%</Ltr>
                   </span>
                 )}
-                {isCircuitStale(data, c) && <span className="ms-1 inline-flex rounded-full bg-amber-300 px-2 text-xs font-bold text-slate-950">לבדוק מחדש</span>}
+                {isCircuitStale(data, c) && <span className="ms-1 inline-flex rounded-md bg-amber-300 px-2 text-xs font-bold text-slate-950">לבדוק מחדש</span>}
               </li>
             );
           })}

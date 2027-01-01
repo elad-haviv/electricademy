@@ -1,3 +1,4 @@
+import { chip } from "@/components/categories/chip";
 import { Night } from "@/components/Night";
 import Image from "next/image";
 import Link from "next/link";
@@ -87,7 +88,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
                 {tag && <input type="hidden" name="tag" value={tag} />}
                 {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
                 {lesson && <input type="hidden" name="lesson" value={lesson.path} />}
-                <input type="search" name="q" key={query} defaultValue={query} maxLength={80} aria-label="חיפוש בקהילה" placeholder="חיפוש בקהילה" className={cn(field, "w-full pe-12!")} />
+                <input type="search" name="q" key={query} defaultValue={query} maxLength={80} aria-label="חיפוש בקהילה" placeholder="חיפוש בקהילה" className={cn(field, "w-full pe-12! dark:bg-slate-900!")} />
                 <button aria-label="חיפוש" className="absolute end-0 top-0 grid size-11 place-items-center rounded-xl text-slate-700 dark:text-slate-200">
                   <Search className="size-5" aria-hidden />
                 </button>
@@ -102,7 +103,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
                     key={f}
                     href={href({ filter: f })}
                     aria-current={f === filter ? "page" : undefined}
-                    className={cn("inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold md:min-h-9", f === filter ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-700 hover:bg-slate-200 dark:text-slate-200 dark:hover:bg-slate-800")}
+                    className={cn(chip(f === filter), "min-h-11 shrink-0 md:min-h-9")}
                   >
                     {label}
                   </Link>

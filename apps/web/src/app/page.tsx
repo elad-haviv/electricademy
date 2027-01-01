@@ -69,7 +69,7 @@ export default async function HomePage() {
         <div className="space-y-5 lg:col-span-7">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+              <span className="rounded-md bg-brand-100 px-3 py-1 text-xs font-extrabold text-brand-800 dark:bg-slate-800 dark:text-brand-200">
                 מגזין מקצועי
               </span>
               <h2 className="mt-3 text-2xl font-black sm:text-3xl">
@@ -86,7 +86,7 @@ export default async function HomePage() {
             <CardLink
               href={`/articles/${a.slug}`}
               label={a.title}
-              className="group block overflow-hidden rounded-2xl border-2 border-slate-200/90 bg-white p-6 shadow-xs transition-all hover:border-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-spark-400"
+              className="group block overflow-hidden rounded-2xl bg-white p-6 shadow-xs transition-all dark:bg-slate-900 hover:energized shadow-plate"
             >
               {a.image && (
                 <div className="relative -mx-6 -mt-6 mb-5 aspect-[3/2] bg-[#0d1a4a]">
@@ -131,7 +131,7 @@ export default async function HomePage() {
             <SiteText k="home.community-title" />
           </h2>
           <p className="mt-2 text-brand-100"><SiteText k="home.community-text" /></p>
-          <span className="mt-5 block rounded-xl bg-spark-400 py-3 text-center text-sm font-extrabold text-slate-950 transition-colors group-hover:bg-spark-300">
+          <span className="mt-5 block plate [--plate:var(--color-spark-400)] py-3 text-center text-sm font-extrabold text-slate-950 transition-colors group-hover:[--plate:var(--color-spark-300)]">
             הצטרפות לקהילה (ללא עלות)
           </span>
         </CardLink>
@@ -159,11 +159,11 @@ function Opening() {
         <SiteText k="home.intro" />
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7">
-        <CardLink href="/tracks/basics" label="מסלול היסודות" className="flex min-h-13 items-center gap-2 rounded-2xl bg-spark-400 px-5 text-base md:px-6 font-black text-slate-950 transition-colors hover:bg-spark-300">
+        <CardLink href="/tracks/basics" label="מסלול היסודות" className="flex min-h-13 items-center gap-2 plate [--plate:var(--color-spark-400)] px-5 text-base md:px-6 font-black text-slate-950 transition-colors hover:[--plate:var(--color-spark-300)]">
           <SiteText k="home.start" />
           <ChevronLeft className="size-5" aria-hidden />
         </CardLink>
-        <Link href="#tracks" className="flex min-h-13 items-center rounded-2xl border-2 border-white/35 bg-white/10 px-4 md:px-5 text-base font-bold transition-colors hover:bg-white/20">
+        <Link href="#tracks" className="flex min-h-13 items-center plate [--plate:#33508f] px-4 md:px-5 text-base font-bold transition-colors hover:[--plate:#4262a6]">
           למסלולי הלימוד
         </Link>
       </div>

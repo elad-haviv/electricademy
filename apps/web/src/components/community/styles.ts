@@ -1,8 +1,8 @@
 /** Looks that the community's parts share. */
-export const sheet = "rounded-2xl bg-white ring-1 ring-slate-200 lg:rounded-3xl dark:bg-slate-900 dark:ring-slate-800";
+export const sheet = "rounded-2xl bg-white lg:rounded-3xl dark:bg-slate-900 shadow-plate";
 
 export const field =
-  "h-11 rounded-xl border border-control bg-white px-3 text-base text-slate-900 focus:outline-2 focus:outline-brand-600 dark:border-control-dark dark:bg-slate-950 dark:text-slate-100 dark:focus:outline-brand-300";
+  "h-11 rounded-xl bg-slate-100 px-3 text-base text-slate-900 focus:outline-2 focus:outline-brand-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:outline-brand-300 field-line";
 
 /** A member's action: words with an icon, never an icon that has to be guessed. */
 export const quietButton =

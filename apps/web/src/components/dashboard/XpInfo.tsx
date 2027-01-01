@@ -64,7 +64,7 @@ export function XpInfo({ xp, lessons, modules, given }: { xp: number; lessons: n
           clearTimeout(timer.current);
           setOpen((o) => (o === "pinned" ? false : "pinned"));
         }}
-        className={cn("flex w-full items-center justify-between gap-x-6 rounded-2xl px-5 py-3 text-start ring-1 transition-colors lg:flex-col lg:items-start lg:px-7 lg:py-5", open ? "bg-white/20 ring-spark-400" : "bg-white/10 ring-white/20 hover:bg-white/15")}
+        className={cn("flex w-full items-center justify-between gap-x-6 rounded-2xl px-5 py-3 text-start transition-colors lg:flex-col lg:items-start lg:px-7 lg:py-5", open ? "bg-white/20" : "bg-white/10 hover:bg-white/15")}
       >
         <span dir="ltr" className="flex items-baseline gap-2 font-black text-spark-400">
           <span className="text-4xl leading-none tabular-nums lg:text-6xl">{xp.toLocaleString("en-US")}</span>
@@ -84,7 +84,7 @@ export function XpInfo({ xp, lessons, modules, given }: { xp: number; lessons: n
         tabIndex={-1}
         className="absolute scroll-mt-20 scroll-mb-20 outline-none md:scroll-mb-4 inset-x-0 top-full z-20 pt-3 max-lg:px-3 lg:start-auto lg:end-0 lg:w-[27rem]"
       >
-        <div className="relative rounded-2xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-slate-200 lg:p-6 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700">
+        <div className="relative rounded-2xl bg-white p-5 text-slate-900 shadow-2xl lg:p-6 dark:bg-slate-900 dark:text-slate-100 shadow-plate">
           <h2 className="pe-10 text-xl font-extrabold">איך מקבלים XP?</h2>
           <button
             type="button"

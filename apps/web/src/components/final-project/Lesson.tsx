@@ -8,7 +8,7 @@ import { num, plain } from "./format";
 /** A worked example: numbered steps, each with a short title. */
 export function WorkedExample({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="my-8 rounded-2xl border-s-4 border-brand-600 bg-white p-4 ring-1 ring-slate-200 sm:p-5 dark:border-brand-400 dark:bg-slate-900 dark:ring-slate-800">
+    <section className="my-8 rounded-2xl border-s-4 border-brand-600 bg-white p-4 sm:p-5 dark:border-brand-400 dark:bg-slate-900 shadow-plate">
       <p className="mb-1 text-xs font-semibold text-brand-700 dark:text-brand-300">דוגמה פתורה</p>
       <h3 className="!mt-0 !mb-4 !text-xl !font-bold">
         <Mixed text={title} />
@@ -80,7 +80,7 @@ export function ExampleLoads({ panel }: { panel: string }) {
     <figure className="lesson-widget my-6">
       <figcaption className="mb-2 text-sm font-bold">טבלת העומסים של {info.name}, מפעל הדוגמה</figcaption>
       <p className="mb-2 text-xs text-slate-600 md:hidden dark:text-slate-400">הטבלה רחבה מהמסך. גללו אותה הצידה כדי לראות את הערכים המחושבים.</p>
-      <div role="region" aria-label={`טבלת העומסים של ${info.name}`} tabIndex={0} className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div role="region" aria-label={`טבלת העומסים של ${info.name}`} tabIndex={0} className="overflow-x-auto rounded-xl bg-white dark:bg-slate-900 shadow-plate">
         <table className="w-full min-w-[40rem] text-sm tabular-nums">
           <thead className="text-xs text-slate-600 dark:text-slate-400">
             <tr className="[&>th]:px-2 [&>th]:py-2 [&>th]:text-start [&>th]:align-bottom [&>th]:font-semibold">
@@ -151,7 +151,7 @@ export function ExamplePanels() {
     <figure className="lesson-widget my-6">
       <figcaption className="mb-2 text-sm font-bold">הלוחות של מפעל הדוגמה</figcaption>
       <p className="mb-2 text-xs text-slate-600 md:hidden dark:text-slate-400">הטבלה רחבה מהמסך. גללו אותה הצידה.</p>
-      <div role="region" aria-label="הלוחות של מפעל הדוגמה" tabIndex={0} className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div role="region" aria-label="הלוחות של מפעל הדוגמה" tabIndex={0} className="overflow-x-auto rounded-xl bg-white dark:bg-slate-900 shadow-plate">
         <table className="w-full min-w-[36rem] text-sm tabular-nums">
           <thead className="text-xs text-slate-600 dark:text-slate-400">
             <tr className="[&>th]:px-2 [&>th]:py-2 [&>th]:text-start [&>th]:align-bottom [&>th]:font-semibold">
@@ -233,7 +233,7 @@ export function ExampleSingleLine() {
     <figure className="lesson-widget my-6">
       <figcaption className="mb-2 text-sm font-bold">התרשים החד־קווי העקרוני של הלוח הראשי, מפעל הדוגמה</figcaption>
       <p className="mb-2 text-xs text-slate-600 md:hidden dark:text-slate-400">התרשים רחב מהמסך. גללו אותו הצידה: פסי הצבירה החיוניים והתא השמור לגנרטור נמצאים בצד שמאל.</p>
-      <div role="region" aria-label="התרשים החד־קווי העקרוני של הלוח הראשי" tabIndex={0} className="overflow-x-auto rounded-xl bg-white p-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div role="region" aria-label="התרשים החד־קווי העקרוני של הלוח הראשי" tabIndex={0} className="overflow-x-auto rounded-xl bg-white p-2 dark:bg-slate-900 shadow-plate">
         <svg
           viewBox={`0 0 ${width} 270`}
           style={{ minWidth: `${width}px` }}
@@ -286,7 +286,7 @@ export function ResistivityTable() {
       <figcaption className="mb-2 text-sm font-bold">
         ההתנגדות הסגולית בטמפרטורה המרבית של הבידוד, <Ltr>Ω·mm²/m</Ltr>
       </figcaption>
-      <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div className="overflow-x-auto rounded-xl bg-white dark:bg-slate-900 shadow-plate">
         <table className="w-full text-sm tabular-nums">
           <thead className="text-xs text-slate-600 dark:text-slate-400">
             <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:text-start [&>th]:font-semibold">

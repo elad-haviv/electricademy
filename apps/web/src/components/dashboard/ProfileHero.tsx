@@ -34,7 +34,7 @@ export function ProfileHero({ me, editable, pro, facts, children }: { me: Me; /*
       </div>
       <div className="site-width mx-auto grid items-center gap-5 px-4 py-8 lg:py-12 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-8">
         <div className="contents max-lg:flex max-lg:items-center max-lg:gap-4">
-          <span className="shrink-0 rounded-full p-1 ring-3 ring-spark-400">
+          <span className="shrink-0 rounded-full p-1 ring-3">
             <Avatar person={{ ...me, name: me.name ?? me.email ?? "" }} className={cn("size-18! text-2xl! lg:size-32! lg:text-4xl! [&_svg]:size-9 lg:[&_svg]:size-14", light)} />
           </span>
           <div className="min-w-0">
@@ -83,12 +83,12 @@ function About({ me, editable }: { me: Me; editable: boolean }) {
       )}
       {editable && (
         <p className="mt-3 flex flex-wrap gap-2 lg:mt-4">
-          <Link href="/dashboard/profile" className={buttonClass(me.named ? "ghost" : "spark", cn("min-h-11", me.named && "bg-white/10! text-white! ring-1 ring-white/25 hover:bg-white/20!"))}>
+          <Link href="/dashboard/profile" className={buttonClass(me.named ? "ghost" : "spark", cn("min-h-11", me.named && "bg-white/10! text-white! hover:bg-white/20!"))}>
             <Pencil className="size-4" aria-hidden />
             {me.named ? "עריכת הפרופיל" : "יצירת הפרופיל שלי"}
           </Link>
           {me.named && (
-            <Link href={profileHref(me.id)} className={buttonClass("ghost", "min-h-11 bg-white/10! text-white! ring-1 ring-white/25 hover:bg-white/20!")}>
+            <Link href={profileHref(me.id)} className={buttonClass("ghost", "min-h-11 bg-white/10! text-white! hover:bg-white/20!")}>
               <UserRound className="size-4" aria-hidden />
               הפרופיל הציבורי
             </Link>

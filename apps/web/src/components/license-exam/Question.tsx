@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ReportButton } from "@/components/feedback/ReportButton";
+import { FigureZoom } from "./FigureZoom";
 import { AskAiSparkle } from "./AskAiSparkle";
 import { Badge, cn } from "@electricademy/ui";
 import {
@@ -14,6 +15,9 @@ import type { ClientFigure, ClientKey, ClientQuestion } from "@/lib/licenseExam"
 // The bank numbers its options 1-4; keep that so learners can match the PDF.
 const OPTION_LABELS = ["1", "2", "3", "4"];
 
+/** A formula does not wrap, and a long one is wider than a phone: its paragraph scrolls, not the page. */
+const longFormula = "overflow-x-auto overflow-y-hidden py-0.5";
+
 /** Figures are cropped from a white PDF page, so they keep a white card in dark mode too. */
 export function Figure({ figure, className }: { figure: ClientFigure; className?: string }) {
   return (
@@ -27,7 +31,7 @@ export function Figure({ figure, className }: { figure: ClientFigure; className?
       decoding="async"
       // 200 dpi crops: show them at roughly the PDF's printed size
       style={{ width: Math.round(figure.w * 0.5) }}
-      className={cn("h-auto max-w-full rounded-lg bg-white p-1 ring-1 ring-slate-200 dark:ring-slate-700", className)}
+      className={cn("h-auto max-w-full rounded-lg bg-white p-1 shadow-plate", className)}
     />
   );
 }
@@ -52,12 +56,12 @@ export function QuestionStem({ q }: { q: ClientQuestion }) {
       {q.stemRendered ? (
         <p className="sr-only">{q.stem.join(" ")}</p>
       ) : (
-        q.stemHtml.map((html, i) => <div key={i} className="leading-relaxed font-medium" dangerouslySetInnerHTML={{ __html: html }} />)
+        q.stemHtml.map((html, i) => <div key={i} data-stem className={cn(longFormula, "text-lg leading-[1.65] font-medium")} dangerouslySetInnerHTML={{ __html: html }} />)
       )}
       {q.figures.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {q.figures.map((f) => (
-            <Figure key={f.src} figure={f} />
+            <FigureZoom key={f.src} figure={f} />
           ))}
         </div>
       )}
@@ -76,11 +80,17 @@ const STATE_TAG: Partial<Record<OptionState, { text: string; className: string }
 export function OptionContent({ option, index, state }: { option: ClientQuestion["options"][number]; index: number; state?: OptionState }) {
   const tag = state && STATE_TAG[state];
   return (
-    <span className="flex items-start gap-3">
-      <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-bold dark:bg-slate-800">
+    <span className="flex min-h-14 items-stretch">
+      <span
+        aria-hidden
+        className={cn(
+          "grid w-12 shrink-0 place-items-center text-lg font-black tabular-nums",
+          state === "selected" ? "bg-brand-600 text-white dark:bg-brand-400 dark:text-slate-950" : "bg-brand-100 text-brand-900 dark:bg-slate-700 dark:text-white",
+        )}
+      >
         {OPTION_LABELS[index]}
       </span>
-      <span className="min-w-0 space-y-2">
+      <span className="min-w-0 flex-1 space-y-2 px-4 py-3.5">
         {option.rendered ? (
           <span className="sr-only">{option.text}</span>
         ) : option.html.includes('class="katex"') ? (
@@ -88,7 +98,7 @@ export function OptionContent({ option, index, state }: { option: ClientQuestion
           // plain-text form ("15.16 kA") and hides the visual formula from assistive tech.
           <>
             <span className="sr-only">{option.text}</span>
-            <span aria-hidden className="block" dangerouslySetInnerHTML={{ __html: option.html }} />
+            <span aria-hidden className={cn("block", longFormula)} dangerouslySetInnerHTML={{ __html: option.html }} />
           </>
         ) : (
           option.html && <span className="block" dangerouslySetInnerHTML={{ __html: option.html }} />
@@ -103,12 +113,12 @@ export function OptionContent({ option, index, state }: { option: ClientQuestion
 }
 
 const STATE_CLASS: Record<OptionState, string> = {
-  idle: "ring-slate-200 hover:bg-slate-50 dark:ring-slate-700 dark:hover:bg-slate-800",
-  selected: "bg-brand-50 ring-2 ring-brand-500 dark:bg-brand-950/50",
-  correct: "bg-emerald-50 ring-2 ring-emerald-500 dark:bg-emerald-950/50",
-  wrong: "bg-rose-50 ring-2 ring-rose-500 dark:bg-rose-950/50",
+  idle: "hover:bg-brand-100/70! dark:hover:bg-slate-700!",
+  selected: "bg-brand-200! dark:bg-[#1b3a86]!",
+  correct: "bg-emerald-50! picked [--picked:var(--color-emerald-500)] dark:bg-emerald-950/50!",
+  wrong: "bg-rose-50! picked [--picked:var(--color-rose-500)] dark:bg-rose-950/50!",
   // dimmed, but text keeps its contrast: only the frame fades
-  dim: "text-slate-600 ring-slate-200 dark:text-slate-400 dark:ring-slate-700",
+  dim: "text-slate-700 dark:text-slate-300",
 };
 
 /**
@@ -127,11 +137,11 @@ export function OptionList({
   disabled?: boolean;
 }) {
   return (
-    <ol className="grid gap-2" aria-label="תשובות">
+    <ol className="grid gap-3" aria-label="תשובות">
       {q.options.map((o, i) => {
         const choice = i + 1;
         const state = stateOf(choice);
-        const cls = cn("w-full rounded-xl px-4 py-3 text-start ring-1 transition", STATE_CLASS[state]);
+        const cls = cn("min-h-14 w-full rounded-xl bg-[#eaf2fb] overflow-hidden text-start text-[17px] leading-relaxed transition dark:bg-slate-900", STATE_CLASS[state]);
         return (
           <li key={i}>
             {onPick ? (
@@ -175,18 +185,18 @@ export function KeyNote({
 }) {
   if (!k) {
     return (
-      <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-800">
+      <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-400">
         למאגר הרשמי אין מפתח תשובות, ולשאלה הזו עוד אין תשובה אצלנו. כדאי לבדוק מול התקנות ולשאול בדיון.
       </p>
     );
   }
   const right = picked === k.answer;
   return (
-    <div className="space-y-3 rounded-xl bg-slate-50 p-4 text-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+    <div className="space-y-3 rounded-xl bg-slate-50 p-5 text-base dark:bg-slate-900">
       <div className="flex flex-wrap items-center gap-2">
         {picked != null && (
           <strong>
-            <span aria-hidden>{right ? "✅" : "❌"}</span> {right ? "נכון!" : "לא נכון."}
+            <span aria-hidden className={right ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}>{right ? "✓" : "✗"}</span> {right ? "נכון!" : "לא נכון."}
           </strong>
         )}
         <span className="inline-flex items-center gap-0.5">
@@ -201,12 +211,12 @@ export function KeyNote({
         {k.confidence && <Badge tone={CONFIDENCE[k.confidence].tone}>{CONFIDENCE[k.confidence].label}</Badge>}
       </div>
 
-      {k.html.explanation && <p className="leading-relaxed" dangerouslySetInnerHTML={{ __html: k.html.explanation }} />}
+      {k.html.explanation && <p className={cn(longFormula, "leading-relaxed")} dangerouslySetInnerHTML={{ __html: k.html.explanation }} />}
 
       {k.html.calculation && k.html.calculation.length > 0 && (
         <div>
           <p className="mb-1 font-semibold">חישוב</p>
-          <div className="calc-lines space-y-1.5 overflow-x-auto rounded-lg bg-white p-3 leading-relaxed ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800">
+          <div className="calc-lines space-y-1.5 overflow-x-auto rounded-lg bg-white p-3 leading-relaxed dark:bg-slate-950 shadow-plate">
             {/* one step per line; a line that is only a formula reads left to right */}
             {k.html.calculation.map((line, i) => (
               <div key={i} dir="auto" dangerouslySetInnerHTML={{ __html: line }} />
@@ -247,13 +257,13 @@ export function KeyNote({
       {k.interpretation && (
         <div>
           <p className="mb-1 font-semibold">ועדת הפרשנות</p>
-          <p dangerouslySetInnerHTML={{ __html: k.html.interpretation ?? "" }} />
+          <p className={longFormula} dangerouslySetInnerHTML={{ __html: k.html.interpretation ?? "" }} />
         </div>
       )}
 
       {k.source && <p className="text-slate-500 dark:text-slate-400">מקור: {k.source}</p>}
       {k.html.note && (
-        <p className="text-amber-800 dark:text-amber-300">
+        <p className={cn(longFormula, "text-amber-800 dark:text-amber-300")}>
           הערה: <span dangerouslySetInnerHTML={{ __html: k.html.note }} />
         </p>
       )}
@@ -273,7 +283,7 @@ export function DiscussionLink({ n }: { n: number }) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
     <a href={`/license-exam/q/${n}#discussion`} target="_blank" rel="noopener" className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
-      <span aria-hidden>💬</span> דיון על השאלה <span aria-hidden>↗</span>
+      דיון על השאלה <span aria-hidden>↗</span>
       <span className="sr-only"> (נפתח בכרטיסייה חדשה)</span>
     </a>
     <ReportButton about={`exam:${n}`} />

@@ -5,15 +5,15 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "spark";
 
 /** Focus ring: width here, colour from the global :focus-visible rule in the app (brand in light/dark, spark on .on-dark). */
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 plate px-5 py-2.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:pointer-events-none";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 shadow-sm",
+  primary: "[--plate:var(--color-brand-600)] text-white hover:[--plate:var(--color-brand-700)]",
   secondary:
-    "bg-white text-slate-900 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700 dark:hover:bg-slate-700",
-  ghost: "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
+    "[--plate:var(--color-brand-100)] text-brand-950 hover:[--plate:var(--color-brand-200)] dark:[--plate:var(--color-slate-700)] dark:text-white dark:hover:[--plate:var(--color-slate-600)]",
+  ghost: "text-slate-700 hover:[--plate:var(--color-slate-200)] dark:text-slate-200 dark:hover:[--plate:var(--color-slate-800)]",
   /** The amber "spark" CTA: always dark text (white on amber is unreadable). */
-  spark: "bg-spark-400 font-extrabold text-slate-950 hover:bg-spark-300 shadow-sm",
+  spark: "[--plate:var(--color-spark-400)] font-extrabold text-slate-950 hover:[--plate:var(--color-spark-300)]",
 };
 
 export function buttonClass(variant: ButtonVariant = "primary", className?: string): string {
@@ -32,7 +32,7 @@ export function Card({ className, ...props }: ComponentPropsWithoutRef<"div">) {
   return (
     <div
       className={cn(
-        "rounded-(--radius-card) bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800",
+        "rounded-(--radius-card) bg-white p-5 shadow-plate dark:bg-slate-900",
         className,
       )}
       {...props}
@@ -51,7 +51,7 @@ const badgeTones: Record<BadgeTone, string> = {
 
 export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", badgeTones[tone])}>
+    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold", badgeTones[tone])}>
       {children}
     </span>
   );
@@ -60,9 +60,9 @@ export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; childr
 type CalloutType = "tip" | "note" | "warning";
 
 const calloutStyles: Record<CalloutType, { icon: string; className: string }> = {
-  tip: { icon: "💡", className: "bg-brand-50 ring-brand-200 dark:bg-brand-950/50 dark:ring-brand-900" },
-  note: { icon: "📝", className: "bg-slate-50 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800" },
-  warning: { icon: "⚠️", className: "bg-amber-50 ring-amber-200 dark:bg-amber-950/40 dark:ring-amber-900" },
+  tip: { icon: "💡", className: "bg-brand-50 dark:bg-brand-950/50" },
+  note: { icon: "📝", className: "bg-slate-100 dark:bg-slate-900" },
+  warning: { icon: "⚠️", className: "bg-amber-50 dark:bg-amber-950/40" },
 };
 
 const calloutLabels: Record<CalloutType, string> = { tip: "טיפ", note: "הערה", warning: "אזהרה" };
@@ -70,7 +70,7 @@ const calloutLabels: Record<CalloutType, string> = { tip: "טיפ", note: "הע�
 export function Callout({ type = "note", children }: { type?: CalloutType; children: ReactNode }) {
   const style = calloutStyles[type];
   return (
-    <div role="note" aria-label={calloutLabels[type]} className={cn("my-6 flex gap-3 rounded-xl p-4 ring-1 [&>div>p]:my-0", style.className)}>
+    <div role="note" aria-label={calloutLabels[type]} className={cn("my-6 flex gap-3 rounded-xl p-4 [&>div>p]:my-0", style.className)}>
       <span aria-hidden className="text-xl leading-7">
         {style.icon}
       </span>

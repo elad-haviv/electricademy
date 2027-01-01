@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Search, X } from "lucide-react";
 import { buttonClass, cn } from "@electricademy/ui";
 import {
   EXAM_LEVELS,
@@ -11,12 +12,16 @@ import {
   searchKey,
   type ExamTopic,
 } from "@electricademy/content";
+import { chip } from "@/components/categories/chip";
+import { FilterSelect } from "@/components/categories/FilterSelect";
+import { PageHead } from "@/components/PageHead";
+import { asideColumn, asideGrid, besideAside } from "@/components/reading/columns";
 import { BankQuestionCard } from "@/components/license-exam/BankQuestionCard";
 import { aiAvailableForCurrentUser } from "@/lib/askAi";
 import { LimitNotice } from "@/components/license-exam/LimitNotice";
 import { guardExamContent } from "@/lib/contentGuard";
 import { getCommentCounts } from "@/lib/examDiscussion";
-import { requireExamUser, toClient } from "@/lib/licenseExam";
+import { bankSummary, requireExamUser, toClient, topicCountsByLevel } from "@/lib/licenseExam";
 
 export const metadata: Metadata = {
   title: "מאגר שאלות לבחינות רישוי בחשמל",
@@ -69,59 +74,88 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     return `/license-exam/browse${s ? `?${s}` : ""}`;
   };
 
-  const field = "w-full rounded-xl bg-white px-3 py-2.5 ring-1 ring-control dark:bg-slate-900 dark:ring-control-dark";
+  const perTopic = level ? topicCountsByLevel()[level] : bankSummary().perTopic;
+  const topics = (Object.keys(EXAM_TOPICS) as ExamTopic[]).filter((t) => perTopic[t] > 0 || t === topic);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <nav aria-label="פירורי לחם" className="text-sm text-brand-700 dark:text-brand-300">
-        <Link href="/license-exam">סימולטור בחינות רישוי</Link> / עיון במאגר
-      </nav>
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight">עיון במאגר השאלות</h1>
-        <p className="mt-1 text-slate-600 dark:text-slate-400">
-          {bank.meta.count.toLocaleString("he-IL")} שאלות, גרסה {bank.meta.version} של המאגר הרשמי.
-        </p>
-      </div>
+    <>
+      <PageHead
+        scene="mv"
+        crumbs={<Link href="/license-exam">סימולטור בחינות רישוי</Link>}
+        title="עיון במאגר השאלות"
+        subtitle={`${bank.meta.count.toLocaleString("he-IL")} שאלות, גרסה ${bank.meta.version} של המאגר הרשמי.`}
+      >
+        <form action="/license-exam/browse" role="search" className="relative">
+          {level && <input type="hidden" name="level" value={level} />}
+          {topic && <input type="hidden" name="topic" value={topic} />}
+          <input
+            name="q"
+            key={query}
+            defaultValue={query}
+            maxLength={100}
+            type="search"
+            aria-label="חיפוש במאגר"
+            placeholder="מילים, מספר שאלה או קוד"
+            className="min-h-12 w-full rounded-xl bg-slate-950 ps-4 pe-13 text-white placeholder:text-slate-400 field-line"
+          />
+          <button aria-label="חיפוש" className="absolute end-0 top-0 grid size-12 place-items-center">
+            <Search className="size-5" aria-hidden />
+          </button>
+        </form>
+      </PageHead>
 
-      <form action="/license-exam/browse" className="grid gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200 sm:grid-cols-[2fr_1fr_1fr_auto] dark:bg-slate-900 dark:ring-slate-800">
-        <label>
-          <span className="sr-only">חיפוש</span>
-          <input name="q" defaultValue={query} placeholder="חיפוש: מילים, מספר שאלה או קוד" className={field} type="search" />
-        </label>
-        <label>
-          <span className="sr-only">רישיון</span>
-          <select name="level" defaultValue={level ?? ""} className={field}>
-            <option value="">כל הרישיונות</option>
-            {Object.entries(EXAM_LEVELS).map(([id, l]) => (
-              <option key={id} value={id}>
-                {l.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">נושא</span>
-          <select name="topic" defaultValue={topic ?? ""} className={field}>
-            <option value="">כל הנושאים</option>
-            {Object.entries(EXAM_TOPICS).map(([id, t]) => (
-              <option key={id} value={id}>
-                {t.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className={buttonClass("primary")}>סינון</button>
-      </form>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="text-slate-600 dark:text-slate-400">
-          {rows.length.toLocaleString("he-IL")} שאלות{rows.length > PAGE_SIZE && ` · עמוד ${page} מתוך ${pages}`}
-        </p>
-        {rows.length > 0 && topic && (
-          <Link href={`/license-exam/practice?topic=${topic}`} className="font-semibold text-brand-700 hover:underline dark:text-brand-300">
-            לתרגל את הנושא הזה ←
-          </Link>
-        )}
-      </div>
+      <div className={cn("mt-8", asideGrid)}>
+        <nav aria-label="נושאים" className={asideColumn}>
+          <div>
+            <p className="mb-2 font-bold">נושאים</p>
+            <ul className="border-s border-slate-300 dark:border-slate-700">
+              {[undefined, ...topics].map((t) => (
+                <li key={t ?? "all"}>
+                  <Link
+                    href={href({ topic: t })}
+                    prefetch={false}
+                    aria-current={t === topic ? "true" : undefined}
+                    className={cn(
+                      "-ms-px flex min-h-10 items-center justify-between gap-2 border-s-3 ps-3 text-sm",
+                      t === topic ? "border-brand-600 font-bold dark:border-brand-400" : "border-transparent text-slate-700 hover:border-slate-500 dark:text-slate-300",
+                    )}
+                  >
+                    {t ? EXAM_TOPICS[t].title : "כל הנושאים"}
+                    {t && <span className="tabular-nums">{perTopic[t]}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+        <div className={cn(besideAside, "space-y-5")}>
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterSelect
+              label="סינון לפי רישיון"
+              value={level ?? "all"}
+              options={[{ key: "all", name: "כל הרישיונות", href: href({ level: undefined }) }, ...Object.entries(EXAM_LEVELS).map(([id, l]) => ({ key: id, name: l.title, href: href({ level: id }) }))]}
+            />
+            <div className="max-w-full lg:hidden">
+              <FilterSelect
+                label="סינון לפי נושא"
+                value={topic ?? "all"}
+                options={[{ key: "all", name: "כל הנושאים", href: href({ topic: undefined }) }, ...topics.map((t) => ({ key: t, name: EXAM_TOPICS[t].title, href: href({ topic: t }) }))]}
+              />
+            </div>
+            {query && (
+              <Link href={href({ q: undefined })} className={cn(chip(false), "gap-1.5")}>
+                {query} <X className="size-4" aria-hidden />
+                <span className="sr-only">ניקוי החיפוש</span>
+              </Link>
+            )}
+            <p className="text-slate-600 dark:text-slate-400">
+              {rows.length.toLocaleString("he-IL")} שאלות{rows.length > PAGE_SIZE && ` · עמוד ${page} מתוך ${pages}`}
+            </p>
+            {rows.length > 0 && topic && (
+              <Link href={`/license-exam/practice?topic=${topic}`} className={buttonClass("primary", "ms-auto")}>
+                לתרגל את הנושא הזה
+              </Link>
+            )}
+          </div>
 
       <div className="space-y-4">
         {shown.map((q) => (
@@ -147,7 +181,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                   href={href({ page: String(p) })}
                   prefetch={false}
                   aria-current={p === page ? "page" : undefined}
-                  className={cn("grid size-9 place-items-center rounded-lg text-sm tabular-nums ring-1", p === page ? "bg-brand-600 text-white ring-brand-600" : "ring-slate-200 dark:ring-slate-700")}
+                  className={cn("grid size-9 place-items-center rounded-lg text-sm tabular-nums", p === page ? "bg-brand-600 text-white" : "")}
                 >
                   {p}
                 </Link>
@@ -160,6 +194,8 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           )}
         </nav>
       )}
-    </div>
+        </div>
+      </div>
+    </>
   );
 }

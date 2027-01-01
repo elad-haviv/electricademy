@@ -27,7 +27,7 @@ export function AppealForm({ logId }: { logId: number }) {
         <textarea rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className={cn(field, "h-auto! w-full py-2")} />
       </label>
       <ErrorLine error={error} />
-      <button type="button" disabled={busy || !text.trim()} className={cn(quietButton, "ring-1 ring-control dark:ring-control-dark")} onClick={async () => (await act(() => appeal(logId, text))) && setOpen(false)}>
+      <button type="button" disabled={busy || !text.trim()} className={cn(quietButton, "field-line")} onClick={async () => (await act(() => appeal(logId, text))) && setOpen(false)}>
         שליחת הערעור
       </button>
       <button type="button" className={quietButton} onClick={() => setOpen(false)}>

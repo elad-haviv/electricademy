@@ -5,7 +5,7 @@ import { Button } from "@electricademy/ui";
 import { emailCodeLogin } from "@/lib/actions";
 
 const inputClass =
-  "w-full rounded-xl bg-white px-3 py-3 ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark dark:focus:ring-brand-300";
+  "w-full rounded-xl bg-slate-100 px-3 py-3 outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:focus:ring-brand-300 field-line";
 const linkClass = "min-h-11 px-1 text-sm font-semibold text-brand-700 underline underline-offset-4 disabled:text-slate-600 disabled:no-underline dark:text-brand-300 dark:disabled:text-slate-400";
 const RESEND_SECONDS = 30;
 

@@ -75,7 +75,7 @@ export function ConsistencyReport() {
       </details>
     );
   return (
-    <section id="consistency" aria-label="בדיקת עקביות" className="lesson-widget my-8 scroll-mt-16 rounded-2xl bg-white p-5 ring-1 ring-slate-300 lg:scroll-mt-36 dark:bg-slate-900 dark:ring-slate-700">
+    <section id="consistency" aria-label="בדיקת עקביות" className="lesson-widget my-8 scroll-mt-16 rounded-2xl bg-white p-5 lg:scroll-mt-36 dark:bg-slate-900 shadow-plate">
       <h3 className="!mt-0 text-lg font-bold">בדיקת העקביות של התיק שלי</h3>
       <p className="mb-2 font-semibold">
         {wrong.length > 0 ? `${wrong.length === 1 ? "סתירה אחת" : `${wrong.length} סתירות`} לתיקון.` : open.length === items.length ? "עוד אין בתיק מה להשוות." : "אין סתירות במה שמולא."}

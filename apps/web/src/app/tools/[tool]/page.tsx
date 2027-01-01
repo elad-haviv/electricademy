@@ -57,7 +57,7 @@ export default async function ToolPage({ params }: { params: Promise<{ tool: str
         }
         title={
           <span className="flex flex-wrap items-center gap-3">
-            <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-300 ring-1 ring-brand-400/40 shadow-[0_0_24px_-6px] shadow-brand-500 max-md:hidden">
+            <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#1b3a86] text-brand-200 max-md:hidden">
               <tool.icon className="size-7" />
             </span>
             {tool.title}

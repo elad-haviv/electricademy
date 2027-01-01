@@ -131,7 +131,7 @@ export function BackupEnergyExample() {
       <figcaption className="mb-2 text-sm font-bold">
         <Mixed text={title} />
       </figcaption>
-      <div role="group" aria-label="טבלת אנרגיה לפי משך הגיבוי" tabIndex={0} className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div role="group" aria-label="טבלת אנרגיה לפי משך הגיבוי" tabIndex={0} className="overflow-x-auto rounded-xl bg-white dark:bg-slate-900 shadow-plate">
         <table className="w-full text-sm [&_:is(td,th)]:border-b [&_:is(td,th)]:border-slate-200 [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:text-start dark:[&_:is(td,th)]:border-slate-800">
           <thead>
             <tr>

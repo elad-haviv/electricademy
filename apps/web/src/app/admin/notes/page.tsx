@@ -20,9 +20,9 @@ export default async function NotesPage() {
       <SectionHeading level={1} title="הערות ל-Claude" subtitle='הערות שהשארת על עמודים באתר. Claude קורא אותן כשמבקשים ממנו בפרויקט, למשל "תטפל בהערות מהאתר".' />
       <ul className="space-y-3">
         {notes.map((n) => (
-          <li key={n.id} className="space-y-2 rounded-2xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+          <li key={n.id} className="space-y-2 rounded-2xl bg-white p-4 dark:bg-slate-900 shadow-plate">
             <p className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200">{STATUS[n.status]}</span>
+              <span className="rounded-md bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200">{STATUS[n.status]}</span>
               <Link href={n.path} className="min-w-0 truncate underline underline-offset-4">
                 <bdi>{n.path}</bdi>
               </Link>

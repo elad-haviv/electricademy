@@ -41,7 +41,7 @@ export default async function LawIndexPage() {
       />
       <Link
         href="/law/interpretations"
-        className="group flex items-center gap-4 rounded-2xl border-2 border-slate-900 bg-white p-5 transition-shadow hover:shadow-md dark:border-spark-400 dark:bg-slate-900"
+        className="group flex items-center gap-4 rounded-2xl bg-white p-5 shadow-plate transition-shadow hover:energized dark:bg-slate-900"
       >
         <Scale className="size-8 shrink-0 text-amber-700 dark:text-spark-300" aria-hidden />
         <span className="flex-1">
@@ -53,7 +53,7 @@ export default async function LawIndexPage() {
         <ChevronLeft className="size-5 shrink-0 text-amber-700 transition-transform group-hover:-translate-x-1 dark:text-spark-300" aria-hidden />
       </Link>
       <LawIndex groups={groups} />
-      <aside className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+      <aside className="rounded-2xl bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
         <p className="font-bold">על הנוסח</p>
         <p className="mt-1">
           הנוסחים כאן הם נוסחים משולבים לנוחות הקריאה, מתוך{" "}
