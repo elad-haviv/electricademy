@@ -81,7 +81,7 @@ export default async function MyProjectPage() {
       />
 
       {staleCount > 0 && (
-        <p role="status" className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800">
+        <p role="status" className="rounded-xl bg-amber-50 p-4 dark:bg-amber-950/40">
           <strong>לבדוק מחדש:</strong> טבלת העומסים השתנתה אחרי ששמרתם {staleCount === 1 ? "כרטיס מעגל אחד" : `${staleCount} כרטיסי מעגל`}. הכרטיסים מסומנים למטה.
         </p>
       )}
@@ -105,7 +105,7 @@ export default async function MyProjectPage() {
 
         {data.loads.length > 0 && (
           <>
-            <div role="region" aria-label="סיכום העומסים לפי לוח" tabIndex={0} className="overflow-x-auto rounded-(--radius-card) bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <div role="region" aria-label="סיכום העומסים לפי לוח" tabIndex={0} className="overflow-x-auto rounded-(--radius-card) bg-white dark:bg-slate-900 shadow-plate">
               <table className="w-full min-w-[34rem] text-sm tabular-nums">
                 <thead className="text-xs text-slate-600 dark:text-slate-400">
                   <tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:text-start [&>th]:font-semibold">
@@ -192,7 +192,7 @@ export default async function MyProjectPage() {
                       <h3 className="font-bold">
                         <Ltr className="font-mono text-sm text-slate-600 dark:text-slate-400">{c.id}</Ltr> {c.name}
                       </h3>
-                      {stale && <span className="inline-flex shrink-0 items-center rounded-full bg-amber-300 px-2.5 py-0.5 text-xs font-bold text-slate-950">לבדוק מחדש</span>}
+                      {stale && <span className="inline-flex shrink-0 items-center rounded-md bg-amber-300 px-2.5 py-0.5 text-xs font-bold text-slate-950">לבדוק מחדש</span>}
                     </div>
                     <p className="text-sm">
                       <Ltr>Ib = {plain(c.designCurrent)} A</Ltr> · <Ltr>In = {plain(c.ratedCurrent)} A</Ltr> · <Ltr>{plain(c.section)} mm²</Ltr> · <Ltr>{plain(c.lengthM)} m</Ltr>
@@ -231,7 +231,7 @@ function SheetUnits({ units, data, title }: { units: SheetUnit[]; data: ProjectF
   return (
     <div className="space-y-3">
       {units.map(({ module, sheets, open }) => (
-        <details key={module.slug} className="rounded-(--radius-card) bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+        <details key={module.slug} className="rounded-(--radius-card) bg-white dark:bg-slate-900 shadow-plate">
           <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-3 px-4 py-2">
             {title ? (
               <h3 className="font-bold">{title}</h3>

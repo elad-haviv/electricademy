@@ -108,7 +108,7 @@ function compare(old: JSONContent, after: JSONContent, names: Record<string, str
   return { gone: without(a, b), added: without(b, a), blocks: [...count].map(([name, n]) => (n === 1 ? name : `${name} (${n})`)) };
 }
 
-const noteClass = "flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-700";
+const noteClass = "flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold dark:bg-amber-950";
 const when = (ms: number) => new Date(ms).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" });
 const time = (ms: number) => new Date(ms).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 

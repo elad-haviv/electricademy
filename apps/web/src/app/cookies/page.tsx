@@ -167,7 +167,7 @@ function ItemList({ items }: { items: readonly StorageItem[] }) {
   return (
     <ul className="space-y-2">
       {items.map((item) => (
-        <li key={item.name} className="rounded-xl bg-white p-4 text-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+        <li key={item.name} className="rounded-xl bg-white p-4 text-sm dark:bg-slate-900 shadow-plate">
           <p className="font-mono text-[13px] font-semibold break-all" dir="ltr">
             {item.name}
           </p>

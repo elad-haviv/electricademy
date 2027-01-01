@@ -36,7 +36,7 @@ export function Decide({ id, own }: { id: number; /** The manager's own report: 
         )}
       </div>
       {open && (
-        <div className="space-y-3 rounded-xl bg-violet-50 p-4 ring-1 ring-violet-200 dark:bg-violet-950/60 dark:ring-violet-800">
+        <div className="space-y-3 rounded-xl bg-violet-50 p-4 dark:bg-violet-950/60">
           {open === "reject" && <Chips legend="סיבה (המדווח יראה אותה)" options={REJECT_REASONS} value={reason} onChange={setReason} />}
           <label className="block text-sm">
             <span className="mb-1 block font-bold">כמה מילים למדווח {needsWords ? "(חובה)" : "(לא חובה)"}</span>

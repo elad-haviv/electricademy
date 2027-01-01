@@ -40,7 +40,7 @@ export function SheetTable({ def, rows: all, file, only, print, label }: { def: 
     if (!first) return null;
     return (
       <div className="space-y-3 text-sm">
-        <dl className={cn("grid gap-x-6 sm:grid-cols-2", !print && "rounded-xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800")}>
+        <dl className={cn("grid gap-x-6 sm:grid-cols-2", !print && "rounded-xl bg-white p-4 dark:bg-slate-900 shadow-plate")}>
           {fields.map((f) => (
             <div key={f.key} className={cn("border-b border-slate-200 py-1.5 dark:border-slate-800", f.kind === "long" ? "sm:col-span-2" : "flex justify-between gap-3")}>
               <dt className="text-slate-600 dark:text-slate-400"><Mixed text={f.label} /></dt>
@@ -69,7 +69,7 @@ export function SheetTable({ def, rows: all, file, only, print, label }: { def: 
             const [first, ...rest] = fields;
             const outputs = (result?.outputs ?? []).filter((o) => labels.includes(o.label));
             return (
-              <li key={row.id} className="!my-0 rounded-xl bg-white p-3 text-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+              <li key={row.id} className="!my-0 rounded-xl bg-white p-3 text-sm dark:bg-slate-900 shadow-plate">
                 <p className="!my-0 text-base font-bold">{first && <Mixed text={shownValue(first, row.values[first.key])} />}</p>
                 {def.evaluate && <p className="!my-0">{result ? <Verdict result={result} /> : "שורה חלקית"}</p>}
                 {outputs.length > 0 && (
@@ -100,7 +100,7 @@ export function SheetTable({ def, rows: all, file, only, print, label }: { def: 
           })}
         </ul>
       )}
-      <div role="region" aria-label={label} tabIndex={0} className={cn("overflow-x-auto", !print && "max-md:hidden", print ? "print:overflow-visible" : "rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800")}>
+      <div role="region" aria-label={label} tabIndex={0} className={cn("overflow-x-auto", !print && "max-md:hidden", print ? "print:overflow-visible" : "rounded-xl bg-white dark:bg-slate-900 shadow-plate")}>
         <table className={cn("w-full text-sm tabular-nums", print && "border-collapse print:text-[8.5pt]")} style={print ? undefined : { minWidth: `${Math.max(24, (fields.length + labels.length) * 5.5)}rem` }}>
           <thead className="text-xs">
             <tr>

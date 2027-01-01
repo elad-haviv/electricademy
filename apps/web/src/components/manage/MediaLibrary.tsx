@@ -108,8 +108,8 @@ export function MediaLibrary({ only, files, onOpen, turn = 0, onUploading }: { f
   };
   const chip = (on: boolean) =>
     cn(
-      "min-h-11 rounded-full px-4 text-sm font-bold ring-1",
-      on ? "bg-violet-700 text-white ring-violet-700 dark:bg-violet-300 dark:text-slate-950 dark:ring-violet-300" : "ring-slate-300 hover:bg-violet-50 dark:ring-slate-600 dark:hover:bg-violet-950",
+      "min-h-11 rounded-md px-4 text-sm font-bold",
+      on ? "bg-violet-700 text-white dark:bg-violet-300 dark:text-slate-950" : "bg-violet-100 text-violet-900 hover:bg-violet-200 dark:bg-violet-950 dark:text-violet-200",
     );
 
   return (
@@ -252,7 +252,7 @@ export function MediaThumb({ kind, src, className }: { kind: MediaItem["kind"]; 
 function Tile({ name, note, detail, kind, src, onClick }: { name: string; note: string; detail: string; kind: MediaItem["kind"]; src: string; onClick: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="block w-full overflow-hidden rounded-xl text-start ring-1 ring-slate-300 hover:ring-2 hover:ring-violet-600 dark:ring-slate-600 dark:hover:ring-violet-300">
+      <button type="button" onClick={onClick} className="block w-full overflow-hidden rounded-xl text-start hover:ring-2">
         <MediaThumb kind={kind} src={src} className="aspect-[4/3] w-full" />
         <span className="block space-y-0.5 p-2 text-xs">
           <span className="block truncate text-sm font-bold">{name}</span>

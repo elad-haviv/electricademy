@@ -37,7 +37,7 @@ export function RssButton({ path }: { path: string }) {
           setAddress(url);
           void copy(url);
         }}
-        className="-mx-2.5 grid size-11 place-items-center rounded-xl text-orange-600 transition hover:bg-orange-100 dark:text-orange-400 dark:hover:bg-orange-950"
+        className="-mx-2.5 grid size-11 place-items-center rounded-xl bg-slate-950/60 text-white transition hover:bg-slate-950"
       >
         <Rss className="size-6" aria-hidden />
       </button>
@@ -62,7 +62,7 @@ export function RssButton({ path }: { path: string }) {
                 value={address}
                 aria-label="כתובת ה-RSS"
                 onFocus={(e) => e.currentTarget.select()}
-                className="min-w-0 flex-1 rounded-xl border border-control bg-slate-50 px-3 py-2 text-sm dark:border-control-dark dark:bg-slate-950"
+                className="min-w-0 flex-1 rounded-xl bg-slate-50 px-3 py-2 text-sm dark:bg-slate-950 field-line"
               />
               <button type="button" aria-label="העתקת הכתובת" title="העתקה" onClick={() => void copy(address)} className={buttonClass("secondary", "w-11 shrink-0 px-0!")}>
                 <Copy className="size-5" aria-hidden />

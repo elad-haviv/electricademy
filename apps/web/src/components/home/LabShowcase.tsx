@@ -31,7 +31,7 @@ export function LabShowcase({ licensing, tiers }: { licensing: LicensingTeaser; 
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-900 via-slate-900/95 to-slate-900/70" />
 
       <div className="mb-8 max-w-3xl">
-        <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-xs font-extrabold text-amber-300">
+        <span className="mb-3 inline-flex items-center gap-2 rounded-md bg-spark-400/15 px-3 py-1 text-xs font-extrabold text-spark-300">
           <Sparkles className="size-3.5" aria-hidden />
           נסו עכשיו, ישר מהדף
         </span>
@@ -46,10 +46,10 @@ export function LabShowcase({ licensing, tiers }: { licensing: LicensingTeaser; 
             type="button"
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
-            className={`flex items-center justify-between rounded-2xl border p-4 text-start transition-all ${
+            className={`flex items-center justify-between rounded-2xl p-4 text-start transition-all ${
               tab === id
-                ? "border-amber-400 bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20"
-                : "border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800"
+                ? "bg-[#1b3a86] text-white picked [--picked:var(--color-brand-400)]"
+                : "bg-slate-800/80 text-slate-200 hover:bg-slate-800"
             }`}
           >
             <span>
@@ -82,8 +82,8 @@ function SimulatorsPanel({ tiers }: { tiers: Record<string, string> }) {
             type="button"
             onClick={() => setActive(s.slug)}
             aria-pressed={s.slug === active}
-            className={`block w-full rounded-2xl border p-4 text-start transition-all ${
-              s.slug === active ? "border-amber-400 bg-slate-800 shadow-md" : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
+            className={`block w-full rounded-2xl p-4 text-start transition-all ${
+              s.slug === active ? "bg-[#1b3a86] picked [--picked:var(--color-brand-400)]" : "bg-slate-950/60 "
             }`}
           >
             <span className="mb-1 flex items-center justify-between gap-2">
@@ -91,7 +91,7 @@ function SimulatorsPanel({ tiers }: { tiers: Record<string, string> }) {
                 {s.code}
               </span>
               {tiers[s.slug] && (
-                <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-amber-400">
+                <span className="rounded-md bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-spark-400">
                   {tiers[s.slug] === "pro" ? "Pro" : "חינם"}
                 </span>
               )}
@@ -102,15 +102,15 @@ function SimulatorsPanel({ tiers }: { tiers: Record<string, string> }) {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-[#090E1A] p-6 lg:col-span-7">
+      <div className="rounded-2xl bg-[#090E1A] p-6 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
           <div>
-            <span dir="ltr" className="font-mono text-xs font-bold text-amber-400">
+            <span dir="ltr" className="font-mono text-xs font-bold text-spark-400">
               {sim.code}
             </span>
             <h3 className="mt-0.5 text-2xl font-black text-white">{sim.title}</h3>
           </div>
-          <Link href={`/simulators/${sim.slug}`} className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400">
+          <Link href={`/simulators/${sim.slug}`} className="flex items-center gap-1.5 rounded-xl plate [--plate:var(--color-spark-400)] px-4 py-2 text-xs font-extrabold text-slate-950 hover:[--plate:var(--color-spark-300)]">
             <Play className="size-3.5 fill-slate-950" aria-hidden />
             לפתיחת הסימולטור
           </Link>
@@ -126,7 +126,7 @@ function LabGallery({ title, shots }: { title: string; shots: readonly { src: st
   const shot = shots[i] ?? shots[0]!;
   return (
     <figure className="mt-5">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-slate-700 bg-slate-950 shadow-lg">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-slate-950 shadow-lg">
         <Image src={shot.src} alt={`${title}: ${shot.caption}`} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover object-top" />
       </div>
       <figcaption className="mt-2.5 text-xs text-slate-300">{shot.caption}</figcaption>
@@ -139,8 +139,8 @@ function LabGallery({ title, shots }: { title: string; shots: readonly { src: st
               onClick={() => setI(idx)}
               aria-label={`צילום מסך ${idx + 1}: ${s.caption}`}
               aria-pressed={idx === i}
-              className={`relative aspect-[16/10] w-28 overflow-hidden rounded-lg border-2 transition-all ${
-                idx === i ? "border-amber-400" : "border-slate-700 opacity-60 hover:opacity-100"
+              className={`relative aspect-[16/10] w-28 overflow-hidden rounded-lg transition-all ${
+                idx === i ? "shadow-[0_3px_0_var(--color-brand-400)]" : "opacity-60 hover:opacity-100"
               }`}
             >
               <Image src={s.src} alt="" fill sizes="112px" className="object-cover object-top" />
@@ -172,7 +172,7 @@ function CalculatorPanel() {
   }, [loadKw, length, section, material, pf1, pf2]);
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#090E1A] p-6 lg:p-8">
+    <div className="rounded-2xl bg-[#090E1A] p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <span dir="ltr" className="font-mono text-xs font-bold text-sky-400">
@@ -180,7 +180,7 @@ function CalculatorPanel() {
           </span>
           <h3 className="mt-0.5 text-2xl font-black text-white">מפל מתח ושיפור מקדם הספק</h3>
         </div>
-        <Link href="/tools" className="flex items-center gap-1 text-sm font-extrabold text-amber-400 hover:text-amber-300">
+        <Link href="/tools" className="flex items-center gap-1 text-sm font-extrabold text-spark-400 hover:text-spark-300">
           לכל המחשבונים
           <ChevronLeft className="size-4" aria-hidden />
         </Link>
@@ -188,7 +188,7 @@ function CalculatorPanel() {
 
       <div className="mt-6 grid items-center gap-8 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-7">
-          <Slider label="הספק פעיל (P)" value={loadKw} display={`${loadKw} kW`} min={10} max={350} step={5} onChange={setLoadKw} accent="accent-amber-400" tone="text-amber-400" />
+          <Slider label="הספק פעיל (P)" value={loadKw} display={`${loadKw} kW`} min={10} max={350} step={5} onChange={setLoadKw} accent="accent-spark-400" tone="text-spark-400" />
           <Slider label="אורך הקו (L)" value={length} display={`${length} m`} min={15} max={400} step={5} onChange={setLength} accent="accent-sky-400" tone="text-sky-400" />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
@@ -196,7 +196,7 @@ function CalculatorPanel() {
               <select
                 value={section}
                 onChange={(e) => setSection(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-white focus:border-amber-400 focus:outline-none"
+                className="w-full rounded-xl bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-white focus:border-spark-400 focus:outline-none"
               >
                 {SECTIONS.map((s) => (
                   <option key={s} value={s}>
@@ -219,8 +219,8 @@ function CalculatorPanel() {
                     type="button"
                     aria-pressed={material === id}
                     onClick={() => setMaterial(id)}
-                    className={`rounded-xl border py-2.5 text-xs font-extrabold ${
-                      material === id ? "border-amber-400 bg-amber-500/20 text-amber-300" : "border-slate-700 bg-slate-900 text-slate-400"
+                    className={`rounded-xl py-2.5 text-xs font-extrabold ${
+                      material === id ? "bg-[#1b3a86] text-white" : "bg-slate-900 text-slate-400"
                     }`}
                   >
                     {label}
@@ -230,16 +230,16 @@ function CalculatorPanel() {
             </fieldset>
           </div>
           <div className="grid gap-4 pt-2 sm:grid-cols-2">
-            <Slider label="cos φ קיים" value={pf1} display={pf1.toFixed(2)} min={0.6} max={0.9} step={0.01} onChange={setPf1} accent="accent-amber-400" tone="text-amber-400" small />
+            <Slider label="cos φ קיים" value={pf1} display={pf1.toFixed(2)} min={0.6} max={0.9} step={0.01} onChange={setPf1} accent="accent-spark-400" tone="text-spark-400" small />
             <Slider label="cos φ יעד" value={pf2} display={pf2.toFixed(2)} min={0.9} max={0.98} step={0.01} onChange={setPf2} accent="accent-emerald-400" tone="text-emerald-400" small />
           </div>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-5" aria-live="polite">
-          <div className={`rounded-xl border p-4 ${r.ok ? "border-emerald-700/70 bg-emerald-950/40" : "border-rose-700/80 bg-rose-950/50"}`}>
+        <div className="space-y-4 rounded-2xl bg-slate-900 p-5 lg:col-span-5" aria-live="polite">
+          <div className={`rounded-xl p-4 ${r.ok ? "bg-emerald-950/40" : "bg-rose-950/50"}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-300">מפל מתח (ΔU)</span>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${r.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`}>
+              <span className={`rounded-md px-2.5 py-0.5 text-xs font-extrabold ${r.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`}>
                 {r.ok ? `בתוך יעד התכנון (≤ ${DROP_LIMIT}%)` : `חורג מיעד התכנון (${DROP_LIMIT}%)`}
               </span>
             </div>
@@ -247,9 +247,9 @@ function CalculatorPanel() {
               {r.percent.toFixed(2)}% <span className="text-sm font-normal text-slate-400">({r.volts.toFixed(1)} V)</span>
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
+          <div className="rounded-xl bg-slate-950 p-4">
             <div className="text-xs font-bold text-slate-400">סוללת קבלים נדרשת (Qc)</div>
-            <div dir="ltr" className="mt-1 text-end font-mono text-2xl font-black text-amber-400">
+            <div dir="ltr" className="mt-1 text-end font-mono text-2xl font-black text-spark-400">
               {r.qc.toFixed(1)} kVAr
             </div>
             <div dir="ltr" className="mt-1 text-end font-mono text-[11px] text-slate-400">
@@ -257,13 +257,13 @@ function CalculatorPanel() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5">
+            <div className="rounded-xl bg-slate-950 p-3.5">
               <div className="text-[11px] text-slate-400">זרם לפני השיפור</div>
               <div dir="ltr" className="mt-0.5 text-end font-mono text-lg font-extrabold text-slate-200">
                 {r.iBefore.toFixed(1)} A
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5">
+            <div className="rounded-xl bg-slate-950 p-3.5">
               <div className="text-[11px] text-slate-400">זרם אחרי השיפור</div>
               <div dir="ltr" className="mt-0.5 text-end font-mono text-lg font-extrabold text-sky-400">
                 {r.iAfter.toFixed(1)} A <span className="text-xs">(−{r.saved.toFixed(0)}%)</span>
@@ -327,11 +327,11 @@ function LicensingPanel({ samples, total, version }: LicensingTeaser) {
   const isLast = nextUnanswered === -1;
 
   return (
-    <div className="space-y-6 rounded-2xl border border-slate-800 bg-[#090E1A] p-5 sm:p-6 lg:p-8">
+    <div className="space-y-6 rounded-2xl bg-[#090E1A] p-5 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-3xl space-y-5">
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-          <span className="text-amber-400">שאלה מהמאגר הרשמי{version && ` · גרסה ${version}`}</span>
-          <span className="rounded-md border border-sky-800/70 bg-sky-950/60 px-2.5 py-0.5 text-sky-400">{q.topic}</span>
+          <span className="text-spark-400">שאלה מהמאגר הרשמי{version && ` · גרסה ${version}`}</span>
+          <span className="rounded-md bg-sky-950/60 px-2.5 py-0.5 text-sky-400">{q.topic}</span>
         </div>
         <p className="text-base leading-relaxed font-bold text-slate-100 sm:text-lg" dangerouslySetInnerHTML={{ __html: q.question }} />
         {q.figures.length > 0 && (
@@ -355,11 +355,11 @@ function LicensingPanel({ samples, total, version }: LicensingTeaser) {
         <div className="space-y-2.5">
           {q.options.map((opt, i) => {
             const isCorrect = i === q.correct;
-            let style = "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500";
+            let style = "bg-slate-900 text-slate-200 ";
             if (chosen !== null) {
-              if (isCorrect) style = "border-emerald-500 bg-emerald-950/80 text-emerald-200";
-              else if (i === chosen) style = "border-rose-500 bg-rose-950/80 text-rose-200";
-              else style = "border-slate-800 bg-slate-900/50 text-slate-500";
+              if (isCorrect) style = "bg-emerald-950/80 text-emerald-200";
+              else if (i === chosen) style = "bg-rose-950/80 text-rose-200";
+              else style = "bg-slate-900/50 text-slate-500";
             }
             return (
               <button
@@ -367,10 +367,10 @@ function LicensingPanel({ samples, total, version }: LicensingTeaser) {
                 type="button"
                 disabled={chosen !== null}
                 onClick={() => pick(i)}
-                className={`flex w-full items-center justify-between rounded-xl border-2 p-4 text-start text-sm font-bold transition-all ${style}`}
+                className={`flex w-full items-center justify-between rounded-xl p-4 text-start text-sm font-bold transition-all ${style}`}
               >
                 <span className="flex items-center gap-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-slate-600 bg-slate-800 text-xs">{i + 1}</span>
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-xs">{i + 1}</span>
                   <span dangerouslySetInnerHTML={{ __html: opt }} />
                 </span>
                 {chosen !== null && isCorrect && <Check className="size-5 shrink-0 text-emerald-400" aria-label="תשובה נכונה" />}
@@ -383,13 +383,13 @@ function LicensingPanel({ samples, total, version }: LicensingTeaser) {
         {chosen !== null && (
           <div
             aria-live="polite"
-            className={`space-y-3 rounded-2xl border p-4 ${chosen === q.correct ? "border-emerald-500/40 bg-emerald-950/40" : "border-rose-500/40 bg-rose-950/40"}`}
+            className={`space-y-3 rounded-2xl p-4 ${chosen === q.correct ? "bg-emerald-950/40" : "bg-rose-950/40"}`}
           >
             <p className={`text-sm font-extrabold ${chosen === q.correct ? "text-emerald-300" : "text-rose-300"}`}>
               {chosen === q.correct ? "✓ תשובה נכונה!" : `✗ לא נכון. התשובה הנכונה היא ${q.correct + 1}.`}
             </p>
             {q.formula && (
-              <div className="space-y-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-sm text-amber-300">
+              <div className="space-y-1 overflow-x-auto rounded-xl bg-slate-950 p-3 text-sm text-spark-300">
                 {q.formula.map((line, i) => (
                   <div key={i} dir="auto" dangerouslySetInnerHTML={{ __html: line }} />
                 ))}
@@ -416,7 +416,7 @@ function LicensingPanel({ samples, total, version }: LicensingTeaser) {
               <button
                 type="button"
                 onClick={() => setIdx(nextUnanswered)}
-                className="w-full rounded-xl bg-amber-500 py-3 text-sm font-extrabold text-slate-950 transition-colors hover:bg-amber-400"
+                className="w-full rounded-xl plate [--plate:var(--color-spark-400)] py-3 text-sm font-extrabold text-slate-950 transition-colors hover:[--plate:var(--color-spark-300)]"
               >
                 לשאלה הבאה ←
               </button>
@@ -436,7 +436,7 @@ function LicensingPanel({ samples, total, version }: LicensingTeaser) {
                 onClick={() => setIdx(i)}
                 aria-label={`שאלה ${i + 1} מתוך ${samples.length}${p === null ? "" : p === s.correct ? ", נענתה נכון" : ", נענתה לא נכון"}`}
                 aria-current={i === idx ? "step" : undefined}
-                className={`size-3.5 rounded-full transition-all ${color} ${i === idx ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-[#090E1A]" : ""}`}
+                className={`size-3.5 rounded-full transition-all ${color} ${i === idx ? "ring-2 ring-spark-400 ring-offset-2 ring-offset-[#090E1A]" : ""}`}
               />
             );
           })}
@@ -449,7 +449,7 @@ function LicensingPanel({ samples, total, version }: LicensingTeaser) {
         </p>
       </div>
 
-      <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+      <div className="mx-auto max-w-3xl rounded-2xl bg-slate-900/80 p-5">
         <p className="font-black text-white">מוכנים לבחינה האמיתית?</p>
         <p className="mt-1 text-sm text-slate-400">
           סימולציה של 50 שאלות לפי סוג הרישיון, או עיון בכל {total.toLocaleString("he-IL")} השאלות במאגר, עם הסבר ודיון לכל שאלה.
@@ -457,14 +457,14 @@ function LicensingPanel({ samples, total, version }: LicensingTeaser) {
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           <Link
             href="/license-exam/exam"
-            className="flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-sm font-extrabold text-slate-950 transition-colors hover:bg-amber-400"
+            className="flex items-center justify-center gap-2 rounded-xl plate [--plate:var(--color-spark-400)] px-4 py-3 text-sm font-extrabold text-slate-950 transition-colors hover:[--plate:var(--color-spark-300)]"
           >
             <Play className="size-4" aria-hidden />
             סימולציית מבחן מלא
           </Link>
           <Link
             href="/license-exam/browse"
-            className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-center text-sm font-extrabold text-slate-100 hover:bg-slate-800"
+            className="rounded-xl bg-slate-900 px-4 py-3 text-center text-sm font-extrabold text-slate-100 hover:bg-slate-800"
           >
             עיון בכל שאלות המאגר
           </Link>

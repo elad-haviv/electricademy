@@ -101,7 +101,7 @@ export default async function InterpretationPage({ params }: { params: Promise<{
         )}
 
         {i.scanned && (
-          <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 leading-relaxed dark:border-slate-800 dark:bg-slate-900">
+          <p className="rounded-xl bg-white px-4 py-3 leading-relaxed dark:bg-slate-900 shadow-plate">
             זהו מסמך סרוק, ואין לו נוסח טקסט באתר. לקריאת הפירוש פתחו את{" "}
             <a href={i.sourceUrl} target="_blank" rel="noopener" className="font-bold text-brand-700 underline dark:text-brand-300">
               המסמך המקורי (PDF)

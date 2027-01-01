@@ -31,7 +31,7 @@ export function ExaminerDeck({ questions }: { questions: DeckQuestion[] }) {
   const shown = at === null ? null : questions[at];
   const link = "inline-flex min-h-11 items-center font-semibold text-brand-700 underline dark:text-brand-300";
   return (
-    <section aria-label="תרגול שאלות בוחן" className="lesson-widget my-8 rounded-2xl bg-white p-5 ring-1 ring-slate-300 dark:bg-slate-900 dark:ring-slate-700">
+    <section aria-label="תרגול שאלות בוחן" className="lesson-widget my-8 rounded-2xl bg-white p-5 dark:bg-slate-900 shadow-plate">
       <h3 className="!mt-0 text-lg font-bold">תרגול להגנה: {questions.length} שאלות מכל הקורס</h3>
       <div aria-live="polite">
         {shown && (

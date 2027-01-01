@@ -89,7 +89,7 @@ export function ReportMistake({ about, marking = true, className }: { about: str
           }}
           style={offer.at ?? undefined}
           className={cn(
-            "z-40 inline-flex cursor-pointer items-center gap-2 rounded-full bg-slate-900 text-sm font-bold text-white shadow-lg ring-1 ring-white/20 hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200",
+            "z-40 inline-flex cursor-pointer items-center gap-2 rounded-md bg-slate-900 text-sm font-bold text-white shadow-lg hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200",
             offer.at ? "absolute min-h-9 -translate-x-1/2 px-3.5" : "fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 min-h-11 -translate-x-1/2 px-5",
           )}
         >

@@ -6,7 +6,7 @@ import { Button } from "@electricademy/ui";
 import { joinWaitlist, toggleLessonComplete, type FormState } from "@/lib/actions";
 
 const inputClass =
-  "w-full rounded-xl bg-white px-3 py-2 ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark dark:focus:ring-brand-300";
+  "w-full rounded-xl bg-slate-100 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:focus:ring-brand-300 field-line";
 
 function FormError({ state }: { state: FormState }) {
   return state?.error ? (

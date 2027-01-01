@@ -94,7 +94,7 @@ export function InlineText({ autoFocus = false, ...field }: InlineField & { /** 
             // the bar with the choices is there after the next paint
             requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-edit-bar] button")?.focus());
           }}
-          className="relative z-[2] ms-3 inline-block min-h-6 rounded-full bg-violet-100 px-2 py-0.5 align-middle text-xs font-bold tracking-normal text-violet-900 dark:bg-violet-950 dark:text-violet-200"
+          className="relative z-[2] ms-3 inline-block min-h-6 rounded-md bg-violet-100 px-2 py-0.5 align-middle text-xs font-bold tracking-normal text-violet-900 dark:bg-violet-950 dark:text-violet-200"
         >
           {conflict ? "יש שני נוסחים" : "טיוטה"}
         </button>

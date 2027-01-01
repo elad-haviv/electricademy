@@ -39,7 +39,7 @@ export async function TrackCard({ track: t, found, category }: { track: Track; /
       <CardLink
         href={`/tracks/${t.slug}`}
         label={t.title}
-        className="group grid flex-1 grid-cols-[7.5rem_minmax(0,1fr)] overflow-hidden rounded-2xl bg-slate-900 ring-1 ring-slate-800 transition duration-200 hover:ring-2 hover:ring-brand-400 hover:shadow-[0_0_32px_-8px] hover:shadow-brand-500 md:flex md:flex-col"
+        className="group grid flex-1 grid-cols-[7.5rem_minmax(0,1fr)] overflow-hidden rounded-2xl bg-slate-900 transition duration-200 md:flex md:flex-col hover:energized"
       >
         <div data-art className="relative overflow-hidden bg-[#0d1a4a] md:aspect-[4/3]">
           {t.image && <Image src={t.image} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 240px" className="object-cover transition duration-500 group-hover:scale-105" />}

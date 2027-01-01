@@ -25,7 +25,7 @@ export default async function SitePage() {
             {GROUPS[group].title}
           </h2>
           <p className="mt-1 mb-3">{GROUPS[group].intro}</p>
-          <dl className="divide-y divide-slate-200 rounded-2xl bg-white ring-1 ring-slate-200 dark:divide-slate-700 dark:bg-slate-900 dark:ring-slate-700">
+          <dl className="divide-y divide-slate-200 rounded-2xl bg-white dark:divide-slate-700 dark:bg-slate-900 shadow-plate">
             {(Object.keys(SITE_TEXTS) as SiteTextKey[])
               .filter((k) => SITE_TEXTS[k].group === group)
               .map((k) => (

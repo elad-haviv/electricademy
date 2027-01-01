@@ -17,7 +17,7 @@ function normalize(text: string): string {
 function Thumb({ item, className }: { item: number; className?: string }) {
   return (
     // Line drawings from a scan: always on white so they read in dark mode too.
-    <span className={cn("flex shrink-0 items-center justify-center rounded-lg bg-white p-1 ring-1 ring-slate-200 dark:ring-slate-700", className)}>
+    <span className={cn("flex shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-plate", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny pre-optimized WebP, images are unoptimized anyway */}
       <img src={methodImage(item)} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
     </span>
@@ -149,7 +149,7 @@ export function MethodCombobox({
             openList();
           }
         }}
-        className="flex w-full items-center gap-3 rounded-xl bg-white p-2 text-start ring-1 ring-control outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark dark:focus-visible:ring-brand-300"
+        className="flex w-full items-center gap-3 rounded-xl bg-slate-100 p-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:bg-slate-950 dark:focus-visible:ring-brand-300 field-line"
       >
         <Thumb item={selected.item} className="h-20 w-28" />
         <span id={`${baseId}-value`} className="min-w-0 flex-1">
@@ -162,7 +162,7 @@ export function MethodCombobox({
       </button>
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+        <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl bg-white shadow-lg dark:bg-slate-900 shadow-plate">
           <div className="border-b border-slate-200 p-2 dark:border-slate-700">
             <input
               ref={inputRef}
@@ -180,7 +180,7 @@ export function MethodCombobox({
                 setActive(0);
               }}
               onKeyDown={onInputKey}
-              className="w-full rounded-lg bg-slate-50 px-3 py-2 outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-brand-500 dark:bg-slate-950 dark:ring-slate-700"
+              className="w-full rounded-lg bg-slate-50 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 dark:bg-slate-950"
             />
           </div>
           <ul ref={listRef} id={listId} role="listbox" aria-labelledby={`${baseId}-label`} className="max-h-[min(24rem,60vh)] overflow-y-auto p-1">

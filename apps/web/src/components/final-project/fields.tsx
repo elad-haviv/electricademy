@@ -28,7 +28,7 @@ export function Figure({ label, value }: { label: ReactNode; value: string }) {
 
 const controlClass =
   "min-h-11 w-full rounded-xl px-3 text-base outline-hidden focus:ring-2 focus:ring-brand-600 dark:focus:ring-brand-300";
-const idleClass = "bg-white ring-1 ring-control dark:bg-slate-950 dark:ring-control-dark";
+const idleClass = "bg-slate-100 field-line dark:bg-slate-950";
 const errorClass = "bg-rose-50 ring-2 ring-rose-700 dark:bg-rose-950/40 dark:ring-rose-400";
 
 export function TextField({

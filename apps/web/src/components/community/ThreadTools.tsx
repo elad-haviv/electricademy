@@ -70,7 +70,7 @@ export function TitleTools({ threadId, title, tag, mine }: { threadId: number; t
         </button>
       </div>
       {open && (
-        <div className="space-y-2 rounded-xl bg-violet-50 p-3 text-sm ring-1 ring-violet-200 dark:bg-violet-950/60 dark:ring-violet-800">
+        <div className="space-y-2 rounded-xl bg-violet-50 p-3 text-sm dark:bg-violet-950/60">
           {open === "title" ? (
             <div className="space-y-3">
               <input

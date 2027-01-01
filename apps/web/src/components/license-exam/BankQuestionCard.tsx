@@ -9,13 +9,13 @@ import { RevealAnswer } from "./RevealAnswer";
 /** A question as it appears in the bank (browse / single page): options static, answer on demand. */
 export function BankQuestionCard({ q, link = true, comments, aiEnabled = false }: { q: ClientQuestion; link?: boolean; comments?: number; aiEnabled?: boolean }) {
   return (
-    <Card id={`q${q.n}`} className="scroll-mt-24 space-y-4">
+    <Card id={`q${q.n}`} className="scroll-mt-24 space-y-5 lg:p-7!">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <QuestionMeta q={q} />
         <div className="flex items-center gap-2">
           {link && (
             <Link href={`/license-exam/q/${q.n}#discussion`} prefetch={false} className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
-              💬 דיון{comments ? ` (${comments})` : ""}
+              דיון{comments ? ` (${comments})` : ""}
             </Link>
           )}
           <ReportButton about={`exam:${q.n}`} />

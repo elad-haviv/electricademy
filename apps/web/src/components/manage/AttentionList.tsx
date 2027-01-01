@@ -26,9 +26,9 @@ function Row({ item }: { item: Attention }) {
   const { busy, message, act } = useAction();
   const drop = (what: "discard" | "reset") => async () => (await act(() => dropEdit(item.key, what, item.revision), "בוצע")) && router.refresh();
   return (
-    <li className="space-y-2 rounded-2xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+    <li className="space-y-2 rounded-2xl bg-white p-4 dark:bg-slate-900 shadow-plate">
       <p className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200">{KINDS[item.kind]}</span>
+        <span className="rounded-md bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200">{KINDS[item.kind]}</span>
         {item.href ? (
           <Link href={item.href} className="font-bold underline underline-offset-4">
             {item.title}

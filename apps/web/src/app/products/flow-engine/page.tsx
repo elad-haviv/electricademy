@@ -69,7 +69,7 @@ const FEATURES: Feature[] = [
   },
 ];
 
-const SHOT = "overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 shadow-xl";
+const SHOT = "overflow-hidden rounded-2xl bg-slate-950 shadow-xl";
 
 export default async function FlowEnginePage() {
   const [appUrl, manages] = await Promise.all([siteText("flow-engine.app-url"), seesHidden()]);
@@ -154,7 +154,7 @@ export default async function FlowEnginePage() {
         </section>
       ))}
 
-      <section aria-labelledby="more" className="rounded-3xl bg-white p-6 ring-1 ring-slate-200 sm:p-10 dark:bg-slate-900 dark:ring-slate-700">
+      <section aria-labelledby="more" className="rounded-3xl bg-white p-6 sm:p-10 dark:bg-slate-900 shadow-plate">
         <h2 id="more" className="text-2xl font-extrabold tracking-tight">
           איך עובדים איתו
         </h2>

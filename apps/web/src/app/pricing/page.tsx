@@ -42,7 +42,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             </Link>
           </p>
         </Card>
-        <Card className="flex flex-col ring-2! ring-spark-400!">
+        <Card className="flex flex-col border-t-4 border-spark-400">
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-bold">Pro</h2>
             <Badge tone="pro">מומלץ</Badge>

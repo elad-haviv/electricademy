@@ -97,7 +97,7 @@ export function ProjectSheet({ id }: { id: string }) {
   const small = "min-h-11 rounded-lg px-3 text-sm font-semibold text-brand-700 disabled:opacity-50 dark:text-brand-300";
 
   return (
-    <section ref={root} id={`sheet-${id}`} aria-labelledby={headingId} className="lesson-widget my-8 scroll-mt-16 space-y-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-300 lg:scroll-mt-36 dark:bg-slate-900/60 dark:ring-slate-700">
+    <section ref={root} id={`sheet-${id}`} aria-labelledby={headingId} className="lesson-widget my-8 scroll-mt-16 space-y-3 rounded-2xl bg-slate-50 p-4 lg:scroll-mt-36 dark:bg-slate-900/60">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 id={headingId} className="!m-0 text-lg font-bold">
           {def.title}
@@ -108,7 +108,7 @@ export function ProjectSheet({ id }: { id: string }) {
         </button>
       </div>
       {snap.status === "conflict" && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
           <span className="font-semibold">התיק השתנה במכשיר אחר או בלשונית אחרת. מה שהקלדתם כאן עוד לא נשמר.</span>
           <span className="flex flex-wrap gap-2">
             <button type="button" onClick={() => store.resolve("theirs")} className={buttonClass("secondary", "min-h-11")}>
@@ -130,7 +130,7 @@ export function ProjectSheet({ id }: { id: string }) {
       </p>
 
       {def.single ? (
-        <div data-sheet-row={rows[0]!.id} className="rounded-xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+        <div data-sheet-row={rows[0]!.id} className="rounded-xl bg-white p-4 dark:bg-slate-900 shadow-plate">
           <Fields def={def} row={rows[0]!} rows={rows} onChange={setValue} />
           <Results def={def} row={rows[0]!} rows={rows} file={file} asking={asking !== undefined} onSolved={() => setSolved("done")} />
         </div>
@@ -142,7 +142,7 @@ export function ProjectSheet({ id }: { id: string }) {
             const result = evaluateRow(def, row, rows, file);
             const title = row.values.name?.trim() || `${def.item} ${i + 1}`;
             return (
-              <li key={row.id} data-sheet-row={row.id} className="!my-0 rounded-xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+              <li key={row.id} data-sheet-row={row.id} className="!my-0 rounded-xl bg-white dark:bg-slate-900 shadow-plate">
                 <button type="button" aria-expanded={isOpen} onClick={() => toggle(row.id)} className="flex min-h-12 w-full items-start gap-3 px-4 py-2.5 text-start">
                   <span aria-hidden className={cn("mt-1 transition-transform", isOpen ? "rotate-0" : "rotate-90")}>
                     ▾
@@ -296,7 +296,7 @@ function SheetInput({ field, value, others, onChange }: { field: SheetField; val
         <label htmlFor={id} className="mb-1 block text-sm font-semibold">
           {label}
         </label>
-        <textarea id={id} rows={2} maxLength={600} value={value} onChange={(e) => onChange(e.target.value)} className="min-h-20 w-full rounded-xl bg-white px-3 py-2 text-base ring-1 ring-control outline-hidden focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark dark:focus:ring-brand-300" />
+        <textarea id={id} rows={2} maxLength={600} value={value} onChange={(e) => onChange(e.target.value)} className="min-h-20 w-full rounded-xl bg-slate-100 px-3 py-2 text-base outline-hidden focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:focus:ring-brand-300 field-line" />
       </div>
     );
   }
@@ -319,7 +319,7 @@ function Ask({ def, result, onSolved }: { def: SheetDef; result: SheetResult; on
     setClose(Math.abs(mine - Number(answer.value)) <= ask.tolerance * Math.abs(Number(answer.value)));
   };
   return (
-    <div className="mt-4 rounded-xl bg-brand-50 p-4 ring-1 ring-brand-300 dark:bg-brand-950/50 dark:ring-brand-800">
+    <div className="mt-4 rounded-xl bg-brand-50 p-4 dark:bg-brand-950/50">
       <p className="mb-1 text-xs font-semibold text-brand-800 dark:text-brand-200">קודם אתם, אחר כך הגיליון</p>
       <TextField label={<Mixed text={ask.question} />} value={value} onChange={(v) => { setValue(v); setClose(false); }} onEnter={check} hint={answer.unit && <>ב-<Ltr>{answer.unit}</Ltr></>} className="max-w-md" />
       <p role="status" className="mt-2 text-sm font-semibold empty:hidden">

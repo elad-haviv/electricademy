@@ -77,7 +77,7 @@ export async function SiteFooter() {
             </nav>
           ))}
         </div>
-        <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/90 p-4 text-xs leading-relaxed text-slate-400 sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-xl bg-slate-950/90 p-4 text-xs leading-relaxed text-slate-400 sm:flex-row sm:items-center">
           <p className="flex items-start gap-2.5">
             <ShieldAlert className="mt-0.5 size-5 shrink-0 text-spark-400" aria-hidden />
             <span>

@@ -11,7 +11,7 @@ export function FloatingSupplyPath() {
         width={1600}
         height={919}
         sizes="(min-width: 768px) 768px, 100vw"
-        className="!my-0 h-auto w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700"
+        className="!my-0 h-auto w-full rounded-xl bg-white shadow-plate"
       />
       <figcaption>
         <p className="font-bold">המעגל שנסגר בלי הארקת שיטה</p>
@@ -40,7 +40,7 @@ export function InsulationMonitorPhoto() {
         alt="משגוח בידוד בלוח חשמל, ועליו נורה ירוקה דולקת. הכיתוב באנגלית: Insulation Monitoring Device, HIG99, Green on, IMD connected to the IT network."
         width={330}
         height={457}
-        className="!my-0 h-auto w-56 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700"
+        className="!my-0 h-auto w-56 shrink-0 rounded-xl"
       />
       <figcaption>
         <p>

@@ -32,7 +32,7 @@ export const SCOPE_LABELS: Record<QuestionScope, string> = {
   engineer: "מהנדסים בלבד",
 };
 
-export const isExamLevel = (v: unknown): v is ExamLevel => typeof v === "string" && v in EXAM_LEVELS;
+export const isExamLevel = (v: unknown): v is ExamLevel => typeof v === "string" && Object.hasOwn(EXAM_LEVELS, v);
 
 export interface BankFigure {
   /** File name under content/license-exam/figures/ (served by /api/license-exam/figure/<file>). */

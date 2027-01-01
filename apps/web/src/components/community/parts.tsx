@@ -10,7 +10,7 @@ import { field } from "./styles";
 /** The editor is a large piece of code, so the page is read before it arrives; the box keeps its place. */
 export const Editor = dynamic<MessageEditorProps>(() => import("./MessageEditor").then((m) => m.MessageEditor), {
   ssr: false,
-  loading: () => <div role="status" className="h-48 rounded-2xl border border-control bg-white p-4 text-slate-600 dark:border-control-dark dark:bg-slate-950 dark:text-slate-400">העורך נטען…</div>,
+  loading: () => <div role="status" className="h-48 rounded-2xl bg-slate-100 p-4 text-slate-600 dark:bg-slate-950 dark:text-slate-400 field-line">העורך נטען…</div>,
 });
 
 export function ErrorLine({ error }: { error: { error: string; reason?: string } | null }) {
@@ -38,7 +38,7 @@ export function Chips<K extends string>({ legend, options, value, onChange }: { 
         {list.map(([key, label]) => (
           <label
             key={key}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold ring-1 ring-control has-checked:bg-slate-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 md:min-h-9 dark:bg-slate-950 dark:ring-control-dark dark:has-checked:bg-slate-100 dark:has-checked:text-slate-900"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-slate-100 px-3 text-sm font-semibold has-checked:bg-slate-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 md:min-h-9 dark:bg-slate-950 dark:has-checked:bg-slate-100 dark:has-checked:text-slate-900 field-line"
           >
             <input type="radio" name={name} className="sr-only" checked={value === key} onChange={() => onChange(key)} />
             {label}
@@ -74,7 +74,7 @@ export function WhyFields({ value, onChange, forEdit = false, who = "כולם י
 /** A panel that opens in the message itself, under the buttons. */
 export function Panel({ title, manage = false, children }: { title: string; manage?: boolean; children: ReactNode }) {
   return (
-    <div role="group" aria-label={title} className={cn("mt-2 space-y-3 rounded-xl p-4", manage ? "bg-violet-50 ring-1 ring-violet-200 dark:bg-violet-950/60 dark:ring-violet-800" : "bg-slate-50 ring-1 ring-slate-200 dark:bg-slate-800/60 dark:ring-slate-700")}>
+    <div role="group" aria-label={title} className={cn("mt-2 space-y-3 rounded-xl p-4", manage ? "bg-violet-50 dark:bg-violet-950/60" : "bg-slate-50 dark:bg-slate-800/60")}>
       <p className="font-bold">{title}</p>
       {children}
     </div>

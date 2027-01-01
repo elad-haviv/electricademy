@@ -14,12 +14,12 @@ import { When } from "./When";
 const line = "flex items-start gap-2 rounded-xl px-3 py-2 text-sm";
 /** On the opening's white sheet, and on the page itself, where the replies are. */
 const grey = "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200";
-const white = "bg-white text-slate-800 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800";
+const white = "bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-200";
 
 /** The message that opened the discussion, as a sheet with the site's navy head: the title and who asks. The replies have neither. */
 function Opening({ head, author, hidden = false, after, label, children }: { head: ReactNode; author?: ReactNode; hidden?: boolean; after?: ReactNode; label: string; children: ReactNode }) {
   return (
-    <article id="m-0" aria-label={label} className={cn(sheet, "opening message-target max-lg:-mx-4 max-lg:rounded-none max-lg:ring-0")}>
+    <article id="m-0" aria-label={label} className={cn(sheet, "opening message-target max-lg:-mx-4 max-lg:rounded-none ")}>
       <div className="on-dark bg-[#0d1a4a] px-4 py-5 text-white lg:rounded-t-3xl lg:px-8 lg:py-7 dark:border-b dark:border-white/15">
         {head}
         {author && <div className="mt-5">{author}</div>}
@@ -81,12 +81,12 @@ export function Message({ m, thread, reader, opening, landed = false }: { m: Mes
 
   const author = (
     <header className="flex items-center gap-3">
-      <Avatar person={m.author} className={opening ? "size-11! ring-2 ring-white/25 lg:size-12!" : "size-9!"} />
+      <Avatar person={m.author} className={cn(opening ? "size-11! lg:size-12!" : "size-9!", opening && m.author.manager && !m.author.picture && "bg-spark-400! text-[#0d1a4a]!")} />
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <PersonName person={m.author} className={cn("font-bold", !opening && "text-[15px]")} />
           {m.author.manager && <ManagerBadge onDark={!!opening} />}
-          {m.id > 0 && m.author.id === thread.authorId && <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">פתח/ה את הדיון</span>}
+          {m.id > 0 && m.author.id === thread.authorId && <span className="rounded-md bg-slate-200/70 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">פתח/ה את הדיון</span>}
         </p>
         <p className={cn("text-[13px]", small)}>
           <a href={m.id ? messageHref(thread.id, m.id) : `/community/${thread.id}`} className="hover:underline">
@@ -104,7 +104,7 @@ export function Message({ m, thread, reader, opening, landed = false }: { m: Mes
   const content = (
     <>
       {m.warning && (
-        <p role="note" className={cn(line, "mb-3 bg-rose-50 font-semibold text-rose-900 ring-1 ring-rose-300 dark:bg-rose-950/50 dark:text-rose-100 dark:ring-rose-800")}>
+        <p role="note" className={cn(line, "mb-3 bg-rose-50 font-semibold text-rose-900 dark:bg-rose-950/50 dark:text-rose-100")}>
           <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
           <span>
             אזהרת בטיחות ממנהל האתר: <span className="whitespace-pre-wrap">{m.warning}</span>
@@ -112,7 +112,7 @@ export function Message({ m, thread, reader, opening, landed = false }: { m: Mes
         </p>
       )}
       {m.caution && !m.warning && (
-        <p role="note" className={cn(line, "mb-3 bg-amber-50 font-semibold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800")}>
+        <p role="note" className={cn(line, "mb-3 bg-amber-50 font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-100")}>
           <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
           דווח שאולי יש כאן עצה מסוכנת. אל תפעלו לפיה עד שנבדוק.
         </p>
@@ -183,8 +183,8 @@ export function Message({ m, thread, reader, opening, landed = false }: { m: Mes
         place,
         "message-target rounded-2xl transition-colors",
         (good || hidden) && "my-3 max-lg:-mx-2 max-lg:px-2",
-        good && !hidden && "bg-emerald-50 ring-1 ring-emerald-300 dark:bg-emerald-950/40 dark:ring-emerald-800",
-        hidden && "bg-violet-50 ring-1 ring-violet-200 dark:bg-violet-950/30 dark:ring-violet-900",
+        good && !hidden && "bg-emerald-50 dark:bg-emerald-950/40",
+        hidden && "bg-violet-50 dark:bg-violet-950/30",
       )}
     >
       {accepted && (
@@ -205,7 +205,7 @@ export function Message({ m, thread, reader, opening, landed = false }: { m: Mes
 export function DecisionNote({ d, mine, manages, context }: { d: DecisionView; mine: boolean; manages: boolean; context: { threadId: number; quotes: ThreadView["quotes"]; me?: string } }) {
   if (!d.note && !d.original && !d.appeal && !(mine && d.canAppeal)) return null;
   return (
-    <div className="mt-2 rounded-xl p-3 text-sm ring-1 ring-slate-300 dark:ring-slate-600">
+    <div className="mt-2 rounded-xl bg-slate-100 p-3 text-sm dark:bg-slate-800">
       <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">{mine ? "רק אתם ומנהלי האתר רואים את זה" : "רק הכותב ומנהלי האתר רואים את זה"}</p>
       {d.note && (
         <p className="mt-1">

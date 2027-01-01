@@ -12,7 +12,7 @@ const KEY_DOCS = [
 /** Points learners at the full legislation from licensing-related pages. */
 export function LawCallout({ title = "חוק החשמל ותקנותיו, בנוסח מלא" }: { title?: string }) {
   return (
-    <aside className="flex flex-col gap-4 rounded-2xl border-2 border-slate-900 bg-white p-5 sm:flex-row sm:items-center dark:border-slate-700 dark:bg-slate-900">
+    <aside className="flex flex-col gap-4 rounded-2xl border-slate-900 bg-white p-5 sm:flex-row sm:items-center dark:bg-slate-900 shadow-plate">
       <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-slate-900 text-spark-300 dark:bg-slate-800">
         <BookOpen className="size-6" aria-hidden />
       </span>

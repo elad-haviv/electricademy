@@ -274,7 +274,7 @@ export function CoursePlayer({
             here ? "bg-brand-50 font-bold text-brand-800 dark:bg-brand-950 dark:text-brand-200" : "hover:bg-slate-100 dark:hover:bg-slate-800",
           )}
         >
-          <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold", finished ? "bg-emerald-700 text-white" : "ring-2 ring-slate-400 ring-inset dark:ring-slate-500")}>
+          <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold", finished ? "bg-emerald-700 text-white" : "bg-slate-300 dark:bg-slate-600")}>
             {finished && "✓"}
           </span>
           <span className="min-w-0 flex-1">
@@ -374,7 +374,7 @@ export function CoursePlayer({
             e.currentTarget.focus();
             setList(true);
           }}
-          className="min-h-11 shrink-0 rounded-lg px-3 font-semibold ring-1 ring-white/40 ring-inset lg:hidden"
+          className="min-h-11 shrink-0 rounded-lg px-3 font-semibold lg:hidden"
         >
           תוכן
         </button>

@@ -21,7 +21,7 @@ export function ConflictChooser({ kind, id, href, revision, conflicts }: { kind:
       </h2>
       <p>הקטעים האלה נערכו כאן וגם עודכנו בקוד האתר. עד הבחירה מבקרים רואים את הנוסח החדש, והנוסח שלך שמור.</p>
       {conflicts.map((c, i) => (
-        <fieldset key={i} className="space-y-3 rounded-2xl p-4 ring-1 ring-slate-300 dark:ring-slate-600">
+        <fieldset key={i} className="space-y-3 rounded-2xl bg-slate-100 p-4 dark:bg-slate-800/60">
           <legend className="px-2 font-bold">קטע {i + 1}</legend>
           <div className="grid gap-3 md:grid-cols-2">
             {(["mine", "theirs"] as const).map((side) => (

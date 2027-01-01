@@ -39,7 +39,7 @@ export function AdminNav({ waiting = {} }: { /** How much waits for a decision, 
             >
               {name}
               {(waiting[href] ?? 0) > 0 && (
-                <span className="ms-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-violet-700 px-1 text-xs text-white dark:bg-violet-300 dark:text-slate-950">
+                <span className="ms-1.5 grid h-5 min-w-5 place-items-center rounded-md bg-violet-700 px-1 text-xs text-white dark:bg-violet-300 dark:text-slate-950">
                   {waiting[href]}
                   <span className="sr-only"> מחכים לבדיקה</span>
                 </span>

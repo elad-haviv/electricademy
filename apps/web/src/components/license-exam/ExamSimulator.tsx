@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Clock, Eye, EyeOff, Flag } from "lucide-react";
 import { Badge, Button, buttonClass, Card, cn } from "@electricademy/ui";
 import { EXAM_LEVELS, EXAM_TOPICS, type ExamLevel, type ExamTopic } from "@electricademy/content/license-exam";
 import type { ClientQuestion } from "@/lib/licenseExam";
 import { drawExam, gradeExam, type ExamGrade } from "@/lib/licenseExamActions";
 import { Modal } from "@/components/Modal";
+import { Night } from "@/components/Night";
+import { PageHead } from "@/components/PageHead";
 import { BookmarkButton } from "./BookmarkButton";
 import { LimitNotice, type Notice } from "./LimitNotice";
+import { chip } from "@/components/categories/chip";
+import { ChoiceCards, ExamPlayer, MapCell, MapKey, showNotice, startButton } from "./ExamPlayer";
 import { DiscussionLink, KeyNote, OptionList, QuestionStem, type OptionState } from "./Question";
 import { useExamStorage, type ExamHistoryEntry } from "./storage";
 import { CookieSettingsButton } from "@/components/consent/ConsentManager";
@@ -19,8 +24,8 @@ export const EXAM_MINUTES = 210;
 export const PASS_MARK = 80;
 
 const TIME_LIMITS = [
-  { minutes: EXAM_MINUTES, label: "3.5 שעות (כמו בבחינה)" },
-  { minutes: 0, label: "ללא הגבלת זמן" },
+  { value: EXAM_MINUTES, title: "3.5 שעות", note: "כמו בבחינה האמיתית" },
+  { value: 0, title: "ללא הגבלת זמן", note: "השעון סופר כמה זמן עבר" },
 ];
 
 type Phase = { name: "setup" } | { name: "running" } | { name: "done"; grade: ExamGrade; seconds: number };
@@ -30,11 +35,11 @@ type ReviewFilter = "all" | "flagged" | "unanswered" | "wrong" | "right" | "unke
 const pad = (n: number) => String(n).padStart(2, "0");
 const clock = (s: number) => `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:` : ""}${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 
-export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes: Record<ExamLevel, number>; examSize: number; bankVersion: string | null }) {
+export function ExamSimulator({ poolSizes, examSize, bankVersion, initialLevel = null }: { poolSizes: Record<ExamLevel, number>; examSize: number; bankVersion: string | null; /** Chosen on the way here. */ initialLevel?: ExamLevel | null }) {
   const store = useExamStorage();
   const [phase, setPhase] = useState<Phase>({ name: "setup" });
   // defaults to the licence level the learner chose last time (stored in this browser)
-  const [chosenLevel, setLevel] = useState<ExamLevel | null>(null);
+  const [chosenLevel, setLevel] = useState<ExamLevel | null>(initialLevel);
   const level = chosenLevel ?? store.level ?? "technician";
   const [minutes, setMinutes] = useState(EXAM_MINUTES);
   const [questions, setQuestions] = useState<ClientQuestion[]>([]);
@@ -45,6 +50,7 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
   const [now, setNow] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [hideClock, setHideClock] = useState(false);
   const [sheet, setSheet] = useState<Filter | null>(null);
   const [panelFilter, setPanelFilter] = useState<Filter>("all");
   // screen-reader announcements: time warnings interrupt (assertive); question changes do not (polite)
@@ -59,6 +65,8 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
   const reviewRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const submitted = useRef(false);
+  /** The clock ran out: the answers are locked and only the submission is left. */
+  const [timeUp, setTimeUp] = useState(false);
   const warned = useRef(new Set<number>());
 
   const start = () => {
@@ -68,7 +76,8 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
       try {
         const drawn = await drawExam(level);
         if (!drawn.ok) {
-          setError(drawn);
+          setError(drawn.retry === "day" ? { ...drawn, message: `אי אפשר להתחיל היום בחינה נוספת: כל בחינה משתמשת ב־${examSize} תשובות מהמכסה היומית. המכסה מתחדשת הלילה בחצות.` } : drawn);
+          showNotice();
           return;
         }
         setQuestions(drawn.questions);
@@ -79,11 +88,13 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
         setStartedAt(Date.now());
         setNow(Date.now());
         submitted.current = false;
+        setTimeUp(false);
         warned.current = new Set();
         setPhase({ name: "running" });
         window.scrollTo({ top: 0 });
       } catch {
         setError({ message: "לא הצלחנו להכין בחינה. נסו שוב." });
+        showNotice();
       }
     });
   };
@@ -96,7 +107,7 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
   const submit = useCallback(() => {
     if (submitted.current) return;
     submitted.current = true;
-    setConfirming(false);
+    setError(null);
     setSheet(null);
     const seconds = Math.floor((Date.now() - startedAt) / 1000);
     startTransition(async () => {
@@ -116,6 +127,7 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
           correct: grade.correct,
           seconds,
         });
+        setConfirming(false);
         setPhase({ name: "done", grade, seconds });
         window.scrollTo({ top: 0 });
       } catch {
@@ -150,6 +162,11 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
       }
       if (left <= 0) {
         setAnnounce("הזמן נגמר, הבחינה מוגשת");
+        // once: after a failure the learner submits again from the dialog
+        window.clearInterval(id);
+        setExiting(false);
+        setTimeUp(true);
+        setConfirming(true);
         submitRef.current();
       }
     }, 1000);
@@ -161,16 +178,12 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  // focus mode: hide the site's header, tab bar and footer during the exam; warn before leaving
+  // warn before leaving
   useEffect(() => {
     if (phase.name !== "running") return;
-    document.body.dataset.examFocus = "true";
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => {
-      delete document.body.dataset.examFocus;
-      window.removeEventListener("beforeunload", warn);
-    };
+    return () => window.removeEventListener("beforeunload", warn);
   }, [phase.name]);
 
   const go = useCallback(
@@ -219,58 +232,57 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
 
   if (phase.name === "setup") {
     return (
-      <div className="space-y-6">
-        <Card className="space-y-5">
-          <fieldset>
-            <legend className="mb-2 font-bold">לאיזה רישיון אתם ניגשים?</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {(Object.keys(EXAM_LEVELS) as ExamLevel[]).map((l) => (
-                <label
-                  key={l}
-                  className={cn(
-                    "cursor-pointer rounded-xl p-4 ring-1 transition has-focus-visible:outline-2 has-focus-visible:outline-brand-500",
-                    level === l ? "bg-brand-50 ring-2 ring-brand-500 dark:bg-brand-950/50" : "ring-slate-200 hover:bg-slate-50 dark:ring-slate-700 dark:hover:bg-slate-800",
-                  )}
-                >
-                  <input type="radio" name="level" value={l} checked={level === l} onChange={() => setLevel(l)} className="sr-only" />
-                  <span className="block font-bold">{EXAM_LEVELS[l].title}</span>
-                  <span className="text-sm text-slate-600 dark:text-slate-400">{poolSizes[l].toLocaleString("he-IL")} שאלות במאגר</span>
-                </label>
+      <>
+        <Night />
+        <PageHead
+          className="mb-8"
+          scene="dry"
+          crumbs={<Link href="/license-exam">סימולטור בחינות רישוי</Link>}
+          title="סימולציית בחינה"
+          subtitle="אותם תנאים כמו בבחינה האמיתית. השעון מתחיל רק כשלוחצים על הכפתור."
+        />
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
+          <div className="space-y-8">
+            <ChoiceCards
+              name="level"
+              legend="לאיזה רישיון אתם ניגשים?"
+              className="sm:grid-cols-3"
+              value={level}
+              onChange={setLevel}
+              options={(Object.keys(EXAM_LEVELS) as ExamLevel[]).map((l) => ({ value: l, title: EXAM_LEVELS[l].title, note: `${poolSizes[l].toLocaleString("he-IL")} שאלות במאגר` }))}
+            />
+            <ChoiceCards name="minutes" legend="זמן" className="sm:grid-cols-2" value={minutes} onChange={setMinutes} options={TIME_LIMITS} />
+          </div>
+          <section aria-labelledby="exam-terms" className="rounded-2xl bg-slate-900 p-6 lg:sticky lg:top-24">
+            <h2 id="exam-terms" className="text-xl font-black">
+              הבחינה שלכם
+            </h2>
+            <dl className="mt-4 divide-y divide-slate-700">
+              {[
+                ["רישיון", EXAM_LEVELS[level].title],
+                ["שאלות", `${examSize}, באקראי${bankVersion ? ` ממאגר ${bankVersion}` : ""}`],
+                ["זמן", minutes ? "3.5 שעות" : "ללא הגבלה"],
+                ["ציון עובר", String(PASS_MARK)],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-slate-300">{k}</dt>
+                  <dd className="font-bold">{v}</dd>
+                </div>
               ))}
+            </dl>
+            <Button variant="spark" onClick={start} disabled={pending} className={startButton}>
+              {pending ? "מכינים בחינה…" : `התחלת בחינה`}
+            </Button>
+            <div id="start-notice">
+              <LimitNotice notice={error} className="mt-4" />
             </div>
-          </fieldset>
-          <label className="block">
-            <span className="mb-1 block font-bold">זמן</span>
-            <select
-              value={minutes}
-              onChange={(e) => setMinutes(Number(e.target.value))}
-              className="w-full rounded-xl bg-white px-3 py-2.5 ring-1 ring-control sm:w-72 dark:bg-slate-900 dark:ring-control-dark"
-            >
-              {TIME_LIMITS.map((t) => (
-                <option key={t.minutes} value={t.minutes}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ul className="grid gap-2 text-sm sm:grid-cols-3">
-            <li className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-              <strong>{examSize} שאלות</strong> אמריקאיות, באקראי מהמאגר הרשמי{bankVersion && ` (גרסה ${bankVersion})`}
-            </li>
-            <li className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-              <strong>3.5 שעות</strong>, כמו בבחינה האמיתית
-            </li>
-            <li className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-              <strong>ציון עובר: {PASS_MARK}</strong>. שאלה בלי תשובה נספרת כשגויה
-            </li>
-          </ul>
-          <Button onClick={start} disabled={pending}>
-            {pending ? "מכינים בחינה…" : `התחלת בחינה`}
-          </Button>
-          <LimitNotice notice={error} />
-        </Card>
-        <History entries={store.history} />
-      </div>
+            <p className="mt-4 text-sm text-slate-300">שאלה בלי תשובה נספרת כשגויה. הבחינה לא נשמרת אם סוגרים את הדף לפני ההגשה.</p>
+          </section>
+        </div>
+        <div className="mt-10">
+          <History entries={store.history} />
+        </div>
+      </>
     );
   }
 
@@ -290,13 +302,21 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
 
   const q = questions[current]!;
   const stateOf = (c: number): OptionState => (answers[q.n] === c ? "selected" : "idle");
-  const timerTone = remaining === null ? "" : remaining <= 300 ? "text-rose-600 dark:text-rose-400" : remaining <= 1800 ? "text-amber-700 dark:text-amber-400" : "";
+  // calm until the last five minutes, and even then not red
+  const late = remaining !== null && remaining <= 300;
+  const timerTone = late ? "text-spark-300" : "";
   const isLast = current === questions.length - 1;
   const overviewProps = { questions, answers, flags, current, onJump: go };
 
+  const submitButton = (
+    <Button variant="spark" onClick={() => setConfirming(true)} disabled={pending}>
+      סיום והגשה
+    </Button>
+  );
+
   return (
-    <div ref={topRef} className="scroll-mt-4 pb-24 lg:pb-0">
-      {/* the page heading is hidden with the site chrome in focus mode */}
+    <div>
+      {/* the site's own head is hidden in focus mode */}
       <h1 className="sr-only">סימולציית בחינה</h1>
       <p className="sr-only" aria-live="assertive">
         {announce}
@@ -305,125 +325,109 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
         {navAnnounce}
       </p>
 
-      {/* top bar */}
-      <div className="sticky top-0 z-30 -mx-4 mb-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:mx-0 lg:rounded-2xl lg:border dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="flex h-14 items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setExiting(true)}
-            aria-label="יציאה מהבחינה"
-            className="grid size-11 place-items-center rounded-lg text-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <span aria-hidden>✕</span>
-          </button>
-          <h2 className="flex-1 font-bold">
+      <ExamPlayer
+        topRef={topRef}
+        onExit={() => setExiting(true)}
+        exitLabel="יציאה מהבחינה"
+        title={
+          <>
             שאלה {current + 1} מתוך {questions.length}
-            <span className="ms-2 hidden text-sm font-normal text-slate-600 sm:inline dark:text-slate-400">· {EXAM_LEVELS[level].title}</span>
-          </h2>
-          <span className={cn("font-mono text-base font-bold tabular-nums lg:hidden", timerTone)} dir="ltr" role="timer" aria-label={remaining !== null ? "זמן שנותר" : "זמן שעבר"}>
-            {remaining !== null ? clock(remaining) : clock(elapsed)}
-          </span>
-        </div>
-        <div
-          className="mb-2 h-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
-          role="progressbar"
-          aria-label="שאלות שנענו"
-          aria-valuemin={0}
-          aria-valuemax={questions.length}
-          aria-valuenow={answeredCount}
-        >
-          <div className="h-full bg-blue-600 transition-all dark:bg-blue-400" style={{ width: `${(answeredCount / questions.length) * 100}%` }} />
-        </div>
-      </div>
-
-      {remaining !== null && remaining <= 300 && remaining > 0 && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-800 ring-1 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:ring-rose-900">
-          <span>
-            נותרו {Math.ceil(remaining / 60)} דקות · {unansweredCount} ללא תשובה
-          </span>
-          {unansweredCount > 0 && (
-            <button type="button" className="min-h-6 underline" onClick={() => openOverview("unanswered")}>
-              הצגת השאלות ללא תשובה
+            <span className="ms-2 hidden text-sm font-normal text-slate-300 sm:inline">· {EXAM_LEVELS[level].title}</span>
+          </>
+        }
+        status={
+          <>
+            {(!hideClock || late) && (
+              <span className={cn("flex items-center gap-2 text-lg font-bold tabular-nums", timerTone)}>
+                <Clock className="size-4 max-sm:hidden" aria-hidden />
+                <span dir="ltr" role="timer" aria-label={remaining !== null ? "זמן שנותר" : "זמן שעבר"}>
+                  {remaining !== null ? clock(remaining) : clock(elapsed)}
+                </span>
+              </span>
+            )}
+            <button type="button" onClick={() => setHideClock((h) => !h)} aria-pressed={hideClock} aria-label="הסתרת השעון" title="הסתרת השעון" className="grid size-11 place-items-center rounded-lg text-slate-300 hover:bg-slate-800">
+              {hideClock ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
             </button>
-          )}
-        </div>
-      )}
-
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
-        <div className="space-y-4">
-          <Card className="space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="space-y-1">
-                <Badge tone="brand">{EXAM_TOPICS[q.topic].title}</Badge>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  מאגר: שאלה {q.n}
-                  {q.serial && ` · קוד ${q.serial}`}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleFlag(q.n)}
-                aria-pressed={flags.has(q.n)}
-                className={cn(
-                  "shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold ring-1",
-                  flags.has(q.n)
-                    ? "bg-amber-100 text-amber-900 ring-amber-400 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-600"
-                    : "text-slate-600 ring-slate-300 dark:text-slate-300 dark:ring-slate-700",
-                )}
-              >
-                <span aria-hidden>🚩</span> {flags.has(q.n) ? "מסומנת" : "סימון"}
-              </button>
+          </>
+        }
+        share={answeredCount / questions.length}
+        shareLabel="שאלות שנענו"
+        panelRef={panelRef}
+        panelLabel="סקירת שאלות"
+        panel={
+          <>
+            <p className="text-lg font-black tabular-nums">
+              נענו {answeredCount} מתוך {questions.length}
+            </p>
+            <Overview {...overviewProps} filter={panelFilter} onFilter={setPanelFilter} />
+            <div className="mt-auto space-y-3">
+              <p className="text-sm text-slate-400">מקלדת: 1–4 תשובה · חיצים מעבר · F סימון</p>
+              <Button className="min-h-11 w-full" variant="secondary" onClick={() => setConfirming(true)} disabled={pending}>
+                הגשת הבחינה
+              </Button>
             </div>
-            <QuestionStem q={q} />
-            <OptionList q={q} stateOf={stateOf} onPick={(c) => setAnswers((a) => ({ ...a, [q.n]: c }))} />
-          </Card>
-
-          {/* desktop prev / next */}
-          <div className="hidden justify-between gap-2 lg:flex">
+          </>
+        }
+        bottom={
+          <div className="grid h-16 grid-cols-3 items-center gap-2 px-3">
             <Button variant="secondary" onClick={() => go(current - 1)} disabled={current === 0}>
               → הקודמת
             </Button>
-            {isLast ? <Button onClick={() => setConfirming(true)}>סיום והגשה</Button> : <Button onClick={() => go(current + 1)}>הבאה ←</Button>}
+            <Button ref={reviewRef} variant="ghost" className="flex-col gap-0! px-1! whitespace-nowrap" onClick={() => setSheet("all")} aria-haspopup="dialog">
+              <span>סקירה והגשה</span>
+              <span className="text-xs font-normal tabular-nums">נענו {answeredCount}</span>
+            </Button>
+            {isLast ? submitButton : <Button onClick={() => go(current + 1)}>הבאה ←</Button>}
           </div>
-          <LimitNotice notice={error} />
+        }
+      >
+        {late && remaining > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 font-semibold text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+            <span>
+              נותרו {Math.ceil(remaining / 60)} דקות · {unansweredCount} ללא תשובה
+            </span>
+            {unansweredCount > 0 && (
+              <button type="button" className="min-h-8 underline" onClick={() => openOverview("unanswered")}>
+                הצגת השאלות ללא תשובה
+              </button>
+            )}
+          </div>
+        )}
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-2xl font-black">שאלה {current + 1}</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              {EXAM_TOPICS[q.topic].title} · במאגר {q.n}
+              {q.serial && ` · קוד ${q.serial}`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleFlag(q.n)}
+            aria-pressed={flags.has(q.n)}
+            className={cn(
+              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-bold",
+              flags.has(q.n) ? "bg-spark-300 text-slate-950" : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
+            )}
+          >
+            <Flag className="size-4" aria-hidden fill={flags.has(q.n) ? "currentColor" : "none"} /> {flags.has(q.n) ? "מסומנת" : "סימון"}
+          </button>
         </div>
-
-        {/* desktop side panel */}
-        <aside
-          ref={panelRef}
-          tabIndex={-1}
-          aria-label="סקירת שאלות"
-          className="sticky top-4 hidden space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 lg:block dark:bg-slate-900 dark:ring-slate-800"
-        >
-          <div className="text-center">
-            <p className="text-xs text-slate-500 dark:text-slate-400">{remaining !== null ? "זמן שנותר" : "זמן שעבר"}</p>
-            <p className={cn("font-mono text-3xl font-extrabold tabular-nums", timerTone)} dir="ltr" role="timer">
-              {remaining !== null ? clock(remaining) : clock(elapsed)}
-            </p>
-            <p className="mt-1 text-sm text-slate-600 tabular-nums dark:text-slate-400">
-              נענו {answeredCount}/{questions.length}
-            </p>
-          </div>
-          <Overview {...overviewProps} filter={panelFilter} onFilter={setPanelFilter} size="sm" />
-          <p className="text-xs text-slate-500 dark:text-slate-400">מקלדת: 1–4 תשובה · חיצים מעבר · F סימון</p>
-          <Button className="w-full" variant="secondary" onClick={() => setConfirming(true)} disabled={pending}>
-            הגשת הבחינה
-          </Button>
-        </aside>
-      </div>
-
-      {/* mobile bottom action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="mx-auto grid h-16 max-w-3xl grid-cols-3 items-center gap-2 px-3">
-          <Button variant="secondary" onClick={() => go(current - 1)} disabled={current === 0}>
+        <QuestionStem q={q} />
+        <OptionList q={q} stateOf={stateOf} onPick={(c) => setAnswers((a) => ({ ...a, [q.n]: c }))} />
+        <div className="hidden justify-between gap-2 border-t border-slate-200 pt-6 lg:flex dark:border-slate-800">
+          <Button variant="secondary" className="min-h-12 px-6" onClick={() => go(current - 1)} disabled={current === 0}>
             → הקודמת
           </Button>
-          <Button ref={reviewRef} variant="ghost" className="px-2 whitespace-nowrap" onClick={() => setSheet("all")} aria-haspopup="dialog">
-            סקירה <span className="tabular-nums">{answeredCount}/{questions.length}</span>
-          </Button>
-          {isLast ? <Button onClick={() => setConfirming(true)}>סיום והגשה</Button> : <Button onClick={() => go(current + 1)}>הבאה ←</Button>}
+          {isLast ? (
+            submitButton
+          ) : (
+            <Button className="min-h-12 px-8" onClick={() => go(current + 1)}>
+              הבאה ←
+            </Button>
+          )}
         </div>
-      </div>
+      </ExamPlayer>
 
       {/* mobile overview sheet */}
       {sheet && (
@@ -432,15 +436,15 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
           title="סקירת שאלות"
           onClose={() => setSheet(null)}
           returnFocus={reviewRef}
-          className="h-[85dvh]"
+          className="night h-[85dvh]"
           headerExtra={
-            <span className={cn("ms-auto font-mono font-bold tabular-nums", timerTone)} dir="ltr">
+            <span className={cn("ms-auto font-bold tabular-nums", timerTone)} dir="ltr">
               {remaining !== null ? clock(remaining) : clock(elapsed)}
             </span>
           }
         >
-          <div className="flex-1 overflow-y-auto px-5 py-1">
-            <Overview {...overviewProps} filter={sheet} onFilter={setSheet} size="lg" />
+          <div className="flex-1 overflow-y-auto px-5 py-2">
+            <Overview {...overviewProps} filter={sheet} onFilter={setSheet} />
           </div>
           <div className="border-t border-slate-200 p-4 dark:border-slate-800">
             <Button
@@ -458,20 +462,21 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
 
       {toast && (
         // visual only: the same warning is announced through the assertive region above
-        <div aria-hidden className="fixed inset-x-4 top-20 z-40 mx-auto max-w-sm rounded-xl bg-amber-100 p-3 text-center text-sm font-semibold text-amber-900 shadow-lg ring-1 ring-amber-300 dark:bg-amber-950 dark:text-amber-100 dark:ring-amber-800">
-          ⏳ {toast}
+        <div aria-hidden className="fixed inset-x-4 top-20 z-40 mx-auto max-w-sm rounded-xl bg-amber-100 p-3 text-center text-sm font-semibold text-amber-900 shadow-lg dark:bg-amber-950 dark:text-amber-100">
+          {toast}
         </div>
       )}
 
       {confirming && (
-        <Modal title="להגיש את הבחינה?" onClose={() => setConfirming(false)} returnFocus={reviewRef}>
+        <Modal title={timeUp ? "הזמן נגמר" : "להגיש את הבחינה?"} onClose={() => !timeUp && !pending && setConfirming(false)} returnFocus={reviewRef}>
           <div className="space-y-4 px-5 pb-5">
-            {remaining !== null && (
+            {timeUp && <p>{pending ? "מגישים את הבחינה…" : "התשובות שלכם שמורות בדף הזה. נשאר רק להגיש."}</p>}
+            {remaining !== null && !timeUp && (
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                נותר זמן: <span dir="ltr" className="font-mono">{clock(remaining)}</span>
+                נותר זמן: <span dir="ltr" className="tabular-nums">{clock(remaining)}</span>
               </p>
             )}
-            <ul className="divide-y divide-slate-200 rounded-xl ring-1 ring-slate-200 dark:divide-slate-800 dark:ring-slate-800">
+            <ul className={cn("divide-y divide-slate-200 bg-slate-100 dark:bg-slate-800 dark:divide-slate-800", timeUp && "hidden")}>
               <li className="flex justify-between p-3">
                 <span>נענו</span>
                 <strong className="tabular-nums">{answeredCount}</strong>
@@ -507,17 +512,20 @@ export function ExamSimulator({ poolSizes, examSize, bankVersion }: { poolSizes:
                 </button>
               </li>
             </ul>
-            {unansweredCount > 0 && (
-              <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-100 dark:ring-amber-900">
+            {unansweredCount > 0 && !timeUp && (
+              <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-100">
                 שאלה בלי תשובה נספרת כשגויה, עדיף לנחש. XP על בחינה מקבלים רק כשעונים על כל השאלות.
               </p>
             )}
+            <LimitNotice notice={error} />
             <div className="flex gap-2">
-              <Button variant={unansweredCount ? "primary" : "secondary"} onClick={() => setConfirming(false)} data-autofocus={unansweredCount > 0 || undefined}>
-                חזרה לבחינה
-              </Button>
-              <Button variant={unansweredCount ? "secondary" : "primary"} onClick={submit} disabled={pending} data-autofocus={unansweredCount === 0 || undefined}>
-                {pending ? "מגישים…" : "הגשה סופית"}
+              {!timeUp && (
+                <Button variant={unansweredCount ? "primary" : "secondary"} onClick={() => setConfirming(false)} disabled={pending} data-autofocus={unansweredCount > 0 || undefined}>
+                  חזרה לבחינה
+                </Button>
+              )}
+              <Button variant={unansweredCount && !timeUp ? "secondary" : "spark"} onClick={submit} disabled={pending} data-autofocus={unansweredCount === 0 || undefined}>
+                {pending ? "מגישים…" : error ? "ניסיון נוסף" : "הגשה סופית"}
               </Button>
             </div>
           </div>
@@ -558,7 +566,6 @@ function Overview({
   onJump,
   filter,
   onFilter,
-  size,
 }: {
   questions: ClientQuestion[];
   answers: Record<number, number>;
@@ -567,7 +574,6 @@ function Overview({
   onJump: (i: number) => void;
   filter: Filter;
   onFilter: (f: Filter) => void;
-  size: "sm" | "lg";
 }) {
   const unanswered = questions.filter((q) => !answers[q.n]).length;
   const tabs: { id: Filter; label: string; count: number }[] = [
@@ -579,7 +585,7 @@ function Overview({
     .map((q, i) => ({ q, i }))
     .filter(({ q }) => (filter === "unanswered" ? !answers[q.n] : filter === "flagged" ? flags.has(q.n) : true));
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex gap-1.5" role="group" aria-label="סינון שאלות">
         {tabs.map((t) => (
           <button
@@ -588,8 +594,8 @@ function Overview({
             aria-pressed={filter === t.id}
             onClick={() => onFilter(t.id)}
             className={cn(
-              "min-h-8 flex-1 rounded-full px-2 py-1.5 text-xs font-semibold whitespace-nowrap ring-1",
-              filter === t.id ? "bg-slate-900 text-white ring-slate-900 dark:bg-white dark:text-slate-900 dark:ring-white" : "ring-slate-300 dark:ring-slate-700",
+              "min-h-9 flex-auto rounded-md px-2 text-xs font-semibold whitespace-nowrap",
+              filter === t.id ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "",
             )}
           >
             {t.label} <span className="tabular-nums">({t.count})</span>
@@ -604,44 +610,26 @@ function Overview({
             const answered = Boolean(answers[q.n]);
             const flagged = flags.has(q.n);
             return (
-              <button
+              <MapCell
                 key={q.n}
-                type="button"
+                i={i}
+                current={i === current}
+                look={answered ? "answered" : "empty"}
+                mark={flagged && <Flag fill="currentColor" />}
+                label={`שאלה ${i + 1}${answered ? ", נענתה" : ", ללא תשובה"}${flagged ? ", מסומנת" : ""}`}
                 onClick={() => onJump(i)}
-                aria-current={i === current ? "step" : undefined}
-                aria-label={`שאלה ${i + 1}${answered ? ", נענתה" : ", ללא תשובה"}${flagged ? ", מסומנת" : ""}`}
-                className={cn(
-                  "relative grid place-items-center rounded-lg text-sm font-bold tabular-nums",
-                  size === "lg" ? "h-12" : "h-10",
-                  answered
-                    ? "bg-blue-600 text-white dark:bg-blue-400 dark:text-slate-950"
-                    : "border border-slate-500 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100",
-                  flagged && "outline-2 outline-amber-700 focus-visible:outline-offset-4 focus-visible:outline-brand-600 dark:outline-amber-400 dark:focus-visible:outline-brand-300",
-                  i === current && "ring-2 ring-slate-900 ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-slate-900",
-                )}
-              >
-                {i + 1}
-                {flagged && (
-                  <span aria-hidden className="absolute -top-2 -right-1.5 text-xs">
-                    🚩
-                  </span>
-                )}
-              </button>
+              />
             );
           })}
         </div>
       )}
-      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
-        <span className="flex items-center gap-1">
-          <span aria-hidden className="size-3 rounded bg-blue-600 dark:bg-blue-400" /> נענתה
-        </span>
-        <span className="flex items-center gap-1">
-          <span aria-hidden className="size-3 rounded border border-slate-500" /> ללא תשובה
-        </span>
-        <span>
-          <span aria-hidden>🚩</span> מסומנת
-        </span>
-      </p>
+      <MapKey
+        items={[
+          { look: "bg-brand-400", name: "נענתה" },
+          { look: "bg-slate-600", name: "ללא תשובה" },
+          { look: "", name: "מסומנת", icon: <Flag aria-hidden className="size-3.5 text-spark-300" fill="currentColor" /> },
+        ]}
+      />
     </div>
   );
 }
@@ -664,8 +652,9 @@ function Results({
   onRestart: () => void;
 }) {
   const withKeys = useMemo(() => questions.map((q) => (grade.keys[q.n] ? { ...q, key: grade.keys[q.n] } : q)), [questions, grade.keys]);
-  const wrongCount = withKeys.filter((q) => q.key && answers[q.n] !== q.key.answer).length;
-  const [filter, setFilter] = useState<ReviewFilter>(wrongCount ? "wrong" : "all");
+  const wrongCount = withKeys.filter((q) => q.key && answers[q.n] && answers[q.n] !== q.key.answer).length;
+  const blankCount = questions.filter((q) => !answers[q.n]).length;
+  const [filter, setFilter] = useState<ReviewFilter>(wrongCount ? "wrong" : blankCount ? "unanswered" : "all");
   const pct = grade.keyed ? Math.round((grade.correct / grade.keyed) * 100) : null;
   const complete = grade.keyed === questions.length;
   const passed = pct !== null && pct >= PASS_MARK;
@@ -687,7 +676,7 @@ function Results({
   }, [withKeys, answers]);
 
   const FILTERS: { id: ReviewFilter; label: string; test: (q: ClientQuestion) => boolean }[] = [
-    { id: "wrong", label: "שגויות", test: (q) => !!q.key && answers[q.n] !== q.key.answer },
+    { id: "wrong", label: "שגויות", test: (q) => !!q.key && !!answers[q.n] && answers[q.n] !== q.key.answer },
     { id: "all", label: "הכול", test: () => true },
     { id: "right", label: "נכונות", test: (q) => !!q.key && answers[q.n] === q.key.answer },
     { id: "unanswered", label: "ללא תשובה", test: (q) => !answers[q.n] },
@@ -699,83 +688,76 @@ function Results({
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-4 text-center">
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          {EXAM_LEVELS[level].title} · {clock(seconds)}
-        </p>
-        {pct === null ? (
-          <p className="text-2xl font-extrabold">הבחינה הוגשה</p>
-        ) : (
-          <>
-            {complete ? (
-              <p className={cn("text-4xl font-black", passed ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
-                {passed ? (
-                  <>
-                    עברת <span aria-hidden>✓</span>
-                  </>
-                ) : (
-                  "לא עברת"
-                )}
+      <header className="bleed night on-dark -mt-6 bg-[#0d1a4a] text-white">
+        <div className="site-width mx-auto grid items-center gap-8 px-4 py-8 md:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)_22rem] lg:gap-12 lg:py-12">
+          {pct !== null && <ScoreRing pct={pct} passed={passed} />}
+          <div className="space-y-3">
+            <p className="text-brand-100">
+              {EXAM_LEVELS[level].title} · {clock(seconds)}
+            </p>
+            <h1 className="text-4xl leading-tight font-black lg:text-6xl">{pct === null ? "הבחינה הוגשה" : !complete ? "ציון חלקי" : passed ? "עברתם את הבחינה" : "עוד לא עברתם"}</h1>
+            {pct !== null && (
+              <p className="text-lg text-brand-100">
+                {grade.correct} נכונות מתוך {grade.keyed}
+                {!complete && " שאלות שיש להן מפתח תשובות"}. ציון עובר: {PASS_MARK}.
+                {blankCount > 0 && ` ${blankCount === 1 ? "שאלה אחת נשארה" : `${blankCount} שאלות נשארו`} בלי תשובה.`}
+                {!passed && needed > 0 && <strong className="text-white"> חסרו {needed === 1 ? "תשובה נכונה אחת" : `${needed} תשובות נכונות`}.</strong>}
               </p>
-            ) : (
-              <p className="text-lg font-bold">ציון חלקי (על {grade.keyed} שאלות עם מפתח)</p>
             )}
-            <p className="text-5xl font-black tabular-nums" dir="ltr">
-              {pct}%
-            </p>
-            <p className="text-slate-600 dark:text-slate-400">
-              {grade.correct}/{grade.keyed} נכונות · ציון עובר {PASS_MARK}
-            </p>
-            <div className="relative mx-auto h-3 max-w-md rounded-full bg-slate-200 dark:bg-slate-800" aria-hidden>
-              <div className={cn("h-full rounded-full", passed ? "bg-emerald-500" : "bg-rose-500")} style={{ width: `${pct}%` }} />
-              <div className="absolute inset-y-[-4px] w-0.5 bg-slate-900 dark:bg-white" style={{ insetInlineStart: `${PASS_MARK}%` }} />
-            </div>
-            {!passed && needed > 0 && <p className="font-semibold">חסרו {needed} תשובות נכונות למעבר</p>}
-          </>
-        )}
-        {grade.xp > 0 && <p className="font-bold text-emerald-800 dark:text-emerald-300">קיבלתם {grade.xp} XP על השלמת הבחינה</p>}
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {grade.saved ? "הבחינה נשמרה בחשבון שלכם." : "הבחינה נשמרה בדפדפן הזה."} התשובות במפתח נוסחו בעזרת בינה מלאכותית ועוד לא נבדקו כולן.
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button onClick={onRestart}>בחינה חדשה</Button>
-          <Link href="/license-exam/practice" className={buttonClass("secondary")}>
-            תרגול לפי נושא
-          </Link>
-        </div>
-      </Card>
-
-      {weakest.length > 0 && (
-        <Card>
-          <h2 className="mb-3 font-bold">הנושאים לחיזוק</h2>
-          <ul className="space-y-2">
-            {weakest.map(([topic, t]) => (
-              <li key={topic} className="flex items-center justify-between gap-2 text-sm">
-                <span>
-                  {EXAM_TOPICS[topic].title}{" "}
-                  <span className="text-slate-500 dark:text-slate-400 tabular-nums">
-                    ({t.correct}/{t.keyed})
-                  </span>
-                </span>
-                <Link href={`/license-exam/practice?topic=${topic}`} className="font-semibold text-brand-700 hover:underline dark:text-brand-300">
-                  תרגול <span className="sr-only">{EXAM_TOPICS[topic].title}</span> <span aria-hidden>←</span>
+            {grade.xp > 0 && <p className="font-bold text-spark-300">קיבלתם {grade.xp} XP על השלמת הבחינה</p>}
+            <div className="flex flex-wrap gap-3 pt-2">
+              {weakest.length > 0 && (
+                <Link href={`/license-exam/practice?topic=${weakest.map(([t]) => t).join(",")}`} className={buttonClass("spark", "min-h-12 px-5")}>
+                  תרגול הנושאים החלשים
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+              )}
+              <Button variant={weakest.length > 0 ? "secondary" : "spark"} className="min-h-12 px-5" onClick={onRestart}>
+                בחינה חדשה
+              </Button>
+            </div>
+            <p className="text-sm text-slate-300">
+              {grade.saved ? "הבחינה נשמרה בחשבון שלכם." : "הבחינה נשמרה בדפדפן הזה."} התשובות במפתח נוסחו בעזרת בינה מלאכותית ועוד לא נבדקו כולן.
+            </p>
+          </div>
+          {weakest.length > 0 && (
+            <section aria-labelledby="weakest" className="md:col-span-2 lg:col-span-1">
+              <h2 id="weakest" className="mb-2 text-xl font-black">
+                הנושאים לחיזוק
+              </h2>
+              <ul className="divide-y divide-white/15">
+                {weakest.map(([topic, t]) => (
+                  <li key={topic} className="relative py-3">
+                    <p className="flex justify-between gap-3 font-semibold">
+                      <Link href={`/license-exam/practice?topic=${topic}`} className="after:absolute after:inset-0 hover:text-spark-300 hover:underline">
+                        <span className="sr-only">תרגול </span>
+                        {EXAM_TOPICS[topic].title}
+                      </Link>
+                      <span className="shrink-0 text-slate-300 tabular-nums">
+                        {t.correct} מתוך {t.keyed}
+                      </span>
+                    </p>
+                    <div aria-hidden className="mt-2 h-1.5 rounded-full bg-white/15">
+                      <div className="h-full rounded-full bg-brand-400" style={{ width: `${(t.correct / t.keyed) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+        <div aria-hidden className="live-line rounded-none!" />
+      </header>
 
-      <section className="space-y-3">
-        <h2 className="sr-only">השאלות בבחינה</h2>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="סינון שאלות">
+      <section className="mx-auto max-w-[60rem] space-y-4 pt-4">
+        <h2 className="text-2xl font-black">השאלות בבחינה</h2>
+        <div className="flex gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:py-1 md:flex-wrap [&>*]:shrink-0" role="group" aria-label="סינון שאלות">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={cn("min-h-8 rounded-full px-3 py-1 text-sm font-semibold ring-1", filter === f.id ? "bg-brand-600 text-white ring-brand-600" : "ring-slate-300 dark:ring-slate-600")}
+              className={cn(chip(filter === f.id), "gap-1.5")}
             >
               {f.label} <span className="tabular-nums">({withKeys.filter(f.test).length})</span>
             </button>
@@ -789,16 +771,16 @@ function Results({
             return c === picked ? "selected" : "dim";
           };
           return (
-            <Card key={q.n} className="space-y-3">
+            <Card key={q.n} className="space-y-4 lg:p-8!">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold">שאלה {i + 1}</h3>
+                  <h3 className="text-xl font-black">שאלה {i + 1}</h3>
                   <Badge tone="brand">{EXAM_TOPICS[q.topic].title}</Badge>
                 </div>
                 <div className="flex gap-2">
                   {flags.has(q.n) && (
                     <Badge tone="pro">
-                      <span aria-hidden>🚩</span> סימנתם
+                      סימנתם
                     </Badge>
                   )}
                   {!picked && <Badge>לא נענתה</Badge>}
@@ -817,12 +799,33 @@ function Results({
   );
 }
 
+/** The score as a closed ring, with a tick at the pass mark. */
+function ScoreRing({ pct, passed }: { pct: number; passed: boolean }) {
+  const turn = (PASS_MARK / 100) * 360;
+  return (
+    <div className="relative mx-auto size-48 lg:size-60">
+      <svg viewBox="0 0 120 120" aria-hidden className="size-full -rotate-90">
+        <circle cx="60" cy="60" r="52" fill="none" strokeWidth="9" className="stroke-white/15" />
+        <circle cx="60" cy="60" r="52" fill="none" strokeWidth="9" pathLength={100} strokeDasharray={`${pct} 100`} className={passed ? "stroke-emerald-400" : "stroke-brand-400"} />
+        <line x1="104" y1="60" x2="120" y2="60" strokeWidth="2.5" transform={`rotate(${turn} 60 60)`} className="stroke-spark-400" />
+      </svg>
+      <p className="absolute inset-0 grid place-content-center text-center">
+        <span className="text-5xl font-black tabular-nums lg:text-6xl">
+          <span className="sr-only">הציון: </span>
+          {pct}
+        </span>
+        <span className="text-sm text-slate-300">מתוך 100</span>
+      </p>
+    </div>
+  );
+}
+
 function History({ entries }: { entries: ExamHistoryEntry[] }) {
   const { choices } = useConsent();
   if (entries.length === 0) return null;
   return (
     <Card>
-      <h2 className="mb-3 font-bold">הבחינות האחרונות שלכם</h2>
+      <h2 className="mb-3 text-xl font-black">הבחינות האחרונות שלכם</h2>
       {!choices.functional && (
         <p className="mb-3 text-xs text-slate-600 dark:text-slate-400">
           ההיסטוריה נשמרת רק עד שתסגרו את הדף. כדי לשמור אותה בדפדפן, אשרו עוגיות פונקציונליות ב
@@ -838,7 +841,7 @@ function History({ entries }: { entries: ExamHistoryEntry[] }) {
                 {new Date(e.at).toLocaleDateString("he-IL")} · {EXAM_LEVELS[e.level].short}
               </span>
               <span className="flex items-center gap-2 text-slate-600 tabular-nums dark:text-slate-400">
-                {pct !== null && <span className={cn("font-bold", pct >= PASS_MARK ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>{pct}%</span>}
+                {pct !== null && <span className={cn("font-bold", pct >= PASS_MARK ? "text-emerald-700 dark:text-emerald-300" : "")}>{pct}%</span>}
                 נענו {e.answered}/{e.total} · {clock(e.seconds)}
               </span>
             </li>

@@ -123,10 +123,10 @@ function nextCircuitId(circuits: Record<string, ProjectCircuit>): string {
 
 type Tone = "ok" | "warn" | "fail" | "idle";
 const TONE: Record<Tone, { box: string; badge: string; icon: string }> = {
-  ok: { box: "ring-emerald-300 dark:ring-emerald-800", badge: "bg-emerald-700 text-white", icon: "✓" },
-  warn: { box: "ring-amber-400 dark:ring-amber-700", badge: "bg-amber-300 text-slate-950", icon: "!" },
+  ok: { box: "", badge: "bg-emerald-700 text-white", icon: "✓" },
+  warn: { box: "", badge: "bg-amber-300 text-slate-950", icon: "!" },
   fail: { box: "ring-rose-400 dark:ring-rose-700", badge: "bg-rose-700 text-white", icon: "✕" },
-  idle: { box: "ring-slate-200 dark:ring-slate-800", badge: "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100", icon: "…" },
+  idle: { box: "", badge: "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100", icon: "…" },
 };
 
 const VERDICT: Record<DropVerdict, { word: string; tone: Tone }> = {
@@ -359,7 +359,7 @@ export function ProjectCircuitCard() {
       </div>
 
       {mode === "example" ? (
-        <p className="rounded-xl bg-brand-50 p-3 text-sm ring-1 ring-brand-200 dark:bg-brand-950/40 dark:ring-brand-900">
+        <p className="rounded-xl bg-brand-50 p-3 text-sm dark:bg-brand-950/40">
           ארגז חול: ההזנה לבית המשאבות במפעל הדוגמה, עם החתך שנבחר לפי העמסה בלבד. שנו את החתך וראו מה קורה. שום דבר כאן לא נשמר ולא נכנס לספר שלכם.
         </p>
       ) : (
@@ -373,7 +373,7 @@ export function ProjectCircuitCard() {
             />
           )}
           {stale && (
-            <div role="status" className="rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-800">
+            <div role="status" className="rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
               <p className="font-bold">לבדוק מחדש: טבלת העומסים השתנתה אחרי ששמרתם את הכרטיס.</p>
               {panelNow && plain(panelNow.current) !== f.designCurrent ? (
                 <>
@@ -562,7 +562,7 @@ export function ProjectCircuitCard() {
         </div>
 
         {!revealed ? (
-          <div className="space-y-2 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-200 dark:bg-brand-950/40 dark:ring-brand-900">
+          <div className="space-y-2 rounded-xl bg-brand-50 p-3 dark:bg-brand-950/40">
             <p className="text-sm font-semibold">לפני שהחישוב מוצג, חשבו בעצמכם: מה מפל המתח בקטע הזה, באחוזים?</p>
             <div className="flex items-end gap-2">
               <TextField label={<>מפל המתח שחישבתם, <Ltr>%</Ltr></>} value={guess} onChange={setGuess} onEnter={() => drop && Number.isFinite(guessValue) && setRevealedMine(true)} className="flex-1" />
@@ -694,7 +694,7 @@ export function ProjectCircuitCard() {
               aria-describedby={err("reason") ? `${reasonId}-e` : undefined}
               className={cn(
                 "w-full rounded-xl px-3 py-2 text-base outline-hidden placeholder:text-slate-500 focus:ring-2 focus:ring-brand-600 dark:placeholder:text-slate-400 dark:focus:ring-brand-300",
-                err("reason") ? "bg-rose-50 ring-2 ring-rose-700 dark:bg-rose-950/40 dark:ring-rose-400" : "bg-white ring-1 ring-control dark:bg-slate-950 dark:ring-control-dark",
+                err("reason") ? "bg-rose-50 ring-2 ring-rose-700 dark:bg-rose-950/40 dark:ring-rose-400" : "bg-slate-100 field-line dark:bg-slate-950",
               )}
             />
             {err("reason") && (
@@ -720,7 +720,7 @@ export function ProjectCircuitCard() {
 
       {/* The verdicts stay in sight while the learner changes the cable, two screens above the checks. */}
       {(loading || dropShown) && (
-        <div data-verdict-strip className="sticky bottom-[calc(3.7rem+env(safe-area-inset-bottom))] z-10 rounded-t-xl bg-white p-2 shadow-lg ring-1 ring-slate-300 md:bottom-4 md:rounded-xl dark:bg-slate-900 dark:ring-slate-700">
+        <div data-verdict-strip className="sticky bottom-[calc(3.7rem+env(safe-area-inset-bottom))] z-10 rounded-t-xl bg-white p-2 shadow-lg md:bottom-4 md:rounded-xl dark:bg-slate-900 shadow-plate">
           <p aria-live="polite" className="flex flex-wrap items-center gap-2 text-xs font-bold">
             {loading && <Chip tone={LOADING[loading.state].tone}>העמסה: {LOADING[loading.state].word}</Chip>}
             {dropShown && (
@@ -737,7 +737,7 @@ export function ProjectCircuitCard() {
 
 function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border border-transparent px-2.5 py-1", TONE[tone].badge)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-md border border-transparent px-2.5 py-1", TONE[tone].badge)}>
       <span aria-hidden>{TONE[tone].icon}</span>
       <span>{children}</span>
     </span>
@@ -772,10 +772,10 @@ function Row({ label, source, value }: { label: React.ReactNode; source: string;
 function Check({ title, tone, word, children }: { title: string; tone: Tone; word: string; children: React.ReactNode }) {
   const t = TONE[tone];
   return (
-    <div className={cn("space-y-1.5 rounded-xl border border-transparent p-3 ring-1", t.box)}>
+    <div className={cn("space-y-1.5 rounded-xl border border-transparent p-3", t.box)}>
       <div className="flex items-start justify-between gap-2">
         <h4 className="font-bold">{title}</h4>
-        <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border border-transparent whitespace-nowrap px-2.5 py-0.5 text-xs font-bold", t.badge)}>
+        <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-md border border-transparent whitespace-nowrap px-2.5 py-0.5 text-xs font-bold", t.badge)}>
           <span aria-hidden>{t.icon}</span>
           {word}
         </span>

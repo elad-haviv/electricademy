@@ -12,7 +12,7 @@ import { listLog, listReports, listSuspended, type LogEntry } from "@/lib/commun
 export const dynamic = "force-dynamic";
 export const generateMetadata = adminMetadata("ניהול הקהילה");
 
-const card = "space-y-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700";
+const card = "space-y-3 rounded-2xl bg-white p-4 dark:bg-slate-900 shadow-plate";
 const link = "font-bold underline underline-offset-4";
 
 function Where({ e }: { e: LogEntry }) {
@@ -40,7 +40,7 @@ export default async function CommunityAdminPage() {
             <li key={`${r.type}-${r.id}`} className={card}>
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 {[...new Set(r.reports.map((x) => x.reason))].map((x) => (
-                  <span key={x} className={x === "danger" ? "rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-200" : "rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200"}>
+                  <span key={x} className={x === "danger" ? "rounded-md bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-200" : "rounded-md bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200"}>
                     {REPORT_REASONS[x]}
                   </span>
                 ))}
@@ -144,7 +144,7 @@ export default async function CommunityAdminPage() {
         </h2>
         <p className="mb-3 text-sm">100 הפעולות האחרונות. רק מנהלים רואים את היומן, ואי אפשר למחוק ממנו שורות.</p>
         {log.length === 0 && <p>עוד לא נעשו פעולות ניהול.</p>}
-        <ul className="divide-y divide-slate-200 rounded-2xl bg-white ring-1 ring-slate-200 empty:hidden dark:divide-slate-700 dark:bg-slate-900 dark:ring-slate-700">
+        <ul className="divide-y divide-slate-200 rounded-2xl bg-white empty:hidden dark:divide-slate-700 dark:bg-slate-900 shadow-plate">
           {log.map((e) => (
             <li key={e.id} className="p-3 text-sm">
               <p className="flex flex-wrap items-center gap-x-2">

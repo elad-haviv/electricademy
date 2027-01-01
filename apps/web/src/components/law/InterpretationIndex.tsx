@@ -46,7 +46,7 @@ export function InterpretationIndex({ groups }: { groups: InterpretationIndexGro
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="חיפוש לפי נושא, מספר פירוש או תקנה: לולאת תקלה, לוח מתכתי…"
-              className="w-full rounded-xl border border-control bg-white py-3 ps-10 pe-4 text-sm shadow-xs focus:border-brand-600 focus:outline-2 focus:outline-brand-600 dark:border-control-dark dark:bg-slate-900 dark:focus:outline-brand-300"
+              className="w-full rounded-xl bg-slate-100 py-3 ps-10 pe-4 text-sm shadow-xs focus:border-brand-600 focus:outline-2 focus:outline-brand-600 dark:bg-slate-900 dark:focus:outline-brand-300 field-line"
             />
           </label>
           {/* Where there is no room for the topics beside the list. A choice made there still shows once the window is wider. */}
@@ -55,7 +55,7 @@ export function InterpretationIndex({ groups }: { groups: InterpretationIndexGro
             <select
               value={cat ?? ""}
               onChange={(e) => setCat(e.target.value || null)}
-              className="mt-1 h-12 w-full rounded-xl border border-control bg-white px-3 text-base font-normal dark:border-control-dark dark:bg-slate-900"
+              className="mt-1 h-12 w-full rounded-xl bg-slate-100 px-3 text-base font-normal dark:bg-slate-900 field-line"
             >
               <option value="">כל הנושאים</option>
               {groups.map((g) => (
@@ -75,14 +75,14 @@ export function InterpretationIndex({ groups }: { groups: InterpretationIndexGro
               {g.title}
             </h2>
             <p className="mt-1 mb-4 text-sm text-slate-600 dark:text-slate-400">{g.description}</p>
-            <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+            <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl bg-white dark:divide-slate-800 dark:bg-slate-900 shadow-plate">
               {g.items.map((i) => (
                 <li key={i.id}>
                   <Link
                     href={`/law/interpretations/${i.id}`}
                     className="group flex items-start gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   >
-                    <span className="mt-0.5 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300" dir="ltr">
+                    <span className="mt-0.5 shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300" dir="ltr">
                       {i.number}
                     </span>
                     <span className="flex-1">

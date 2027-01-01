@@ -101,7 +101,7 @@ export function ContentTable({ rows }: { rows: ContentRow[] }) {
         </span>
       </div>
       {asking !== null && (
-        <div role="alert" className="space-y-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-700">
+        <div role="alert" className="space-y-3 rounded-2xl bg-amber-50 p-4 dark:bg-amber-950">
           <p className="font-bold">{asking ? "לפרסם לכל המבקרים?" : "להסתיר מהמבקרים?"}</p>
           <p className="text-sm leading-6">
             {picked
@@ -121,7 +121,7 @@ export function ContentTable({ rows }: { rows: ContentRow[] }) {
         </div>
       )}
       <StatusLine message={message} />
-      <ul className="divide-y divide-slate-200 rounded-2xl bg-white ring-1 ring-slate-200 dark:divide-slate-700 dark:bg-slate-900 dark:ring-slate-700">
+      <ul className="divide-y divide-slate-200 rounded-2xl bg-white dark:divide-slate-700 dark:bg-slate-900 shadow-plate">
         {shown.map((r) => (
           <li key={keyOf(r)} className="flex items-center gap-2 px-3 py-1.5">
             <label className="flex size-11 shrink-0 items-center justify-center">

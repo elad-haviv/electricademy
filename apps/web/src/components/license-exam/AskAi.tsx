@@ -107,7 +107,7 @@ export function AskAi({ n, onClose }: { n: number; onClose: () => void }) {
   };
 
   return (
-    <section aria-label="התייעצות עם AI" className="space-y-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-slate-900/60 dark:ring-slate-800">
+    <section aria-label="התייעצות עם AI" className="space-y-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-900/60">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 font-bold">
@@ -139,7 +139,7 @@ export function AskAi({ n, onClose }: { n: number; onClose: () => void }) {
               key={s}
               type="button"
               onClick={() => void send(s)}
-              className="min-h-11 rounded-full bg-white px-3 py-1.5 text-sm ring-1 ring-slate-300 hover:bg-slate-100 dark:bg-slate-900 dark:ring-slate-600 dark:hover:bg-slate-800"
+              className="min-h-11 rounded-md bg-white px-3 py-1.5 text-sm hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 shadow-plate"
             >
               {s}
             </button>
@@ -156,7 +156,7 @@ export function AskAi({ n, onClose }: { n: number; onClose: () => void }) {
                 "rounded-xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]",
                 m.role === "user"
                   ? "ms-8 bg-brand-50 text-slate-900 dark:bg-brand-950/50 dark:text-slate-100"
-                  : "me-8 bg-white text-slate-900 ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-800",
+                  : "me-8 bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100",
               )}
             >
               <span className="sr-only">{m.role === "user" ? "אתם: " : "AI: "}</span>
@@ -208,14 +208,14 @@ export function AskAi({ n, onClose }: { n: number; onClose: () => void }) {
             rows={2}
             maxLength={1200}
             placeholder={messages.length ? "שאלת המשך…" : "מה לא ברור בשאלה?"}
-            className="w-full resize-none rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-500 dark:bg-slate-950 dark:ring-control-dark"
+            className="w-full resize-none rounded-xl bg-slate-100 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500 dark:bg-slate-950 field-line"
           />
         </label>
         {streaming ? (
           <button
             type="button"
             onClick={() => abortRef.current?.abort()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold ring-1 ring-slate-300 hover:bg-slate-100 dark:ring-slate-600 dark:hover:bg-slate-800"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Square className="size-4" aria-hidden />
             עצירה

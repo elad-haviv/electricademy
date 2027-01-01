@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { chip } from "@/components/categories/chip";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -69,7 +70,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                 key={l}
                 href={href(l)}
                 aria-current={l === show ? "page" : undefined}
-                className={cn("inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold md:min-h-9", l === show ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-700 hover:bg-slate-200 dark:text-slate-200 dark:hover:bg-slate-800")}
+                className={cn(chip(l === show), "min-h-11 md:min-h-9")}
               >
                 {LISTS[l]} ({totals[l]})
               </Link>

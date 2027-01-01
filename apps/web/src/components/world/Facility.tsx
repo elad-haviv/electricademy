@@ -153,7 +153,7 @@ export function Facility({ start, run, simulators }: { start: EquipmentKey; /** 
     <>
       <div ref={top} className="grid scroll-mt-20 gap-3 lg:gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="contents lg:block lg:space-y-4">
-          <div className="on-dark order-1 min-w-0 overflow-hidden rounded-2xl bg-[#0d1a4a] text-white dark:ring-1 dark:ring-slate-800">
+          <div className="on-dark order-1 min-w-0 overflow-hidden rounded-2xl bg-[#0d1a4a] text-white ">
             <div ref={host} {...(turns ? { ...turnable(item.name), ...handlers, onDoubleClick: reset } : {})} className={cn("relative overflow-hidden", turns && "cursor-grab touch-pan-y active:cursor-grabbing", current ? "h-44 sm:h-56" : "h-60 sm:h-80 xl:h-96")}>
               {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP, served as it is */}
               <img src={`/images/world/${look}.webp`} alt="" fetchPriority="high" draggable={false} className="absolute inset-0 size-full object-cover" />
@@ -180,7 +180,7 @@ export function Facility({ start, run, simulators }: { start: EquipmentKey; /** 
           <OneLine plant={plant} className="order-3" />
         </div>
 
-        <section aria-labelledby="outage-heading" className={cn("order-2 flex min-w-0 flex-col rounded-2xl bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800", current ? "p-3 lg:p-5" : "p-5")}>
+        <section aria-labelledby="outage-heading" className={cn("order-2 flex min-w-0 flex-col rounded-2xl bg-white dark:bg-slate-900 shadow-plate", current ? "p-3 lg:p-5" : "p-5")}>
           <h2 id="outage-heading" className={cn("text-balance text-2xl font-black", current && "max-lg:sr-only")}>
             {mode === "normal" || mode === "outage" ? "הפסקת חשמל, שלב אחר שלב" : "הרשת חוזרת, שלב אחר שלב"}
           </h2>
@@ -292,7 +292,7 @@ function OneLine({ plant, className }: { plant: Plant; className?: string }) {
   }, []);
 
   return (
-    <section aria-labelledby="scada-heading" className={cn("on-dark min-w-0 overflow-hidden rounded-2xl bg-[#0b1430] text-white dark:ring-1 dark:ring-slate-800", className)}>
+    <section aria-labelledby="scada-heading" className={cn("on-dark min-w-0 overflow-hidden rounded-2xl bg-[#0b1430] text-white ", className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-5 pt-4">
         <h2 id="scada-heading" className="text-xl font-extrabold">
           מסך ה־SCADA

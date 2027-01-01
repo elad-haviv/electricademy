@@ -119,7 +119,7 @@ export function FilterSelect({ label, value, options }: { label: string; value: 
           // a press must not take the focus from the button
           <ul ref={list} id={id} role="listbox" aria-label={label} style={at} onMouseDown={(e) => e.preventDefault()} className={cn(menuPanel, "max-h-[min(30rem,60dvh)] overflow-y-auto")}>
             {options.map((o, i) => (
-              <li key={o.key} id={`${id}-${i}`} role="option" aria-selected={i === chosen} onClick={() => choose(o)} onMouseMove={() => setOn(i)} className={cn(menuRow, i === on && "bg-slate-100 dark:bg-slate-800")}>
+              <li key={o.key} id={`${id}-${i}`} role="option" aria-selected={i === chosen} onClick={() => choose(o)} onMouseMove={() => setOn(i)} className={cn(menuRow, i === on && "bg-slate-100 dark:bg-slate-700", i === chosen && "picked")}>
                 <Check className={menuCheck(i === chosen)} aria-hidden />
                 <span className="min-w-0 break-words">{o.name}</span>
                 {o.count !== undefined && (

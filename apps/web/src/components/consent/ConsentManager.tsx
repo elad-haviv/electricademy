@@ -16,7 +16,7 @@ import { acceptAll, closeConsentSettings, openConsentSettings, rejectAll, saveCo
 /** Same classes for accept and reject: neither is visually preferred. */
 const choiceButton =
   "inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold transition " +
-  "bg-slate-100 text-slate-900 ring-1 ring-slate-400 hover:bg-slate-200 dark:bg-slate-800 dark:text-white dark:ring-slate-500 dark:hover:bg-slate-700 " +
+  "bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700" +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
 const linkButton =
@@ -92,8 +92,8 @@ function Banner({ onDecided }: { onDecided: (msg: string) => void }) {
       aria-describedby="consent-desc"
       data-consent-banner
       className={cn(
-        "fixed inset-x-2 z-40 mx-auto max-w-4xl rounded-2xl bg-white p-3.5 shadow-2xl ring-1 ring-slate-300 sm:p-4",
-        "dark:bg-slate-900 dark:ring-slate-600",
+        "fixed inset-x-2 z-40 mx-auto max-w-4xl rounded-2xl bg-white p-3.5 shadow-2xl sm:p-4 shadow-plate",
+        "dark:bg-slate-900",
         // above the mobile tab bar; near the page edge on desktop
         "bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-4",
         "md:flex md:items-center md:gap-6",
@@ -194,10 +194,10 @@ function SettingsDialog({ initial, onDone }: { initial: ConsentChoices; onDone: 
         </p>
 
         <ul className="mt-4 space-y-3">
-          <li className="rounded-xl p-4 ring-1 ring-slate-200 dark:ring-slate-700">
+          <li className="rounded-xl bg-slate-100 p-4 dark:bg-slate-800">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-bold">{CATEGORY_INFO.necessary.title}</h3>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">פעילות תמיד</span>
+              <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">פעילות תמיד</span>
             </div>
             <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{CATEGORY_INFO.necessary.description}</p>
           </li>
@@ -226,7 +226,7 @@ function CategoryToggle({ category, checked, onChange }: { category: OptionalCat
   const id = useId();
   const info = CATEGORY_INFO[category];
   return (
-    <li className="rounded-xl p-4 ring-1 ring-slate-200 dark:ring-slate-700">
+    <li className="rounded-xl bg-slate-100 p-4 dark:bg-slate-800">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="font-bold">
           {info.title}
@@ -246,13 +246,13 @@ function CategoryToggle({ category, checked, onChange }: { category: OptionalCat
             className={cn(
               "pointer-events-none flex h-7 w-12 items-center rounded-full p-0.5 transition-colors",
               // off: light track with an outline (3:1 against the card, WCAG 1.4.11); on: filled brand
-              "bg-slate-200 ring-2 ring-inset ring-slate-500 peer-checked:bg-brand-600 peer-checked:ring-brand-600",
-              "dark:bg-slate-800 dark:ring-slate-400 dark:peer-checked:bg-brand-500 dark:peer-checked:ring-brand-500",
+              "bg-slate-500 peer-checked:bg-brand-600",
+              "dark:bg-slate-600 dark:peer-checked:bg-brand-500",
               // knob: starts at the inline start (right in RTL) and moves to the end when on
               "[&>span]:transition-transform peer-checked:[&>span]:-translate-x-5",
             )}
           >
-            <span className="size-6 rounded-full bg-white shadow ring-1 ring-slate-400" />
+            <span className="size-6 rounded-full bg-white shadow shadow-plate" />
           </span>
           <span aria-hidden className="ms-2 w-9 text-sm font-bold text-slate-700 dark:text-slate-300">
             {checked ? "פעיל" : "כבוי"}

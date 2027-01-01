@@ -6,7 +6,7 @@ import { cn } from "@electricademy/ui";
  * The head of a page with no banner of its own that the owner can change: navy from edge to edge, with the line under
  * it. `scene`: a still of the 3D world from public/images/world. PageBanner is the head with the owner's picture.
  */
-export function PageHead({ title, subtitle, crumbs, action, scene, className }: { title: ReactNode; subtitle?: ReactNode; crumbs?: ReactNode; action?: ReactNode; scene?: string; className?: string }) {
+export function PageHead({ title, subtitle, crumbs, action, scene, className, children }: { title: ReactNode; subtitle?: ReactNode; crumbs?: ReactNode; action?: ReactNode; scene?: string; className?: string; /** Under the text, such as a search. */ children?: ReactNode }) {
   return (
     <header className={cn("bleed night on-dark relative isolate -mt-6 overflow-hidden bg-[#0d1a4a] text-white", className)}>
       {scene && (
@@ -21,6 +21,7 @@ export function PageHead({ title, subtitle, crumbs, action, scene, className }: 
           <div className={cn("space-y-3", scene ? "md:max-w-[34rem]" : "max-w-4xl")}>
             <h1 className="text-4xl leading-[1.08] font-black tracking-tight text-balance lg:text-5xl">{title}</h1>
             {subtitle && <div className="text-lg leading-relaxed text-brand-100">{subtitle}</div>}
+            {children}
           </div>
           {action}
         </div>

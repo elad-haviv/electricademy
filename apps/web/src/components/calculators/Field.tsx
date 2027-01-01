@@ -20,7 +20,7 @@ export function NumberField({
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-700 dark:text-slate-300">{label}</span>
-      <span className="flex items-center rounded-xl bg-white ring-1 ring-control focus-within:ring-2 focus-within:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark dark:focus-within:ring-brand-300">
+      <span className="flex items-center rounded-xl bg-slate-100 focus-within:ring-2 focus-within:ring-brand-600 dark:bg-slate-950 dark:focus-within:ring-brand-300 field-line">
         <input
           type="number"
           inputMode="decimal"
@@ -52,7 +52,7 @@ export function SelectField<T extends string | number>({
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-700 dark:text-slate-300">{label}</span>
       <select
-        className="w-full rounded-xl bg-white px-3 py-2 ring-1 ring-control outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:ring-control-dark dark:focus:ring-brand-300"
+        className="w-full rounded-xl bg-slate-100 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-600 dark:bg-slate-950 dark:focus:ring-brand-300 field-line"
         value={String(value)}
         onChange={(e) => {
           const opt = options.find((o) => String(o.value) === e.target.value);
@@ -71,12 +71,12 @@ export function SelectField<T extends string | number>({
 
 export function ResultBox({ children, tone = "ok" }: { children: ReactNode; tone?: "ok" | "warn" | "error" }) {
   const toneClass = {
-    ok: "bg-brand-50 ring-brand-200 dark:bg-brand-950/40 dark:ring-brand-900",
-    warn: "bg-amber-50 ring-amber-200 dark:bg-amber-950/40 dark:ring-amber-900",
-    error: "bg-rose-50 ring-rose-200 dark:bg-rose-950/40 dark:ring-rose-900",
+    ok: "bg-brand-50 dark:bg-brand-950/40",
+    warn: "bg-amber-50 dark:bg-amber-950/40",
+    error: "bg-rose-50 dark:bg-rose-950/40",
   }[tone];
   return (
-    <div role="status" aria-live="polite" className={`mt-4 rounded-xl p-4 ring-1 ${toneClass}`}>
+    <div role="status" aria-live="polite" className={`mt-4 rounded-xl p-4 ${toneClass}`}>
       {children}
     </div>
   );

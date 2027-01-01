@@ -36,7 +36,7 @@ export function UnitIntro({ unit, lessons }: { unit: string; lessons: UnitLesson
   const written = lessons.filter((l) => l.minutes !== null);
   const heading = "mb-1 font-bold";
   return (
-    <section aria-labelledby="unit-intro" className="lesson-widget mt-6 space-y-5 rounded-(--radius-card) bg-white p-5 ring-1 ring-slate-300 sm:p-6 dark:bg-slate-900 dark:ring-slate-700">
+    <section aria-labelledby="unit-intro" className="lesson-widget mt-6 space-y-5 rounded-(--radius-card) bg-white p-5 sm:p-6 dark:bg-slate-900 shadow-plate">
       <div>
         <h2 id="unit-intro" className="mb-1 text-xl font-extrabold">
           מה עושים ביחידה הזאת

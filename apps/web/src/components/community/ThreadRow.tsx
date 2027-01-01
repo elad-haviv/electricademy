@@ -45,7 +45,7 @@ export function ThreadRow({ t, query = "", heading: Heading = "h2" }: { t: Row; 
           {t.excerpt ? <Found text={t.excerpt} query={query} /> : "הטקסט שפתח את הדיון נמחק."}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600 dark:text-slate-400">
-          {fresh && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">{fresh}</span>}
+          {fresh && <span className="rounded-md bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">{fresh}</span>}
           {t.pinned && (
             <span className={state}>
               <Pin className="size-3.5" aria-hidden />

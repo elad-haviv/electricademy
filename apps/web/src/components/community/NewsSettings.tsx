@@ -22,7 +22,7 @@ export function NewsSettings({ muted }: { muted: string[] }) {
         <Settings2 className="size-4" aria-hidden />
         אילו התראות לקבל
       </summary>
-      <fieldset className="rounded-2xl bg-white px-4 py-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <fieldset className="rounded-2xl bg-white px-4 py-2 dark:bg-slate-900 shadow-plate">
         <legend className="sr-only">התראות על תוכן חדש</legend>
         {NEWS_KINDS.map((k) => (
           <label key={k} className="flex min-h-11 cursor-pointer items-center gap-3">
